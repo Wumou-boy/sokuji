@@ -1,6 +1,9 @@
 // The line-up's notes service: always one (owner, 2026-11-17: no "None"); whether notes are written is the switches' call.
 import { describe, it, expect, vi } from 'vitest';
-vi.mock('../../utils/environment', async (importOriginal) => ({ ...(await importOriginal<typeof import('../../utils/environment')>()), isElectron: () => true }));
+const desktop = vi.hoisted(() => ({ windows: false }));
+vi.mock('../../utils/environment', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../utils/environment')>()), isElectron: () => true, isWindows: () => desktop.windows,
+}));
 import { BAILIAN_NOTES, COMPATIBLE_NOTES, GEMINI_NOTES, LEGACY_COMPATIBLE_NOTES, notesProviderOf, notesServiceOf, KIZUNA_NOTES, NOTES_SERVICES, OPENAI_NOTES } from './notesService';
 
 const d = (hostedOffered: boolean, signedIn: boolean, openAiKeyed: boolean, geminiKeyed = false, textModelsOffered = true) => ({
@@ -8,6 +11,17 @@ const d = (hostedOffered: boolean, signedIn: boolean, openAiKeyed: boolean, gemi
 });
 
 describe('the notes service', () => {
+  it('uses the AED Windows notes choices by default and honours an explicitly saved legacy choice', () => {
+    desktop.windows = true;
+    try {
+      const credentials = d(true, true, false, true);
+      expect(notesServiceOf({ translation: 'openai', summarisation: null }, credentials)).toBe(OPENAI_NOTES);
+      expect(notesServiceOf({ translation: 'qwen_livetranslate', summarisation: null }, credentials)).toBe(BAILIAN_NOTES);
+      expect(notesServiceOf({ summarisation: GEMINI_NOTES }, credentials)).toBe(GEMINI_NOTES);
+    } finally {
+      desktop.windows = false;
+    }
+  });
   // Owner, 2026-11-18: named like the other hosted services (kizunaai_soniox, kizunaai_qwen): Kizuna AI, by OpenAI.
   it("is stored as 'kizunaai_openai' for Kizuna AI's", () => {
     expect(KIZUNA_NOTES).toBe('kizunaai_openai');

@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, within, cleanup, act, waitFor } from '@testing-library/react';
 
-const env = vi.hoisted(() => ({ electron: true }));
+const env = vi.hoisted(() => ({ electron: true, windows: false }));
 vi.mock('../../utils/environment', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../utils/environment')>()),
-  isKizunaAIEnabled: () => true, isElectron: () => env.electron, isExtension: () => !env.electron,
+  isKizunaAIEnabled: () => true, isElectron: () => env.electron, isExtension: () => !env.electron, isWindows: () => env.windows,
 }));
 const baseSelect = vi.hoisted(() => ({ rich: false }));
 vi.mock('../../utils/supportsBaseSelect', () => ({ supportsBaseSelect: () => baseSelect.rich }));
@@ -117,6 +117,7 @@ beforeEach(() => {
   notesCheck.answer = {};
   languagesProps.last = null;
   env.electron = true;
+  env.windows = false;
   authState.signedIn = true;
   notesPricing.value = null;
   noHosted.value = false;
@@ -240,6 +241,47 @@ describe('the translation mode and the speech stage', () => {
     expect(useSettingsStore.getState().settingsNavigationTarget).toBe('speech-other-hears');
     act(() => { languagesProps.last!.receive!.onOpenAudio!('mine'); });
     expect(useSettingsStore.getState().settingsNavigationTarget).toBe('speech-i-hear');
+  });
+});
+
+describe('AED service picker allowlist', () => {
+  it('offers configured account services and local engines, hides unconfigured cloud providers', () => {
+    env.windows = true;
+    useLineUpStore.setState({ lineUp: soniox, stored: true, locked: false });
+    render(<LineUpCategory locked={false} />);
+    const stages = screen.getByRole('combobox', { name: 'Transcription and translation' });
+    const optionValues = within(stages).getAllByRole('option').map((option) => (option as HTMLOptionElement).value);
+    expect(optionValues).toContain('openai');
+    expect(optionValues).toContain('openai_translate');
+    expect(optionValues).toContain('qwen_livetranslate');
+    expect(optionValues).toContain('local_inference');
+    expect(optionValues).not.toContain('palabraai');
+    expect(optionValues).not.toContain('gemini');
+    expect(optionValues).not.toContain('bing');
+    expect(optionValues).not.toContain('edge');
+  });
+
+  it('applies the same production profile across transcription, translation, speech and notes', () => {
+    env.windows = true;
+    const openAiLineUp = { transcription: 'openai', translation: 'openai', speech: 'openai', summarisation: null };
+    useLineUpStore.setState({ lineUp: openAiLineUp, stored: true, locked: false });
+    render(<LineUpCategory locked={false} />);
+    for (const select of screen.getAllByRole('combobox')) {
+      const values = within(select).getAllByRole('option').map((option) => (option as HTMLOptionElement).value);
+      expect(values).not.toContain('soniox');
+      expect(values).not.toContain('kizunaai_soniox');
+      expect(values).not.toContain('palabraai');
+      expect(values).not.toContain('gemini');
+      expect(values).not.toContain('bing');
+      expect(values).not.toContain('edge');
+    }
+    const notes = screen.getByRole('combobox', { name: 'Notes' });
+    const noteIds = within(notes).getAllByRole('option').map((option) => (option as HTMLOptionElement).value);
+    expect(noteIds).toContain('openai');
+    expect(noteIds).toContain('openai_compatible');
+    expect(noteIds).toContain('bailian_notes');
+    expect(noteIds).not.toContain('gemini');
+    expect(noteIds).not.toContain('kizunaai_openai');
   });
 });
 
