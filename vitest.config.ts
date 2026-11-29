@@ -37,8 +37,9 @@ export default defineConfig({
     // its files must not be collected under jsdom with this suite's setup.
     // Anchored to the root on purpose: a src/**/mobile/ directory stays in.
     // native/node/test holds the addon's own node:test suites (run by native-build.yml with `node --test`); vitest
-    // collected them and failed every one. The top-level e2e/ holds Playwright specs: they run through `npm run e2e`,
-    // and Playwright's test() throws when another runner imports it.
-    exclude: [...configDefaults.exclude, '**/.claude/**', '**/native/build/**', 'mobile/**', 'e2e/**', 'native/node/**'],
+    // collected them and failed every one. The AED live-meeting integration also uses node:test and is run on Windows
+    // with `node --test` against the portable build. The top-level e2e/ holds Playwright specs: they run through
+    // `npm run e2e`, and Playwright's test() throws when another runner imports it.
+    exclude: [...configDefaults.exclude, '**/.claude/**', '**/native/build/**', 'mobile/**', 'e2e/**', 'native/node/**', 'scripts/aed-live-meeting.test.cjs'],
   },
 })

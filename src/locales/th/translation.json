@@ -19,7 +19,8 @@
     "translatedInto": "แปลเป็น",
     "translatedFrom": "แปลจาก",
     "translatedBothWays": "แปลทั้งสองทาง",
-    "checking": "กำลังตรวจสอบ..."
+    "checking": "กำลังตรวจสอบ...",
+    "localPlaybackUnavailable": "ไม่สามารถเล่นเสียงในเครื่องผ่านเส้นทางเสียงปัจจุบันได้"
   },
   "settings": {
     "title": "การตั้งค่า",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "ตรวจจับภาษาจีน ญี่ปุ่น และอังกฤษของอีกฝ่ายโดยอัตโนมัติ",
     "translateDetectParticipantLanguageHelp": "เมื่ออีกฝ่ายใช้ภาษาจีน ญี่ปุ่น หรืออังกฤษ ระบบจะระบุภาษาของคำบรรยายแต่ละช่วงจากต้นฉบับ โดยคงภาษาเป้าหมายที่เลือกไว้",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelFile": "ไฟล์โมเดลผู้พูดแบบออฟไลน์",
+    "speakerModelReady": "ตรวจสอบแล้วและพร้อมใช้งานบนคอมพิวเตอร์เครื่องนี้",
+    "speakerModelInvalid": "ไฟล์นี้ไม่ตรงกับโมเดล CAM++ ที่รองรับ",
+    "speakerModelError": "ไม่สามารถอ่านหรือบันทึกโมเดลบนคอมพิวเตอร์เครื่องนี้ได้",
+    "speakerModelImport": "นำเข้าไฟล์ ONNX"
   },
   "simpleSettings": {
     "autoAuthenticated": "ตรวจสอบสิทธิ์อัตโนมัติผ่านบัญชีของคุณ",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "เอนด์พอยต์: Alibaba Bailian (ใช้ร่วมกันในปักกิ่ง) · ใช้ได้ในจีนแผ่นดินใหญ่",
+      "connectionQwenBeijing": "QwenCloud · ปักกิ่ง (จีนแผ่นดินใหญ่)",
+      "connectionQwenInternational": "QwenCloud · สิงคโปร์ (ระหว่างประเทศ)"
     },
     "local_inference": {
       "name": "อุปกรณ์นี้",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "singleMicSetup": "ใช้ไมโครโฟนหนึ่งตัว แล้วเลือกภาษาคำบรรยายสองหรือสามภาษา",
+    "openSubtitles": "เปิดคำบรรยายแบบสนทนาต่อหน้า",
+    "confirmModeSwitch": "ต้องการจบเซสชันปัจจุบันแล้วเปลี่ยนโหมดหรือไม่",
+    "sharedServiceUnsupported": "เลือก Qwen LiveTranslate หรือ OpenAI Realtime Translate ใน Settings เพื่อใช้คำบรรยายแบบสนทนาต่อหน้า",
+    "openTranslationSettings": "การตั้งค่าการแปล",
+    "sharedMicrophoneOff": "เลือกไมโครโฟนที่เปิดใช้งานใน Audio settings เพื่อเริ่มฟัง",
+    "openMicrophoneSettings": "การตั้งค่าไมโครโฟน",
+    "recordingFailed": "บันทึกเสียงจากไมโครโฟนได้ไม่ครบถ้วน",
+    "recordingNotice": "เมื่อเริ่มฟัง ระบบจะบันทึกเสียงจากไมโครโฟนและคำบรรยายไว้ใน History บนคอมพิวเตอร์เครื่องนี้",
+    "historyPartial": "บันทึกคำบรรยายบางส่วนไม่ได้ แต่ยังดูคำบรรยายสดได้จนกว่าเซสชันนี้จะสิ้นสุด",
+    "historyNotKept": "ไม่มีคำบรรยายหรือไฟล์บันทึกให้บันทึก"
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "จัดการโมเดล",
       "internalModel": "โมเดลข้อความของเครือข่ายบริษัทและ PGX",
       "bailianModel": "Alibaba Cloud Model Studio · การแปลแบบเรียลไทม์",
-      "internalModelHint": "เลือกหรือกรอกชื่อโมเดลในส่วน “ภาษาและชุดบริการ”"
+      "internalModelHint": "เลือกหรือกรอกชื่อโมเดลในส่วน “ภาษาและชุดบริการ”",
+      "endpointDomestic": "ใช้ได้ในจีนแผ่นดินใหญ่",
+      "endpointInternational": "ให้บริการระหว่างประเทศ (เฉพาะภูมิภาคที่ผู้ให้บริการรองรับ)",
+      "endpointDependsOnUrl": "การให้บริการขึ้นอยู่กับ URL ของเอนด์พอยต์",
+      "qwenRegionDetected": "ระบบตรวจหาภูมิภาคของคีย์ QwenCloud เมื่อตรวจสอบคีย์"
     },
     "lineup": {
       "title": "ชุดบริการ",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "URL พื้นฐานของ API",
     "notesCompatibleUrlInvalid": "กรอก URL แบบ HTTPS หรือ URL HTTP ของ localhost/เครือข่ายส่วนตัว",
     "notesCompatibleKeyLine": "ไม่บังคับ ใช้คีย์สำหรับเอ็นด์พอยต์นี้",
-    "notesExplainCompatible": "เอ็นด์พอยต์ที่ตั้งค่าไว้จะได้รับข้อความถอดเสียง หมายเลขประโยค ป้ายชื่อผู้พูด และการสะกดจากรายการคำ การอัปเดตสดจะส่งบันทึกที่มีอยู่ไปด้วย"
+    "notesExplainCompatible": "เอ็นด์พอยต์ที่ตั้งค่าไว้จะได้รับข้อความถอดเสียง หมายเลขประโยค ป้ายชื่อผู้พูด และการสะกดจากรายการคำ การอัปเดตสดจะส่งบันทึกที่มีอยู่ไปด้วย",
+    "notesChooseBailian": "เลือกเอนด์พอยต์ Bailian ที่ใช้ร่วมกันหรือเวิร์กสเปซของบริษัทใน Accounts and keys",
+    "notesWorkspaceApi": "API ของเวิร์กสเปซบริษัท",
+    "notesSharedApi": "เอนด์พอยต์ Bailian ที่ใช้ร่วมกัน · คีย์ API มาตรฐาน"
   },
   "notesQuit": {
     "named": "กำลังเขียนบันทึกของ “{{title}}” จะออกเลยไหม บันทึกจะถูกระบุว่ายกเลิก",

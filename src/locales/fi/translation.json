@@ -19,7 +19,8 @@
     "translatedInto": "käännöksen kohdekieli",
     "translatedFrom": "käännöksen lähdekieli",
     "translatedBothWays": "käännös molempiin suuntiin",
-    "checking": "Tarkistetaan..."
+    "checking": "Tarkistetaan...",
+    "localPlaybackUnavailable": "Paikallinen toisto ei ole käytettävissä nykyisellä äänilähdöllä."
   },
   "settings": {
     "title": "Asetukset",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "Tunnista keskustelukumppanin kiina, japani ja englanti automaattisesti",
     "translateDetectParticipantLanguageHelp": "Kun keskustelukumppanin kieli on kiina, japani tai englanti, tekstityksen kieli tunnistetaan alkuperäisestä puheesta. Käännöksen kohdekieli pysyy valittuna.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelError": "Mallin lukeminen tai tallentaminen tälle tietokoneelle epäonnistui.",
+    "speakerModelFile": "Paikallinen puhujantunnistusmalli",
+    "speakerModelImport": "Tuo ONNX-tiedosto",
+    "speakerModelInvalid": "Tiedosto ei vastaa tuettua CAM++-mallia.",
+    "speakerModelReady": "Tarkistettu ja käytettävissä tällä tietokoneella."
   },
   "simpleSettings": {
     "autoAuthenticated": "Automaattisesti todennettu tilisi kautta",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "Päätepiste: Alibaba Bailian (Peking, jaettu) · Saatavilla Manner-Kiinassa",
+      "connectionQwenBeijing": "QwenCloud · Peking (Manner-Kiina)",
+      "connectionQwenInternational": "QwenCloud · Singapore (kansainvälinen)"
     },
     "local_inference": {
       "name": "Tämä laite",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "Lopetetaanko nykyinen istunto ja vaihdetaanko tilaa?",
+    "historyNotKept": "Tallennettavia tekstityksiä tai äänitallenteita ei ole.",
+    "historyPartial": "Osaa tekstityksistä ei voitu tallentaa. Reaaliaikaiset tekstitykset näkyvät istunnon loppuun asti.",
+    "openMicrophoneSettings": "Mikrofonin asetukset",
+    "openSubtitles": "Avaa kasvokkaisen keskustelun tekstitykset",
+    "openTranslationSettings": "Käännösasetukset",
+    "recordingFailed": "Mikrofonin äänitallennetta ei voitu tallentaa kokonaan.",
+    "recordingNotice": "Kun aloitat kuuntelun, mikrofonin äänite ja tekstitykset tallennetaan tämän tietokoneen historiaan.",
+    "sharedMicrophoneOff": "Aloita kuuntelu valitsemalla ääniasetuksista käytössä oleva mikrofoni.",
+    "sharedServiceUnsupported": "Jos haluat tekstityksen kasvokkaiseen keskusteluun, valitse asetuksista Qwen LiveTranslate tai OpenAI Realtime Translate.",
+    "singleMicSetup": "Käytä yhtä mikrofonia ja valitse kaksi tai kolme tekstityskieltä."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "Hallitse malleja",
       "internalModel": "Yritysverkon ja PGX:n tekstimallit",
       "bailianModel": "Alibaba Cloud Model Studio · reaaliaikainen käännös",
-      "internalModelHint": "Valitse tai kirjoita mallin nimi kohdassa ”Kielet ja kokoonpano”."
+      "internalModelHint": "Valitse tai kirjoita mallin nimi kohdassa ”Kielet ja kokoonpano”.",
+      "endpointDependsOnUrl": "Saatavuus riippuu päätepisteen URL-osoitteesta.",
+      "endpointDomestic": "Saatavilla Manner-Kiinassa",
+      "endpointInternational": "Saatavilla kansainvälisesti (vain palveluntarjoajan tukemilla alueilla)",
+      "qwenRegionDetected": "QwenCloud-avaimen alue tunnistetaan avaimen tarkistuksen yhteydessä."
     },
     "lineup": {
       "title": "Kokoonpano",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "API:n perus-URL",
     "notesCompatibleUrlInvalid": "Anna HTTPS-URL tai localhostin/yksityisen verkon HTTP-URL.",
     "notesCompatibleKeyLine": "Valinnainen. Käytä tämän päätepisteen avainta.",
-    "notesExplainCompatible": "Määritetty päätepiste saa litteroinnin tekstin, lauseiden numerot, puhujien tunnisteet ja sanaluettelon kirjoitusasut. Live-päivitykset sisältävät myös siihenastiset muistiinpanot."
+    "notesExplainCompatible": "Määritetty päätepiste saa litteroinnin tekstin, lauseiden numerot, puhujien tunnisteet ja sanaluettelon kirjoitusasut. Live-päivitykset sisältävät myös siihenastiset muistiinpanot.",
+    "notesChooseBailian": "Valitse Tilit ja avaimet -kohdassa jaettu Bailian-päätepiste tai yrityksen työtila.",
+    "notesSharedApi": "Jaettu Bailian-päätepiste · tavallinen API-avain",
+    "notesWorkspaceApi": "Yrityksen työtilan rajapinta"
   },
   "notesQuit": {
     "named": "Kohteen ”{{title}}” muistiinpanoja kirjoitetaan. Lopetetaanko silti? Ne merkitään peruutetuiksi.",

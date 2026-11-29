@@ -19,7 +19,8 @@
     "translatedInto": "الترجمة إلى",
     "translatedFrom": "الترجمة من",
     "translatedBothWays": "ترجمة في الاتجاهين",
-    "checking": "جارٍ التحقق..."
+    "checking": "جارٍ التحقق...",
+    "localPlaybackUnavailable": "التشغيل المحلي غير متاح عبر مسار الصوت الحالي."
   },
   "settings": {
     "title": "الإعدادات",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "اكتشاف الصينية واليابانية والإنجليزية لدى الطرف الآخر تلقائيًا",
     "translateDetectParticipantLanguageHelp": "عندما تكون لغة الطرف الآخر الصينية أو اليابانية أو الإنجليزية، حدّد لغة كل تسمية توضيحية من النص الأصلي. تظل لغة الترجمة هي اللغة المختارة.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelFile": "ملف نموذج المتحدث دون اتصال",
+    "speakerModelReady": "تم التحقق منه وأصبح متاحًا على هذا الكمبيوتر.",
+    "speakerModelInvalid": "هذا الملف لا يطابق نموذج CAM++ المدعوم.",
+    "speakerModelError": "تعذرت قراءة النموذج أو حفظه على هذا الكمبيوتر.",
+    "speakerModelImport": "استيراد ملف ONNX"
   },
   "simpleSettings": {
     "autoAuthenticated": "تمت المصادقة تلقائيًا عبر حسابك",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "نقطة النهاية: Alibaba Bailian (مشاركة بكين) · متاح في برّ الصين الرئيسي",
+      "connectionQwenBeijing": "QwenCloud · بكين (برّ الصين الرئيسي)",
+      "connectionQwenInternational": "QwenCloud · سنغافورة (دولي)"
     },
     "local_inference": {
       "name": "هذا الجهاز",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "singleMicSetup": "استخدم ميكروفونًا واحدًا واختر لغتين أو ثلاثًا للترجمة النصية.",
+    "openSubtitles": "فتح ترجمة المواجهة",
+    "confirmModeSwitch": "هل تريد إنهاء الجلسة الحالية والتبديل إلى وضع آخر؟",
+    "sharedServiceUnsupported": "اختر Qwen LiveTranslate أو OpenAI Realtime Translate من الإعدادات لاستخدام الترجمة النصية للمواجهة.",
+    "openTranslationSettings": "إعدادات الترجمة",
+    "sharedMicrophoneOff": "اختر ميكروفونًا نشطًا من إعدادات الصوت لبدء الاستماع.",
+    "openMicrophoneSettings": "إعدادات الميكروفون",
+    "recordingFailed": "تعذر حفظ تسجيل الميكروفون كاملًا.",
+    "recordingNotice": "عند بدء الاستماع، يُحفظ تسجيل الميكروفون والترجمة النصية في السجل على هذا الكمبيوتر.",
+    "historyPartial": "تعذر حفظ بعض التعليقات النصية. ستظل الترجمة النصية المباشرة متاحة حتى انتهاء هذه الجلسة.",
+    "historyNotKept": "لا توجد تعليقات نصية أو تسجيلات لحفظها."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "إدارة النماذج",
       "internalModel": "نماذج النصوص لشبكة الشركة وPGX",
       "bailianModel": "Alibaba Cloud Model Studio · الترجمة الفورية",
-      "internalModelHint": "اختر اسم النموذج أو أدخله ضمن «اللغات والتشكيلة»."
+      "internalModelHint": "اختر اسم النموذج أو أدخله ضمن «اللغات والتشكيلة».",
+      "endpointDomestic": "متاح في برّ الصين الرئيسي",
+      "endpointInternational": "التوفر الدولي (فقط في المناطق التي يدعمها المزود)",
+      "endpointDependsOnUrl": "يعتمد التوفر على عنوان URL لنقطة النهاية.",
+      "qwenRegionDetected": "يُكتشف نطاق مفتاح QwenCloud عند التحقق منه."
     },
     "lineup": {
       "title": "التشكيلة",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "عنوان URL الأساسي لواجهة API",
     "notesCompatibleUrlInvalid": "أدخل عنوان HTTPS، أو عنوان HTTP محليًا أو خاصًا.",
     "notesCompatibleKeyLine": "اختياري. استخدم مفتاحًا لنقطة النهاية هذه.",
-    "notesExplainCompatible": "تستقبل نقطة النهاية المضبوطة نص المحادثة وأرقام الجمل وتسميات المتحدثين وتهجئات قائمة الكلمات. وتتضمن التحديثات المباشرة أيضًا الملاحظات حتى الآن."
+    "notesExplainCompatible": "تستقبل نقطة النهاية المضبوطة نص المحادثة وأرقام الجمل وتسميات المتحدثين وتهجئات قائمة الكلمات. وتتضمن التحديثات المباشرة أيضًا الملاحظات حتى الآن.",
+    "notesChooseBailian": "اختر نقطة نهاية Bailian مشتركة أو مساحة عمل الشركة ضمن الحسابات والمفاتيح.",
+    "notesWorkspaceApi": "واجهة API لمساحة عمل الشركة",
+    "notesSharedApi": "نقطة نهاية Bailian مشتركة · مفتاح API عادي"
   },
   "notesQuit": {
     "named": "تُكتب الآن ملاحظات «{{title}}». هل تريد الخروج على أي حال؟ ستُعلَّم بأنها أُلغيت.",

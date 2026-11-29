@@ -19,7 +19,8 @@
     "translatedInto": "번역 대상",
     "translatedFrom": "번역 원본",
     "translatedBothWays": "양방향 번역",
-    "checking": "확인 중..."
+    "checking": "확인 중...",
+    "localPlaybackUnavailable": "현재 오디오 경로에서는 로컬 재생을 사용할 수 없습니다."
   },
   "settings": {
     "title": "설정",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "상대방의 중국어·일본어·영어를 자동 감지",
     "translateDetectParticipantLanguageHelp": "상대방의 언어가 중국어, 일본어 또는 영어인 경우 원문에서 자막별 언어를 감지합니다. 번역 대상 언어는 선택한 대로 유지됩니다.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelError": "이 컴퓨터에서 모델을 읽거나 저장할 수 없습니다.",
+    "speakerModelFile": "오프라인 화자 모델",
+    "speakerModelImport": "ONNX 파일 가져오기",
+    "speakerModelInvalid": "지원되는 CAM++ 모델 파일이 아닙니다.",
+    "speakerModelReady": "확인되었으며 이 컴퓨터에서 사용할 수 있습니다."
   },
   "simpleSettings": {
     "autoAuthenticated": "계정을 통해 자동으로 인증됨",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "엔드포인트: Alibaba Bailian (베이징 공유) · 중국 본토에서 이용 가능",
+      "connectionQwenBeijing": "QwenCloud · 베이징 (중국 본토)",
+      "connectionQwenInternational": "QwenCloud · 싱가포르 (국제)"
     },
     "local_inference": {
       "name": "이 기기",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "현재 세션을 종료하고 모드를 전환하시겠습니까?",
+    "historyNotKept": "저장할 자막이나 녹음이 없습니다.",
+    "historyPartial": "일부 자막을 저장하지 못했습니다. 실시간 자막은 이 세션이 끝날 때까지 계속 확인할 수 있습니다.",
+    "openMicrophoneSettings": "마이크 설정",
+    "openSubtitles": "대면 자막 열기",
+    "openTranslationSettings": "번역 설정",
+    "recordingFailed": "마이크 녹음을 모두 저장하지 못했습니다.",
+    "recordingNotice": "듣기를 시작하면 마이크 녹음과 자막이 이 컴퓨터의 기록에 저장됩니다.",
+    "sharedMicrophoneOff": "듣기를 시작하려면 오디오 설정에서 활성 마이크를 선택하세요.",
+    "sharedServiceUnsupported": "대면 자막을 사용하려면 설정에서 Qwen LiveTranslate 또는 OpenAI Realtime Translate를 선택하세요.",
+    "singleMicSetup": "마이크 하나를 사용하고 자막 언어를 두 개 또는 세 개 선택하세요."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "모델 관리",
       "internalModel": "회사 네트워크 및 PGX 텍스트 모델",
       "bailianModel": "Alibaba Cloud Model Studio · 실시간 번역",
-      "internalModelHint": "“언어와 구성”에서 모델 이름을 선택하거나 입력하세요."
+      "internalModelHint": "“언어와 구성”에서 모델 이름을 선택하거나 입력하세요.",
+      "endpointDependsOnUrl": "사용 가능 여부는 엔드포인트 URL에 따라 달라집니다.",
+      "endpointDomestic": "중국 본토에서 이용 가능",
+      "endpointInternational": "국제 이용 가능 여부 (제공업체가 지원하는 지역에 한함)",
+      "qwenRegionDetected": "키를 확인할 때 QwenCloud 키의 리전이 감지됩니다."
     },
     "lineup": {
       "title": "구성",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "API 기본 URL",
     "notesCompatibleUrlInvalid": "HTTPS URL 또는 localhost/사설 HTTP URL을 입력하세요.",
     "notesCompatibleKeyLine": "선택 사항입니다. 이 엔드포인트에 사용할 키를 입력하세요.",
-    "notesExplainCompatible": "설정한 엔드포인트에는 대화록 텍스트, 문장 번호, 화자 레이블, 단어 목록의 표기가 전송됩니다. 실시간 업데이트에는 지금까지 작성된 메모도 포함됩니다."
+    "notesExplainCompatible": "설정한 엔드포인트에는 대화록 텍스트, 문장 번호, 화자 레이블, 단어 목록의 표기가 전송됩니다. 실시간 업데이트에는 지금까지 작성된 메모도 포함됩니다.",
+    "notesChooseBailian": "계정 및 키에서 공유 Bailian 엔드포인트 또는 회사 워크스페이스를 선택하세요.",
+    "notesSharedApi": "공유 Bailian 엔드포인트 · 표준 API 키",
+    "notesWorkspaceApi": "회사 워크스페이스 API"
   },
   "notesQuit": {
     "named": "“{{title}}”의 메모를 작성하는 중입니다. 그래도 종료할까요? 취소된 것으로 표시됩니다.",

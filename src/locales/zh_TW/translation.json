@@ -19,7 +19,8 @@
     "translatedInto": "譯為",
     "translatedFrom": "譯自",
     "translatedBothWays": "互譯",
-    "checking": "檢查中..."
+    "checking": "檢查中...",
+    "localPlaybackUnavailable": "目前的音訊路徑無法使用本機播放。"
   },
   "settings": {
     "title": "設定",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "自動標示對方的中文、日文和英文",
     "translateDetectParticipantLanguageHelp": "對方的語言設為中文、日文或英文時，會從原文判定每段字幕的語言。翻譯目標仍維持所選語言。",
     "incomingLanguage": "對方說的語言",
-    "languageAuto": "自動偵測"
+    "languageAuto": "自動偵測",
+    "speakerModelError": "無法讀取或儲存這台電腦上的模型。",
+    "speakerModelFile": "離線說話者模型",
+    "speakerModelImport": "匯入 ONNX 檔案",
+    "speakerModelInvalid": "此檔案不是支援的 CAM++ 模型。",
+    "speakerModelReady": "已驗證，可在這台電腦上使用。"
   },
   "simpleSettings": {
     "autoAuthenticated": "已通過您的帳戶自動認證",
@@ -616,7 +622,10 @@
       "voiceBailianOnly": "此版本錄製固定音色需要選擇「百煉共享端點（北京）」並儲存對應的 API Key。",
       "voiceDesktopOnly": "Recording and enrollment are available in the AED Translator Windows desktop app.",
       "voiceListError": "Could not load voice profiles saved in this app profile.",
-      "voiceCreateFailed": "Could not create this voice. Check the Bailian connection and try again."
+      "voiceCreateFailed": "Could not create this voice. Check the Bailian connection and try again.",
+      "bailianEndpoint": "端點：Alibaba Bailian（北京共用）· 中國大陸可用",
+      "connectionQwenBeijing": "QwenCloud · 北京（中國大陸）",
+      "connectionQwenInternational": "QwenCloud · 新加坡（國際）"
     },
     "local_inference": {
       "name": "本機",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "結束目前的工作階段並切換模式？",
+    "historyNotKept": "沒有字幕或錄音會被儲存。",
+    "historyPartial": "部分字幕無法儲存。此工作階段結束前，仍可查看即時字幕。",
+    "openMicrophoneSettings": "麥克風設定",
+    "openSubtitles": "開啟面對面字幕",
+    "openTranslationSettings": "翻譯設定",
+    "recordingFailed": "麥克風錄音無法完整儲存。",
+    "recordingNotice": "開始聆聽後，麥克風錄音和字幕會儲存在這台電腦的歷史記錄中。",
+    "sharedMicrophoneOff": "請在音訊設定中選取啟用中的麥克風以開始聆聽。",
+    "sharedServiceUnsupported": "請在設定中選擇 Qwen LiveTranslate 或 OpenAI Realtime Translate，以使用面對面字幕。",
+    "singleMicSetup": "使用一支麥克風，並選擇兩種或三種字幕語言。"
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "管理模型",
       "internalModel": "公司內網與 PGX 文字模型",
       "bailianModel": "阿里雲百煉 · 即時翻譯",
-      "internalModelHint": "在「語言與工作階段組成」中選擇或輸入模型名稱。"
+      "internalModelHint": "在「語言與工作階段組成」中選擇或輸入模型名稱。",
+      "endpointDependsOnUrl": "是否可用取決於端點 URL。",
+      "endpointDomestic": "中國大陸可用",
+      "endpointInternational": "國際地區可用（僅限服務提供者支援的地區）",
+      "qwenRegionDetected": "檢查金鑰時會偵測 QwenCloud 金鑰的地區。"
     },
     "lineup": {
       "title": "工作階段組成",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "API 基礎 URL",
     "notesCompatibleUrlInvalid": "請輸入 HTTPS URL，或 localhost／私人網路的 HTTP URL。",
     "notesCompatibleKeyLine": "選填。可為此端點使用金鑰。",
-    "notesExplainCompatible": "已設定的端點會收到逐字稿文字、句子編號、說話者標籤和詞表中的寫法。即時更新也會包含目前的紀要。"
+    "notesExplainCompatible": "已設定的端點會收到逐字稿文字、句子編號、說話者標籤和詞表中的寫法。即時更新也會包含目前的紀要。",
+    "notesChooseBailian": "請在「帳戶與金鑰」中選擇共用的 Bailian 端點或公司工作區。",
+    "notesSharedApi": "共用 Bailian 端點 · 標準 API 金鑰",
+    "notesWorkspaceApi": "公司工作區 API"
   },
   "notesQuit": {
     "named": "正在為「{{title}}」寫紀要。仍然結束嗎？這份紀要會記為已取消。",

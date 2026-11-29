@@ -19,7 +19,8 @@
     "translatedInto": "diterjemahkan ke",
     "translatedFrom": "diterjemahkan dari",
     "translatedBothWays": "diterjemahkan dua arah",
-    "checking": "Memeriksa..."
+    "checking": "Memeriksa...",
+    "localPlaybackUnavailable": "Pemutaran lokal tidak tersedia pada rute audio saat ini."
   },
   "settings": {
     "title": "Pengaturan",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "Deteksi otomatis bahasa Mandarin, Jepang, dan Inggris lawan bicara",
     "translateDetectParticipantLanguageHelp": "Jika bahasa lawan bicara adalah Mandarin, Jepang, atau Inggris, bahasa setiap takarir dikenali dari teks asli. Bahasa target terjemahan tetap sesuai pilihan.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelError": "Model di komputer ini tidak dapat dibaca atau disimpan.",
+    "speakerModelFile": "Model speaker offline",
+    "speakerModelImport": "Impor file ONNX",
+    "speakerModelInvalid": "File ini bukan model CAM++ yang didukung.",
+    "speakerModelReady": "Terverifikasi dan tersedia di komputer ini."
   },
   "simpleSettings": {
     "autoAuthenticated": "Otomatis terautentikasi melalui akun Anda",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "Endpoint: Alibaba Bailian (bersama Beijing) · Tersedia di Tiongkok daratan",
+      "connectionQwenBeijing": "QwenCloud · Beijing (Tiongkok daratan)",
+      "connectionQwenInternational": "QwenCloud · Singapura (internasional)"
     },
     "local_inference": {
       "name": "Perangkat ini",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "Akhiri sesi saat ini dan beralih mode?",
+    "historyNotKept": "Tidak ada takarir atau rekaman yang disimpan.",
+    "historyPartial": "Sebagian takarir tidak dapat disimpan. Takarir langsung tetap tersedia hingga sesi ini berakhir.",
+    "openMicrophoneSettings": "Pengaturan mikrofon",
+    "openSubtitles": "Buka takarir tatap muka",
+    "openTranslationSettings": "Pengaturan terjemahan",
+    "recordingFailed": "Rekaman mikrofon tidak dapat disimpan sepenuhnya.",
+    "recordingNotice": "Saat Anda mulai mendengarkan, rekaman mikrofon dan takarir akan disimpan di Riwayat pada komputer ini.",
+    "sharedMicrophoneOff": "Pilih mikrofon aktif di Pengaturan audio untuk mulai mendengarkan.",
+    "sharedServiceUnsupported": "Pilih Qwen LiveTranslate atau OpenAI Realtime Translate di Pengaturan untuk menggunakan takarir tatap muka.",
+    "singleMicSetup": "Gunakan satu mikrofon dan pilih dua atau tiga bahasa takarir."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "Kelola model",
       "internalModel": "Model teks jaringan perusahaan dan PGX",
       "bailianModel": "Alibaba Cloud Model Studio · terjemahan waktu nyata",
-      "internalModelHint": "Pilih atau masukkan nama model di bagian “Bahasa dan susunan”."
+      "internalModelHint": "Pilih atau masukkan nama model di bagian “Bahasa dan susunan”.",
+      "endpointDependsOnUrl": "Ketersediaan bergantung pada URL endpoint.",
+      "endpointDomestic": "Tersedia di Tiongkok daratan",
+      "endpointInternational": "Ketersediaan internasional (hanya di wilayah yang didukung penyedia)",
+      "qwenRegionDetected": "Wilayah kunci QwenCloud terdeteksi saat Anda memeriksa kunci."
     },
     "lineup": {
       "title": "Susunan",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "URL dasar API",
     "notesCompatibleUrlInvalid": "Masukkan URL HTTPS atau URL HTTP localhost/pribadi.",
     "notesCompatibleKeyLine": "Opsional. Gunakan kunci untuk endpoint ini.",
-    "notesExplainCompatible": "Endpoint yang dikonfigurasi menerima teks transkrip, nomor kalimat, label pembicara, dan ejaan dari daftar kata. Pembaruan langsung juga menyertakan catatan sejauh ini."
+    "notesExplainCompatible": "Endpoint yang dikonfigurasi menerima teks transkrip, nomor kalimat, label pembicara, dan ejaan dari daftar kata. Pembaruan langsung juga menyertakan catatan sejauh ini.",
+    "notesChooseBailian": "Pilih endpoint Bailian bersama atau workspace perusahaan di Akun dan kunci.",
+    "notesSharedApi": "Endpoint Bailian bersama · kunci API standar",
+    "notesWorkspaceApi": "API workspace perusahaan"
   },
   "notesQuit": {
     "named": "Catatan untuk “{{title}}” sedang ditulis. Tetap keluar? Catatan akan ditandai dibatalkan.",

@@ -66,7 +66,7 @@ describe('NoticesPreview (dev page, ?preview=notices)', () => {
     expect(panels).toHaveLength(BANNER_CASE_LABELS.length);
     expect(app.querySelector('.banner--attention')).not.toBeNull();
     expect(app.querySelector('.banner--brand')).not.toBeNull();
-    expect(app.querySelectorAll('.banner__progress')).toHaveLength(1);
+    expect(app.querySelector('.banner__progress')).toBeNull();
     expect(app.querySelector('.banner__code')).not.toBeNull();
     expect(app.querySelector('.banner__btn:disabled')).not.toBeNull();
     const stacked = panels[panels.length - 1] as HTMLElement;

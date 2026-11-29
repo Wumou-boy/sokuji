@@ -31,7 +31,7 @@ afterEach(() => {
 describe('ManagedAccountRow', () => {
   it("shows a spinner and 'Checking...' while the sign-in loads", () => {
     render(<ManagedAccountRow auth={{ signedIn: false, loaded: false, getToken }} />);
-    expect(screen.getByText('update.checking')).toBeInTheDocument();
+    expect(screen.getByText('common.checking')).toBeInTheDocument();
     expect(document.querySelector('.spinner')).not.toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });
