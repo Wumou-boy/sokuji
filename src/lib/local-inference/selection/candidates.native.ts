@@ -2,11 +2,13 @@ import {
   nativeAsrCards, nativeTranslationCards, nativeTtsModels, hardwareGated, isAedNativeModel,
 } from '../native/nativeCatalog';
 import type { NativeModelInfo } from '../native/nativeProtocol';
-import type { Candidate, CandidateSource, Stage } from './types';
+import type { Candidate, CandidateSource, Selections, Stage } from './types';
 
 export interface NativeCandidateCtx {
   catalog: Record<string, NativeModelInfo>;
   statuses: Record<string, 'ready' | 'absent' | 'downloading'>;
+  /** Existing picks stay resolvable even if they are outside today's AED shelf. */
+  selections?: Selections;
 }
 
 const KIND_FOR: Record<Stage, NativeModelInfo['kind']> = {
@@ -41,7 +43,20 @@ export function nativeCandidates(ctx: NativeCandidateCtx): CandidateSource {
       stage === 'asr' ? nativeAsrCards(src, ctx.catalog).map((c) => c.selectId)
       : stage === 'translation' ? nativeTranslationCards(src, tgt, ctx.catalog).map((c) => c.selectId)
       : nativeTtsModels(tgt, ctx.catalog).map((m) => m.id);
-    return ids.map((id) => ctx.catalog[id]).filter((m): m is NativeModelInfo => Boolean(m) && isAedNativeModel(m));
+    const selectedId = ctx.selections?.[`${src}→${tgt}`]?.[stage]?.modelId;
+    return ids.map((id) => ctx.catalog[id]).filter((m): m is NativeModelInfo => {
+      if (!m) return false;
+      if (isAedNativeModel(m)) return true;
+      // Older catalogs and downloaded models may not report sizeBytes. Keep a
+      // ready model in the runtime resolver in that case so missing metadata
+      // cannot erase an otherwise runnable stage. The management shelf remains
+      // strict and labels unknown/out-of-budget cards as unavailable for new picks.
+      const sizeUnknown = !m.sizeBytes || m.sizeBytes <= 0;
+      if (sizeUnknown && ctx.statuses[m.id] === 'ready') return true;
+      // Preserve a user's explicit pick across profile/catalog refreshes. This
+      // exception does not make the model appear in the AED discovery shelf.
+      return selectedId === m.id;
+    });
   };
 
   return {

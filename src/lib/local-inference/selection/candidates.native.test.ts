@@ -65,16 +65,29 @@ describe('nativeCandidates', () => {
     expect(c.sizeBytes).toBe(480_000_000);
   });
 
-  it('uses catalog language matching and excludes models whose size is unknown', () => {
+  it('uses catalog language matching and keeps ready legacy models usable when size metadata is missing', () => {
     const catalog = {
       ...CATALOG,
       'unknown-size': M('unknown-size', 'asr', ['multi'], 0),
       'cantonese-only': M('cantonese-only', 'asr', ['yue'], 0, true, { sizeBytes: 200_000_000 }),
     };
-    const s = nativeCandidates({ catalog, statuses: ready });
-    expect(s.pool('asr', 'zh', 'en').map((c) => c.id)).not.toContain('unknown-size');
+    const s = nativeCandidates({ catalog, statuses: { ...ready, 'unknown-size': 'ready' } });
+    expect(s.pool('asr', 'zh', 'en').map((c) => c.id)).toContain('unknown-size');
     expect(s.pool('asr', 'zh', 'en').map((c) => c.id)).not.toContain('cantonese-only');
     expect(s.pool('asr', 'yue', 'en').map((c) => c.id)).toContain('cantonese-only');
+    const notReady = nativeCandidates({ catalog, statuses: { ...ready, 'unknown-size': 'absent' } });
+    expect(notReady.pool('asr', 'zh', 'en').map((c) => c.id)).not.toContain('unknown-size');
+  });
+
+  it('keeps an explicitly selected ready model resolvable outside the current shelf size budget', () => {
+    const catalog = {
+      ...CATALOG,
+      'large-asr': M('large-asr', 'asr', ['multi'], 0, true, { sizeBytes: 1_500_000_000 }),
+    };
+    const selections = { 'zh→en': { asr: { modelId: 'large-asr' } } } as any;
+    const s = nativeCandidates({ catalog, statuses: ready, selections });
+    expect(s.pool('asr', 'zh', 'en').map((c) => c.id)).toContain('large-asr');
+    expect(nativeCandidates({ catalog, statuses: ready }).pool('asr', 'zh', 'en').map((c) => c.id)).not.toContain('large-asr');
   });
 
   it('limits thin laptops and uses the PGX memory profile only when reported by the catalog', () => {

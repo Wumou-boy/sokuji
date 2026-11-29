@@ -26,6 +26,7 @@ const CATALOG: Record<string, NativeModelInfo> = {
   'whisper-base': M('whisper-base', 'asr', ['multi'], 3, false, { sizeBytes: 300_000_000 }),
   'cantonese-only': M('cantonese-only', 'asr', ['yue'], 0, true, { sizeBytes: 200_000_000 }),
   'too-large': M('too-large', 'asr', ['multi'], 0, true, { sizeBytes: 1_500_000_000 }),
+  'legacy-no-size': M('legacy-no-size', 'asr', ['multi'], 0, true),
   'qwen2.5-0.5b': M('qwen2.5-0.5b', 'translate', ['multi'], 1, true, { sizeBytes: 480_000_000 }),
   'piper-en': M('piper-en', 'tts', ['en'], 1, true, { sizeBytes: 80_000_000 }),
 };
@@ -60,10 +61,21 @@ describe('useNativeEngineAdapter', () => {
   });
 
   it('offers only laptop-profile models to the selector', () => {
-    useNativeModelStore.setState({ catalog: CATALOG, statuses: { 'sense-voice': 'ready', 'whisper-base': 'ready', 'cantonese-only': 'ready', 'too-large': 'ready' } });
+    useNativeModelStore.setState({ catalog: CATALOG, statuses: { 'sense-voice': 'ready', 'whisper-base': 'ready', 'cantonese-only': 'ready', 'too-large': 'ready', 'legacy-no-size': 'ready' } });
     const { result } = renderHook(() => useNativeEngineAdapter(false, override()));
     const ids = result.current.readyCandidates({ dir: 'ja→en', stage: 'asr' }).map((c) => c.id);
     expect(ids).toEqual(['sense-voice', 'whisper-base']);
+  });
+
+  it('keeps a selected ready legacy model visible while excluding it from new choices', () => {
+    useNativeModelStore.setState({ catalog: CATALOG, statuses: { 'legacy-no-size': 'ready' } });
+    const unselected = renderHook(() => useNativeEngineAdapter(false, override()));
+    expect(unselected.result.current.readyCandidates({ dir: 'ja→en', stage: 'asr' }).map((c) => c.id)).not.toContain('legacy-no-size');
+    unselected.unmount();
+    const selected = renderHook(() => useNativeEngineAdapter(false, override({
+      'ja→en': { asr: { modelId: 'legacy-no-size' } },
+    })));
+    expect(selected.result.current.readyCandidates({ dir: 'ja→en', stage: 'asr' }).map((c) => c.id)).toContain('legacy-no-size');
   });
 
   it('keeps other catalog-supported face-to-face languages available for direct selection', () => {

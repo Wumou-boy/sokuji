@@ -68,7 +68,7 @@ describe('models and storage', () => {
   it('deletes a model, and the count and the space in the summary go down', async () => {
     mount();
     expect(summary()).toHaveTextContent(`2 downloaded, ${(2867 * MB / 1024 ** 3).toFixed(1)} GB in all`);
-    const card = screen.getByText('SenseVoice', { selector: '.model-card__name', exact: false }).closest('.model-card') as HTMLElement;
+    const card = screen.getByText('SenseVoice Cantonese (int8)', { selector: '.model-card__name' }).closest('.model-card') as HTMLElement;
     fireEvent.click(within(card).getByRole('button', { name: /Delete/ }));
     await act(async () => {
       fireEvent.click(within(screen.getByRole('group', { name: /^Delete .*\?$/ })).getByRole('button', { name: 'Yes' }));

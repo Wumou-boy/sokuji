@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { useNativeModelStore } from '../../../stores/nativeModelStore';
 import { nativeCandidates } from '../../../lib/local-inference/selection/candidates.native';
 import { directionKey, emptyDirection, type Selections, type Stage } from '../../../lib/local-inference/selection/types';
-import type { NativeDevice } from '../../../lib/local-inference/native/nativeCatalog';
+import { isAedNativeModel, type NativeDevice } from '../../../lib/local-inference/native/nativeCatalog';
 import type { LanguagePair } from '../../../lib/run/types';
 import { EngineSection } from '../sections/EngineSection';
 import { SlotDeviceBadge } from './SlotDeviceBadge';
@@ -31,7 +31,7 @@ export function useNativeEngineAdapter(isSessionActive: boolean, override: Nativ
   return useMemo<EngineAdapter>(() => {
     const speaker = directionKey(sourceLanguage, targetLanguage);
     const participant = directionKey(targetLanguage, sourceLanguage);
-    const source = nativeCandidates({ catalog, statuses });
+    const source = nativeCandidates({ catalog, statuses, selections });
     const split = (dir: string): [string, string] => {
       const i = dir.indexOf('→');
       return [dir.slice(0, i), dir.slice(i + 1)];
@@ -58,7 +58,8 @@ export function useNativeEngineAdapter(isSessionActive: boolean, override: Nativ
       readyCandidates: (slot) => {
         const [src, tgt] = split(slot.dir);
         return source.pool(slot.stage, src, tgt)
-          .filter((c) => c.ready && c.hardwareOk)
+          .filter((c) => c.ready && c.hardwareOk
+            && (isAedNativeModel(catalog[c.id]) || selections[slot.dir]?.[slot.stage]?.modelId === c.id))
           .map((c) => ({ id: c.id, name: catalog[c.id] ? shortenModelName(catalog[c.id].name) : c.id, sizeLabel: fmtBytes(catalog[c.id]?.sizeBytes) }));
       },
       select: async (slot, modelId) => {

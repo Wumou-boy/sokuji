@@ -769,7 +769,7 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
 
   resolve: (src, tgt, selections) => {
     const { catalog, statuses } = get();
-    return resolveDirection(directionKey(src, tgt), selections, nativeCandidates({ catalog, statuses }));
+    return resolveDirection(directionKey(src, tgt), selections, nativeCandidates({ catalog, statuses, selections }));
   },
 
   setAsrLoading: (v) => set({ asrLoading: v }),
