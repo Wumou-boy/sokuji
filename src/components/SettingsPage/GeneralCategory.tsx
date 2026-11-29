@@ -1,16 +1,17 @@
 // src/components/SettingsPage/GeneralCategory.tsx
 //
 // "General" as mock v19 draws it (the owner approved it, 2026-11-15): two groups of plain rows —
-// the basics (interface language, appearance), then maintenance and help (diagnostic logs, updates, the setup
+// the basics (interface language, appearance), then maintenance and help (diagnostic logs, the setup
 // wizard, the guide) — each with its name and a line about it on the left and a real control on the right; the
 // support address and the discussion board last, as two quiet links. What each control does is today's help
 // section's, through the same helpers.
 import { useRef, useState, type ReactNode } from 'react';
 import { SPEAKER_MODEL, ModelIntegrityError, verifiedSpeakerModel } from '../../lib/faceToFace/speakerModel';
 import { useTranslation } from 'react-i18next';
+import { isExtension } from '../../utils/environment';
 import { useStartBasicsTour } from '../Tour/useStartBasicsTour';
 import { useSetSetupWizardOpen } from '../../stores/layoutStore';
-import { useDiagnosticLogs, useSetDiagnosticLogs, useLocalSpeakerRecognition, useSetLocalSpeakerRecognition, useThemeSetting, useSetThemeSetting } from '../../stores/settingsStore';
+import { useDiagnosticLogs, useSetDiagnosticLogs, useLocalSpeakerRecognition, useSetLocalSpeakerRecognition, useShareUsageData, useSetShareUsageData, useThemeSetting, useSetThemeSetting } from '../../stores/settingsStore';
 import { useAnalytics } from '../../lib/analytics';
 import type { ThemeSetting } from '../../lib/theme/theme';
 import ToggleSwitch from '../Settings/shared/ToggleSwitch';
@@ -43,6 +44,8 @@ export function GeneralCategory({ locked }: CategoryBodyProps) {
   const setLogs = useSetDiagnosticLogs();
   const localSpeakerRecognition = useLocalSpeakerRecognition();
   const setLocalSpeakerRecognition = useSetLocalSpeakerRecognition();
+  const shareUsage = useShareUsageData();
+  const setShareUsage = useSetShareUsageData();
   const speakerFile = useRef<HTMLInputElement>(null);
   const [modelState, setModelState] = useState<'idle' | 'loading' | 'ready' | 'invalid' | 'error'>('idle');
   async function importSpeakerModel(file?: File) {
@@ -61,6 +64,8 @@ export function GeneralCategory({ locked }: CategoryBodyProps) {
   const setWizardOpen = useSetSetupWizardOpen();
   const startTour = useStartBasicsTour();
   const logsName = t('settings.diagnosticLogs', 'Diagnostic logs');
+  const shareName = t('settings.shareUsageData', 'Share usage data');
+  const version = `v${__APP_VERSION__}`;
 
   return (
     <div className="general-category" id="help-section">
@@ -107,6 +112,13 @@ export function GeneralCategory({ locked }: CategoryBodyProps) {
       <div className="general-list">
         <Row name={logsName} line={t('settings.diagnosticLogsTooltip', 'Record what the app does, so you can attach it to a bug report. Off by default. While on, a “Logs” button appears in the title bar, and the setting stays on after a restart.')}>
           <ToggleSwitch checked={logs} onChange={() => void setLogs(!logs)} label="" ariaLabel={logsName} />
+        </Row>
+        <Row name={shareName} line={t('settings.shareUsageDataLine', 'Help us improve AED Translator: records which pages and features you use, never messages or other content.')}>
+          <ToggleSwitch checked={shareUsage} onChange={() => void setShareUsage(!shareUsage)} label="" ariaLabel={shareName} />
+        </Row>
+        <Row name={t('settingsPage.general.version', 'Version')}
+          line={isExtension() ? t('settingsPage.general.storeUpdates', "The browser's store keeps the extension up to date.") : undefined}>
+          <span className="general-row__value">{version}</span>
         </Row>
         <Row name={t('settingsPage.general.wizard', 'Setup wizard')} line={t('settingsPage.general.wizardLine', 'Go through the wizard again; what you have saved comes pre-selected.')}>
           <button type="button" className="model-row__btn" disabled={locked} title={locked ? t('settings.sessionActiveNotice') : undefined}

@@ -12,14 +12,14 @@
     "signIn": "Iniciar Sessão",
     "signUp": "Registar",
     "signInRequired": "<signInLink>Inicie sessão ou registe-se</signInLink> para utilizar o Kizuna AI — sem necessidade de chave de API.",
-    "checking": "A verificar...",
     "dismiss": "Ignorar",
     "none": "Nenhum",
     "retry": "Tentar novamente",
     "topUp": "Carregar saldo",
     "translatedInto": "traduzido para",
     "translatedFrom": "traduzido de",
-    "translatedBothWays": "traduzido nos dois sentidos"
+    "translatedBothWays": "traduzido nos dois sentidos",
+    "checking": "A verificar..."
   },
   "settings": {
     "title": "Definições",
@@ -115,8 +115,8 @@
     "helpEmailTooltip": "Comunicar erros ou obter ajuda",
     "diagnosticLogs": "Registos de diagnóstico",
     "diagnosticLogsTooltip": "Regista o que a aplicação faz, para que possa anexá-lo a um relatório de erro. Desativado por predefinição. Enquanto estiver ativado, aparece o botão «Registos» na barra de título, e a opção mantém-se ativa após reiniciar.",
-    "localSpeakerRecognition": "Local speaker recognition",
-    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
+    "shareUsageData": "Partilhar dados de utilização",
+    "shareUsageDataLine": "Ajude-nos a melhorar o AED Translator: regista que páginas e funcionalidades utiliza, nunca mensagens ou outros conteúdos.",
     "appearance": "Aparência",
     "appearanceTooltip": "O aspeto da aplicação. “Sistema” usa a definição clara ou escura do sistema operativo.",
     "appearanceMode": {
@@ -174,6 +174,7 @@
     "vadMinSilenceDurationTooltip": "Duração mínima de silêncio para dividir segmentos de fala. Valores mais curtos dividem frases mais rápido, valores mais longos aguardam pausas mais naturais.",
     "vadMaxSpeechDuration": "Duração máx. de fala",
     "vadMaxSpeechDurationTooltip": "Duração máxima de um segmento de fala antes de ser dividido. Alguns modelos dividem antes, no segmento mais longo que transcrevem corretamente.",
+    "turnDetectionLimitNote": "Este modelo divide falas com mais de {{seconds}} s.",
     "vadPreSpeechPadDuration": "Margem antes da fala",
     "vadPreSpeechPadDurationTooltip": "Mantém o áudio imediatamente antes de a fala ser detetada, para que o primeiro som da frase não seja cortado. Valores maiores também enviam para o reconhecimento mais ruído de antes de começar a falar.",
     "smartTurn": "Inteligente",
@@ -353,6 +354,8 @@
     "voiceIHear": "Voz que eu ouço",
     "voiceIHearSame": "É a mesma voz que o outro lado ouve, por isso {{voice}} lê em vez dela.",
     "voiceCustom": "Voz personalizada",
+    "localSpeakerRecognition": "Local speaker recognition",
+    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
     "translateDetectParticipantLanguage": "Detetar automaticamente chinês, japonês e inglês da outra pessoa",
     "translateDetectParticipantLanguageHelp": "Se o idioma da outra pessoa for chinês, japonês ou inglês, o idioma de cada legenda é identificado a partir do original. O idioma de destino da tradução mantém-se como selecionado.",
     "incomingLanguage": "Incoming language",
@@ -583,7 +586,7 @@
       "voiceGroupClone": "Clonagem de voz",
       "voiceSummaryCloneMine": "A sua própria voz (clonada)",
       "voiceSummaryCloneTheirs": "A própria voz do outro (clonada)",
-      "keyRegion": "Região da chave: {{region}}",
+      "keyRegion": "Região da chave: {{region}} · {{availability}}",
       "screenContext": "Contexto do ecrã",
       "screenContextTooltip": "Permite que o modelo veja uma janela, separador ou ecrã que escolhe, para que os nomes e termos que nele aparecem sejam reconhecidos e traduzidos tal como estão escritos. Tudo o que está dentro dessa área é enviado como imagens para o serviço Qwen da Alibaba Cloud, na região desta sessão; a Kizuna AI nunca as recebe. Enquanto estiver ativado, acrescenta ao custo de cada segundo de fala — na sua fatura da Alibaba Cloud com a sua própria chave, ou conforme a página de preços da sua conta com uma conta Kizuna AI; no modo Ambos, é cobrada a sessão de cada direção.",
       "screenContextPicked": "O modelo verá: {{name}}",
@@ -617,6 +620,7 @@
     },
     "local_inference": {
       "name": "Este dispositivo",
+      "nameWithNative": "Este dispositivo (WASM/WebGPU)",
       "description": "Funciona depois de os modelos serem transferidos para este computador; da primeira vez é preciso transferir vários GB.",
       "modelAsr": "ASR",
       "modelTranslation": "MT",
@@ -624,7 +628,7 @@
       "note": "Gratuito · offline"
     },
     "local_native": {
-      "name": "Gratuito (Native)",
+      "name": "Este dispositivo (Native)",
       "description": "Reconhecimento de fala gratuito (ASR) + Tradução + Síntese de fala (TTS)"
     },
     "unknown": {
@@ -975,7 +979,7 @@
     "hwMemory": "Memória",
     "hwSize": "Tamanho",
     "hwRepo": "Repo",
-    "computeDevice": "Dispositivo de computação",
+    "computeDevice": "Aceleração de hardware",
     "computeDeviceTooltip": "Qual o dispositivo que executa o modelo de fala. Auto escolhe o dispositivo mais rápido disponível (GPU quando existe); a CPU funciona em qualquer dispositivo, mas é mais lenta com modelos grandes; a GPU utiliza Vulkan no Windows e no Linux, e Metal em chips Apple silicon.",
     "computeDeviceTooltipTranslation": "Qual o dispositivo que executa o modelo de tradução. Auto escolhe o dispositivo mais rápido disponível (GPU quando existe); a CPU funciona em qualquer dispositivo, mas é mais lenta com modelos grandes; a GPU utiliza Vulkan no Windows e no Linux, e Metal em chips Apple silicon.",
     "computeDeviceTooltipTts": "Qual o dispositivo que executa o modelo de síntese de fala. Auto escolhe o dispositivo mais rápido disponível (GPU quando existe); a CPU funciona em qualquer dispositivo, mas é mais lenta com modelos grandes; a GPU utiliza Vulkan no Windows e no Linux, e Metal em chips Apple silicon.",
@@ -1043,6 +1047,21 @@
       "remove": "Remover",
       "engineConfirm": "Remover o motor local?",
       "engineFrees": "Liberta {{size}}.",
+      "nativeTab": "Motor nativo",
+      "webgpuTab": "Motor WASM/WebGPU",
+      "webgpuTitle": "Motor WASM/WebGPU",
+      "nativeHint": "Vem com a aplicação e funciona neste computador.",
+      "engineHintNative": "O motor em que os modelos nativos funcionam.",
+      "tabMeta": "{{count}} transferidos, {{size}}",
+      "tabNone": "Nenhum transferido",
+      "tabs": "Motor",
+      "toHelpers": "Modelos auxiliares",
+      "downloadedChoose": "Transferido. Escolha-o em “Idiomas e composição” para o usar numa sessão.",
+      "goChoose": "Escolher",
+      "dismiss": "Ignorar",
+      "webgpuHintNamed": "Funciona na própria janela da aplicação e usa a GPU quando existe uma. As etapas definidas como “{{provider}}” em “Idiomas e composição” usam os modelos transferidos aqui.",
+      "otherDirection": "A mostrar os modelos de {{from}} → {{to}}, a direção de onde veio.",
+      "showDirection": "Mostrar {{from}} → {{to}}",
       "aedLocalHint": "CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese, use WebGPU or a company endpoint.",
       "laptopCpu": "Laptop · CPU",
       "laptopGpu": "Laptop · WebGPU required",
@@ -1059,7 +1078,47 @@
       "pgxHyMeta": "Translation candidate for llama.cpp. Existing results are local RTX 5080 replay and synthetic stream proxies, not PGX measurements.",
       "pgxSenseMeta": "Speech recognition candidate. Existing results are local benchmark runs, not PGX measurements; this is not exposed by the text endpoint.",
       "pgxConfigure": "Configure OpenAI-compatible endpoint"
-    }
+    },
+    "streaming": "Streaming",
+    "faster": "Mais rápido",
+    "gradeNone": "A precisão em {{language}} não foi medida",
+    "speedNone": "A velocidade não foi medida",
+    "gradeHelp": {
+      "title": "Precisão em {{language}}: {{grade}}",
+      "measured": "Taxa de erro medida: {{error}}%",
+      "below": "abaixo de {{to}}%",
+      "band": "{{from}}–{{to}}%",
+      "above": "{{from}}% ou mais",
+      "subGrades": "A, B e C são divididas em três: {{plus}} equivale a {{a}}–{{b}}%, {{plain}} a {{b}}–{{c}}%, {{minus}} a {{c}}–{{d}}%.",
+      "method": "A taxa de erro é a parcela da fala que o modelo erra nas gravações de teste FLEURS, medida na respetiva versão Q8_0. A sua própria voz, o microfone e o ruído vão alterar o resultado."
+    },
+    "speedHelp": {
+      "title": "Velocidade: {{level}} de {{max}}",
+      "measured": "Medido: {{seconds}} s para processar a gravação de 30 segundos",
+      "within": "em até {{seconds}} s",
+      "over": "mais de {{seconds}} s",
+      "method": "O tempo que o modelo demora a processar uma gravação de 30 segundos no computador de teste do catálogo (um portátil AMD Ryzen 4750U, com a respetiva GPU). O seu computador pode ser mais rápido ou mais lento."
+    },
+    "importError": {
+      "import_missing": "Estes ficheiros estão em falta: {{names}}. Transfira-os e importe novamente.",
+      "import_not_gguf": "{{name}} não é um ficheiro de modelo GGUF.",
+      "import_unreadable": "Não é possível ler {{name}}, ou está vazio.",
+      "import_mismatch": "{{name}} não é o ficheiro publicado (o seu sha256 começa por {{got}}, mas era esperado {{expected}}). Transfira-o novamente.",
+      "import_not_importable": "Este modelo não pode ser importado manualmente.",
+      "import_failed": "A importação falhou."
+    },
+    "importDropSubFile": "Escolha os ficheiros transferidos. Mantenha os nomes tal como estão.",
+    "importNoPath": "Não foi possível ler a localização de um ficheiro escolhido. Escolha novamente o ficheiro com o seletor de ficheiros.",
+    "importReason": {
+      "html": "recebeu HTML em vez do conteúdo esperado (provavelmente erro 404 ou de CDN)",
+      "size": "tamanho incompatível: esperados ~{{expected}} bytes, recebidos {{got}} bytes",
+      "magic_wasm": "número mágico do WASM em falta",
+      "magic_onnx": "prefixo protobuf em falta",
+      "json": "o conteúdo não é um JSON válido",
+      "empty": "o ficheiro está vazio",
+      "invalid": "inválido"
+    },
+    "importNeedAll": "Ainda faltam {{count}} — adicione todos os ficheiros para importar o modelo."
   },
   "notes": {
     "stageAsr": "reconhecimento de voz",
@@ -1312,13 +1371,14 @@
       "anyUseCase": "Qualquer utilização",
       "anyStyle": "Qualquer estilo"
     },
+    "noneChosen": "Nenhuma voz escolhida",
+    "defaultVoice": "Voz predefinida",
     "recordNoSelectedMic": "Select a physical microphone in Audio settings before recording.",
     "recordSilent": "No sound reached the recorder. Check the microphone and its input volume, then try again.",
     "recordingMicrophone": "Microphone · {{name}}",
     "microphoneLevel": "Microphone input level"
   },
   "echoNotice": {
-    "startupSpeakers": "O som está a sair pelas colunas. Em reuniões, o microfone pode captar a voz da outra pessoa. Use auscultadores para evitar eco.",
     "ttsEcho": "Os altifalantes estão a devolver a voz traduzida do AED Translator ao microfone.",
     "meetingEcho": "O áudio da reunião dos altifalantes está a chegar ao microfone.",
     "farEndEcho": "O dispositivo de um participante está a ecoar a sua tradução de volta para a reunião.",
@@ -1328,7 +1388,8 @@
     "actionAskRemote": "Peça a esse participante para usar auscultadores.",
     "actionPickApp": "Escolha a aplicação da reunião como fonte de áudio do outro em vez do áudio do sistema.",
     "actionChangeInput": "Escolha um microfone físico como dispositivo de entrada.",
-    "dismiss": "Fechar"
+    "dismiss": "Fechar",
+    "startupSpeakers": "O som está a sair pelas colunas. Em reuniões, o microfone pode captar a voz da outra pessoa. Use auscultadores para evitar eco."
   },
   "engineUi": {
     "autoValue": "Automático · {{name}}",
@@ -1464,7 +1525,7 @@
       "createAccount": "Criar conta",
       "signedIn": "Sessão iniciada. Pode continuar.",
       "managedDesc": "Registe-se com o seu endereço de e-mail e verifique-o a partir da caixa de entrada; as contas verificadas recebem um crédito de teste. Depois, carregue o saldo e pague apenas pelo que utilizar.",
-      "offlineNotice": "O modelo de reconhecimento é transferido depois da configuração, em Definições → Modelos e armazenamento. A tradução usa o Bing e a fala usa o Edge: nada a transferir e sem conta; o texto a traduzir e a tradução a ler são enviados à Microsoft.",
+      "offlineNotice": "O modelo de reconhecimento é transferido depois da configuração, em Definições → Modelos locais e armazenamento. A tradução usa o Bing e a fala usa o Edge: nada a transferir e sem conta; o texto a traduzir e a tradução a ler são enviados à Microsoft.",
       "pendingKey": "Pode adicionar a chave mais tarde em Definições → Contas e chaves. Iniciar fica bloqueado até ser validada.",
       "pendingSignIn": "Pode iniciar sessão mais tarde a partir do botão de conta. O botão Iniciar permanece bloqueado até lá.",
       "ownKeyDesc": "Esta chave fica guardada apenas neste dispositivo, e a app comunica diretamente com o fornecedor a partir daqui — nunca chega à Kizuna AI. Paga ao fornecedor pelo que utilizar.",
@@ -1611,6 +1672,8 @@
     "transcription_failed": "Parte da fala não pôde ser transcrita: {{detail}}",
     "translation_failed": "Uma tradução falhou: {{detail}}",
     "translation_unavailable": "Não há modelo de tradução para esta direção: a sua fala é apenas transcrita.",
+    "turn_detection_overloaded": "A deteção de turnos de fala não consegue acompanhar neste dispositivo.",
+    "turn_detection_unavailable": "Não foi possível iniciar a deteção de turnos de fala: {{detail}}",
     "local_models_missing": "Por favor, descarregue os modelos necessários em Definições para começar.",
     "no_microphone": "Configure os dispositivos para este modo para começar.",
     "silent_no_permission": "Ainda não chegou áudio da fonte selecionada. Se estiver a reproduzir e nada for traduzido, permita o AED Translator em Definições do Sistema > Privacidade e Segurança > Apenas gravação de áudio do sistema (macOS) e inicie a sessão novamente.",
@@ -1629,6 +1692,9 @@
     "org_insufficient_balance": "Peça ao proprietário da organização que recarregue o saldo ou utilize o seu próprio saldo.",
     "org_insufficient_balance_owner": "Recarregue o saldo de {{organization}} ou utilize o seu próprio saldo.",
     "org_insufficient_balance_owner_unnamed": "Recarregue o saldo da sua organização ou utilize o seu próprio saldo.",
+    "org_budget_exhausted": "O saldo da organização que esta sessão podia utilizar esgotou-se. O restante pode estar retido por outras sessões em curso; tente novamente quando terminarem. Também pode pedir ao proprietário da organização que recarregue o saldo ou utilizar o seu próprio saldo.",
+    "org_budget_exhausted_owner": "O saldo de {{organization}} que esta sessão podia utilizar esgotou-se. O restante pode estar retido por outras sessões em curso; tente novamente quando terminarem. Também pode recarregar o saldo de {{organization}} ou utilizar o seu próprio saldo.",
+    "org_budget_exhausted_owner_unnamed": "O saldo da organização que esta sessão podia utilizar esgotou-se. O restante pode estar retido por outras sessões em curso; tente novamente quando terminarem. Também pode recarregar o saldo da sua organização ou utilizar o seu próprio saldo.",
     "not_org_member": "Já não faz parte de {{organization}}.",
     "not_org_member_unnamed": "Já não faz parte da sua organização.",
     "org_wallet_frozen": "A conta de {{organization}} está em pausa. Contacte o proprietário ou utilize o seu próprio saldo.",
@@ -1876,12 +1942,12 @@
       "lineup": "Idiomas e composição",
       "words": "Lista de palavras e contexto",
       "accounts": "Contas e chaves",
-      "models": "Modelos e armazenamento",
+      "models": "Modelos locais e armazenamento",
       "audio": "Áudio",
       "display": "Apresentação",
       "history": "Histórico e notas",
-      "usage": "Quota de tokens",
-      "general": "Geral"
+      "general": "Geral",
+      "usage": "Quota de tokens"
     },
     "groups": {
       "session": "Sessão",
@@ -1898,8 +1964,8 @@
       "audio": "microfone, supressão de ruído, eco, altifalante, auscultadores, monitor, passagem direta, microfone virtual, áudio do sistema",
       "display": "tipo de letra, tamanho, cor, compacto, legendas, legendas ao vivo, pré-visualização",
       "history": "histórico, notas, pasta",
-      "usage": "utilização, tokens, quota, saldo",
-      "general": "idioma da interface, aspeto, tema, atualizações, registos, configuração, ajuda, versão"
+      "general": "idioma da interface, aspeto, tema, atualizações, registos, configuração, ajuda, versão",
+      "usage": "utilização, tokens, quota, saldo"
     },
     "accounts": {
       "addKey": "Adicionar chave",
@@ -1917,6 +1983,8 @@
       "signedInBalance": "Sessão iniciada; saldo {{amount}}",
       "localModels": "Corre neste computador; {{count}} modelos transferidos, {{size}} no total",
       "localNone": "Corre neste computador; ainda não há modelos transferidos",
+      "localNative": "Motor nativo, suporta mais modelos de reconhecimento e tem melhor desempenho. Funciona neste computador; não é preciso chave de nuvem",
+      "localWebgpu": "Partilha um único motor com a extensão do navegador, por isso não é tão rápido. Funciona neste computador; não é preciso chave de nuvem",
       "soniox": {
         "save": "Guardar e descobrir a região",
         "finding": "A descobrir a região desta chave…",

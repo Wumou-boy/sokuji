@@ -32,6 +32,7 @@ import {
 } from '../services/providers/LocalNativeProviderConfig';
 import { reportError, reportWarning, describeCause } from '../lib/diagnostics/report';
 import { persistSetting } from '../services/persistSetting';
+import { setUsageSharing } from '../lib/usageSharing';
 import { isThemeSetting, type ThemeSetting } from '../lib/theme/theme';
 
 /** Map a native readiness reason to its user-facing message. Verbatim port of
@@ -91,6 +92,8 @@ export interface CommonSettings {
   keepReplayAudio: boolean;
   autoSaveOnStop: boolean;
   diagnosticLogs: boolean;
+  /** Share usage data: which pages and features are used, never content (General). On by default. */
+  shareUsageData: boolean;
   /** Notes after the session (desktop): written when a session ends, with the line-up's notes service. Off by default. */
   notesAfterSession: boolean;
   /** The text model the notes use. */
@@ -205,6 +208,7 @@ const defaultCommonSettings: CommonSettings = {
   autoSaveOnStop: false,
   diagnosticLogs: false,
   localSpeakerRecognition: false,
+  shareUsageData: true,
   notesAfterSession: false,
   notesModel: DEFAULT_NOTES_MODEL,
   notesBailianModel: DEFAULT_NOTES_BAILIAN_MODEL,
@@ -293,6 +297,7 @@ export interface SettingsStore {
   // the title bar offers no logs button.
   diagnosticLogs: boolean;
   localSpeakerRecognition: boolean;
+  shareUsageData: boolean;
   /** Appearance: follow the OS, or light or dark (spec 2026-10-22 §4). */
   theme: ThemeSetting;
 
@@ -339,6 +344,7 @@ export interface SettingsStore {
   setLiveNotesExplained: (explained: boolean) => Promise<void>;
   setDiagnosticLogs: (diagnosticLogs: boolean) => Promise<void>;
   setLocalSpeakerRecognition: (enabled: boolean) => Promise<void>;
+  setShareUsageData: (shareUsageData: boolean) => Promise<void>;
   setTheme: (theme: ThemeSetting) => Promise<void>;
   setSegmentationMode: (mode: SegmentationMode) => Promise<void>;
   setSentenceSegmentationChunkSentences: (n: number) => Promise<void>;
@@ -486,9 +492,9 @@ const useSettingsStore = create<SettingsStore>()(
 
       // Reset the validation state synchronously, before persisting, so the
       // previous provider's verdict does not linger. Nothing validates on a
-      // provider change: the one provider this store validates, Local Native,
-      // is revalidated by nativeModelStore when its bundle, sidecar or models
-      // change (Stage 2 deletion, ruling 1).
+      // provider change: Local Native's readiness is its provider's own now,
+      // asked again by its readiness watch when its bundle, sidecar or models
+      // change (kizuna-ai-lab/sokuji#578).
       get().clearCache();
 
       const service = ServiceFactory.getSettingsService();
@@ -572,6 +578,16 @@ const useSettingsStore = create<SettingsStore>()(
       const previous = get().liveNotesExplained;
       set({ liveNotesExplained });
       if (!await persistSetting('settings.notes.liveExplained', liveNotesExplained)) set({ liveNotesExplained: previous });
+    },
+
+    setShareUsageData: async (shareUsageData) => {
+      const previous = get().shareUsageData;
+      set({shareUsageData});
+      setUsageSharing(shareUsageData);
+      if (!await persistSetting('settings.common.shareUsageData', shareUsageData)) {
+        set({shareUsageData: previous});
+        setUsageSharing(previous);
+      }
     },
 
     // The log store follows this switch. Applied before the write so the
@@ -766,6 +782,8 @@ const useSettingsStore = create<SettingsStore>()(
         const { ready, reason } = await useNativeModelStore.getState()
           .ensureSelectionReady(() => ({
             selection: get().localNative,
+            selections: get().localNative.selections,
+            mode: useAudioStore.getState().mode,
             textOnly: effectiveTextOnly({
               speakerLegRuns: speakerChannelInScope(useAudioStore.getState().mode),
               textOnly: get().textOnly,
@@ -798,6 +816,9 @@ const useSettingsStore = create<SettingsStore>()(
         const diagnosticLogs = await service.getSetting('settings.common.diagnosticLogs', defaultCommonSettings.diagnosticLogs);
         useLogStore.getState().setEnabled(diagnosticLogs);
         const localSpeakerRecognition = await service.getSetting('settings.common.localSpeakerRecognition', defaultCommonSettings.localSpeakerRecognition) === true;
+        // Before any other read can report: the analytics client is opted out when the user said so.
+        const shareUsageData = await service.getSetting('settings.common.shareUsageData', defaultCommonSettings.shareUsageData);
+        setUsageSharing(shareUsageData !== false);
 
         // Load common settings
         const provider = await service.getSetting('settings.common.provider', defaultCommonSettings.provider);
@@ -873,6 +894,7 @@ const useSettingsStore = create<SettingsStore>()(
           liveNotesExplained,
           diagnosticLogs,
           localSpeakerRecognition,
+          shareUsageData: shareUsageData !== false,
           segmentationMode,
           sentenceSegmentationChunkSentences,
           segmentationSourcePause,
@@ -1004,6 +1026,8 @@ export const useDiagnosticLogs = () => useSettingsStore((state) => state.diagnos
 export const useSetDiagnosticLogs = () => useSettingsStore((state) => state.setDiagnosticLogs);
 export const useLocalSpeakerRecognition = () => useSettingsStore((state) => state.localSpeakerRecognition);
 export const useSetLocalSpeakerRecognition = () => useSettingsStore((state) => state.setLocalSpeakerRecognition);
+export const useShareUsageData = () => useSettingsStore((state) => state.shareUsageData);
+export const useSetShareUsageData = () => useSettingsStore((state) => state.setShareUsageData);
 export const useThemeSetting = () => useSettingsStore((state) => state.theme);
 export const useSetThemeSetting = () => useSettingsStore((state) => state.setTheme);
 export const useSegmentationMode = () => useSettingsStore((state) => state.segmentationMode);

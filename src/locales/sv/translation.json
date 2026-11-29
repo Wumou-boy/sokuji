@@ -12,14 +12,14 @@
     "signIn": "Logga in",
     "signUp": "Registrera",
     "signInRequired": "<signInLink>Logga in eller registrera dig</signInLink> för att använda Kizuna AI — ingen API-nyckel behövs.",
-    "checking": "Söker...",
     "dismiss": "Avfärda",
     "none": "Ingen",
     "retry": "Försök igen",
     "topUp": "Fyll på",
     "translatedInto": "översatt till",
     "translatedFrom": "översatt från",
-    "translatedBothWays": "översatt åt båda hållen"
+    "translatedBothWays": "översatt åt båda hållen",
+    "checking": "Söker..."
   },
   "settings": {
     "title": "Inställningar",
@@ -115,8 +115,8 @@
     "helpEmailTooltip": "Rapportera fel eller få hjälp",
     "diagnosticLogs": "Diagnostikloggar",
     "diagnosticLogsTooltip": "Loggar vad appen gör så att du kan bifoga det till en felrapport. Av som standard. När det är på visas knappen ”Loggar” i namnlisten, och inställningen förblir på efter en omstart.",
-    "localSpeakerRecognition": "Local speaker recognition",
-    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
+    "shareUsageData": "Dela användningsdata",
+    "shareUsageDataLine": "Hjälp oss förbättra AED Translator: loggar vilka sidor och funktioner du använder, aldrig meddelanden eller annat innehåll.",
     "appearance": "Utseende",
     "appearanceTooltip": "Hur appen ser ut. ”System” använder operativsystemets ljusa eller mörka inställning.",
     "appearanceMode": {
@@ -174,6 +174,7 @@
     "vadMinSilenceDurationTooltip": "Minsta tystnad för att dela talsegment. Kortare värden delar meningar snabbare, längre värden väntar på mer naturliga pauser.",
     "vadMaxSpeechDuration": "Max. tallängd",
     "vadMaxSpeechDurationTooltip": "Längsta tid ett enskilt talsegment kan pågå innan det delas. Vissa modeller delar tidigare, vid det längsta segment de transkriberar korrekt.",
+    "turnDetectionLimitNote": "Den här modellen delar upp yttranden som är längre än {{seconds}} s.",
     "vadPreSpeechPadDuration": "Marginal före tal",
     "vadPreSpeechPadDurationTooltip": "Behåller ljudet precis innan tal upptäcks, så att det första ljudet i en mening inte klipps bort. Högre värden skickar också mer brus från före talet till igenkänningen.",
     "smartTurn": "Smart",
@@ -353,6 +354,8 @@
     "voiceIHear": "Röst som jag hör",
     "voiceIHearSame": "Samma röst som motparten hör, så {{voice}} läser i stället.",
     "voiceCustom": "Anpassad röst",
+    "localSpeakerRecognition": "Local speaker recognition",
+    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
     "translateDetectParticipantLanguage": "Identifiera automatiskt motpartens kinesiska, japanska och engelska",
     "translateDetectParticipantLanguageHelp": "Om motpartens språk är kinesiska, japanska eller engelska identifieras varje undertextspråk från originalet. Det valda målspråket för översättningen förblir oförändrat.",
     "incomingLanguage": "Incoming language",
@@ -583,7 +586,7 @@
       "voiceGroupClone": "Röstkloning",
       "voiceSummaryCloneMine": "Din egen röst (klonad)",
       "voiceSummaryCloneTheirs": "Motpartens egen röst (klonad)",
-      "keyRegion": "Nyckelns region: {{region}}",
+      "keyRegion": "Nyckelns region: {{region}} · {{availability}}",
       "screenContext": "Skärmkontext",
       "screenContextTooltip": "Låter modellen se ett fönster, en flik eller en skärm som du väljer, så att namn och termer på den känns igen och översätts som de är skrivna. Allt inom det området skickas som bilder till Alibaba Clouds Qwen-tjänst, i den här sessionens region; Kizuna AI tar aldrig emot dem. Så länge det är på ökar det avgiften för varje sekund tal — på din Alibaba Cloud-faktura med egen nyckel, eller enligt kontots prissida med ett Kizuna AI-konto; i läget Båda debiteras varje riktnings session.",
       "screenContextPicked": "Modellen ser: {{name}}",
@@ -617,6 +620,7 @@
     },
     "local_inference": {
       "name": "Den här enheten",
+      "nameWithNative": "Den här enheten (WASM/WebGPU)",
       "description": "Fungerar när modellerna har laddats ned till den här datorn; första gången krävs en nedladdning på flera GB.",
       "modelAsr": "ASR",
       "modelTranslation": "MT",
@@ -624,7 +628,7 @@
       "note": "Gratis · offline"
     },
     "local_native": {
-      "name": "Gratis (Native)",
+      "name": "Den här enheten (Native)",
       "description": "Gratis taligenkänning (ASR) + Översättning + talsyntes (TTS)"
     },
     "unknown": {
@@ -975,7 +979,7 @@
     "hwMemory": "Minne",
     "hwSize": "Storlek",
     "hwRepo": "Repo",
-    "computeDevice": "Beräkningsenhet",
+    "computeDevice": "Maskinvaruacceleration",
     "computeDeviceTooltip": "Vilken enhet som kör talmodellen. Auto väljer den snabbaste tillgängliga enheten (GPU när den finns); CPU fungerar överallt men är långsammare för stora modeller; GPU använder Vulkan i Windows och Linux samt Metal på Apple silicon.",
     "computeDeviceTooltipTranslation": "Vilken enhet som kör översättningsmodellen. Auto väljer den snabbaste tillgängliga enheten (GPU när den finns); CPU fungerar överallt men är långsammare för stora modeller; GPU använder Vulkan i Windows och Linux samt Metal på Apple silicon.",
     "computeDeviceTooltipTts": "Vilken enhet som kör talsyntesmodellen. Auto väljer den snabbaste tillgängliga enheten (GPU när den finns); CPU fungerar överallt men är långsammare för stora modeller; GPU använder Vulkan i Windows och Linux samt Metal på Apple silicon.",
@@ -1043,6 +1047,21 @@
       "remove": "Ta bort",
       "engineConfirm": "Ta bort den lokala motorn?",
       "engineFrees": "Frigör {{size}}.",
+      "nativeTab": "Nativ motor",
+      "webgpuTab": "WASM/WebGPU-motor",
+      "webgpuTitle": "WASM/WebGPU-motor",
+      "nativeHint": "Följer med appen och körs på den här datorn.",
+      "engineHintNative": "Motorn som de nativa modellerna körs på.",
+      "tabMeta": "{{count}} nedladdade, {{size}}",
+      "tabNone": "Inget nedladdat",
+      "tabs": "Motor",
+      "toHelpers": "Hjälpmodeller",
+      "downloadedChoose": "Nedladdad. Välj den i ”Språk och uppsättning” för att använda den i en session.",
+      "goChoose": "Välj",
+      "dismiss": "Avfärda",
+      "webgpuHintNamed": "Körs i appens eget fönster och använder grafikprocessorn om det finns en. Steg som är inställda på ”{{provider}}” i ”Språk och uppsättning” använder modellerna som laddats ned här.",
+      "otherDirection": "Visar modellerna för {{from}} → {{to}}, riktningen du kom från.",
+      "showDirection": "Visa {{from}} → {{to}}",
       "aedLocalHint": "CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese, use WebGPU or a company endpoint.",
       "laptopCpu": "Laptop · CPU",
       "laptopGpu": "Laptop · WebGPU required",
@@ -1059,7 +1078,47 @@
       "pgxHyMeta": "Translation candidate for llama.cpp. Existing results are local RTX 5080 replay and synthetic stream proxies, not PGX measurements.",
       "pgxSenseMeta": "Speech recognition candidate. Existing results are local benchmark runs, not PGX measurements; this is not exposed by the text endpoint.",
       "pgxConfigure": "Configure OpenAI-compatible endpoint"
-    }
+    },
+    "streaming": "Strömmande",
+    "faster": "Snabbare",
+    "gradeNone": "Noggrannheten för {{language}} mättes inte",
+    "speedNone": "Hastigheten mättes inte",
+    "gradeHelp": {
+      "title": "Noggrannhet för {{language}}: {{grade}}",
+      "measured": "Uppmätt felfrekvens: {{error}} %",
+      "below": "under {{to}} %",
+      "band": "{{from}}–{{to}}%",
+      "above": "{{from}} % eller mer",
+      "subGrades": "A, B och C delas var och en i tre: {{plus}} är {{a}}–{{b}} %, {{plain}} {{b}}–{{c}} %, {{minus}} {{c}}–{{d}} %.",
+      "method": "Felfrekvensen är andelen tal som modellen uppfattar fel på FLEURS testinspelningar, uppmätt på dess Q8_0-version. Din egen röst, mikrofon och bakgrundsljud påverkar resultatet."
+    },
+    "speedHelp": {
+      "title": "Hastighet: {{level}} av {{max}}",
+      "measured": "Uppmätt: {{seconds}} s för att bearbeta inspelningen på 30 sekunder",
+      "within": "inom {{seconds}} s",
+      "over": "över {{seconds}} s",
+      "method": "Tiden det tar för modellen att bearbeta en inspelning på 30 sekunder på katalogens testdator (en AMD Ryzen 4750U-bärbar, med dess GPU). Din dator kan vara snabbare eller långsammare."
+    },
+    "importError": {
+      "import_missing": "Dessa filer saknas: {{names}}. Ladda ner dem och importera igen.",
+      "import_not_gguf": "{{name}} är inte en GGUF-modellfil.",
+      "import_unreadable": "{{name}} kan inte läsas eller är tom.",
+      "import_mismatch": "{{name}} är inte den publicerade filen (dess sha256 börjar med {{got}}, förväntat {{expected}}). Ladda ner den igen.",
+      "import_not_importable": "Den här modellen kan inte importeras manuellt.",
+      "import_failed": "Importen misslyckades."
+    },
+    "importDropSubFile": "Välj de nedladdade filerna. Behåll deras namn som de är.",
+    "importNoPath": "Det gick inte att läsa platsen för en vald fil. Välj filen igen med filväljaren.",
+    "importReason": {
+      "html": "fick HTML i stället för det förväntade innehållet (troligen ett 404- eller CDN-fel)",
+      "size": "storleken stämmer inte: väntade ~{{expected}} byte, fick {{got}} byte",
+      "magic_wasm": "WASM-magiskt tal saknas",
+      "magic_onnx": "protobuf-prefix saknas",
+      "json": "innehållet är inte giltig JSON",
+      "empty": "filen är tom",
+      "invalid": "ogiltig"
+    },
+    "importNeedAll": "{{count}} saknas fortfarande — lägg till alla filer för att importera modellen."
   },
   "notes": {
     "stageAsr": "taligenkänning",
@@ -1312,13 +1371,14 @@
       "anyUseCase": "Alla användningsområden",
       "anyStyle": "Alla stilar"
     },
+    "noneChosen": "Ingen röst vald",
+    "defaultVoice": "Standardröst",
     "recordNoSelectedMic": "Select a physical microphone in Audio settings before recording.",
     "recordSilent": "No sound reached the recorder. Check the microphone and its input volume, then try again.",
     "recordingMicrophone": "Microphone · {{name}}",
     "microphoneLevel": "Microphone input level"
   },
   "echoNotice": {
-    "startupSpeakers": "Systemljudet spelas upp genom högtalarna. Under ett möte kan mikrofonen fånga upp den andres röst. Använd hörlurar för att undvika eko.",
     "ttsEcho": "Dina högtalare matar tillbaka Sokujis översatta tal in i mikrofonen.",
     "meetingEcho": "Mötesljud från dina högtalare når mikrofonen.",
     "farEndEcho": "En deltagares enhet ekar tillbaka din översättning in i mötet.",
@@ -1328,7 +1388,8 @@
     "actionAskRemote": "Be den deltagaren att använda hörlurar.",
     "actionPickApp": "Välj mötesapplikationen som den andras ljudkälla i stället för systemljud.",
     "actionChangeInput": "Välj en fysisk mikrofon som ingångsenhet.",
-    "dismiss": "Stäng"
+    "dismiss": "Stäng",
+    "startupSpeakers": "Systemljudet spelas upp genom högtalarna. Under ett möte kan mikrofonen fånga upp den andres röst. Använd hörlurar för att undvika eko."
   },
   "engineUi": {
     "autoValue": "Auto · {{name}}",
@@ -1464,7 +1525,7 @@
       "createAccount": "Skapa konto",
       "signedIn": "Inloggad. Du kan fortsätta.",
       "managedDesc": "Registrera dig med din e-postadress och verifiera den från din inkorg; verifierade konton får en provkredit. Därefter fyller du på ditt saldo och betalar bara för det du använder.",
-      "offlineNotice": "Igenkänningsmodellen laddas ner efter konfigurationen, under Inställningar → Modeller och lagring. Översättningen använder Bing och talet Edge: inget att ladda ner och inget konto; texten som översätts och översättningen som läses upp skickas till Microsoft.",
+      "offlineNotice": "Igenkänningsmodellen laddas ner efter konfigurationen, under Inställningar → Lokala modeller och lagring. Översättningen använder Bing och talet Edge: inget att ladda ner och inget konto; texten som översätts och översättningen som läses upp skickas till Microsoft.",
       "pendingKey": "Du kan lägga till nyckeln senare under Inställningar → Konton och nycklar. Start är låst tills den har validerats.",
       "pendingSignIn": "Du kan logga in senare via kontoknappen. Starta-knappen förblir låst tills dess.",
       "ownKeyDesc": "Den här nyckeln lagras bara på den här enheten, och appen anropar leverantören direkt härifrån — den når aldrig Kizuna AI. Du betalar leverantören för det du använder.",
@@ -1611,6 +1672,8 @@
     "transcription_failed": "En del av talet kunde inte transkriberas: {{detail}}",
     "translation_failed": "En översättning misslyckades: {{detail}}",
     "translation_unavailable": "Ingen översättningsmodell för den här riktningen: talet transkriberas bara.",
+    "turn_detection_overloaded": "Turdetekteringen hinner inte med på den här enheten.",
+    "turn_detection_unavailable": "Turdetekteringen kunde inte startas: {{detail}}",
     "local_models_missing": "Ladda ner de nödvändiga modellerna i Inställningar för att börja.",
     "no_microphone": "Konfigurera enheter för detta läge för att börja.",
     "silent_no_permission": "Inget ljud har kommit från den valda källan ännu. Om den spelar upp och inget översätts, tillåt AED Translator under Systeminställningar > Integritet och säkerhet > Endast inspelning av systemljud (macOS) och starta sessionen igen.",
@@ -1629,6 +1692,9 @@
     "org_insufficient_balance": "Be organisationens ägare att fylla på saldot, eller använd ditt eget saldo.",
     "org_insufficient_balance_owner": "Fyll på saldot för {{organization}} eller använd ditt eget saldo.",
     "org_insufficient_balance_owner_unnamed": "Fyll på saldot för din organisation eller använd ditt eget saldo.",
+    "org_budget_exhausted": "Organisationens saldo som den här sessionen kunde använda är slut. Resten kan hållas av andra pågående sessioner; försök igen när de avslutas. Du kan också be organisationens ägare att fylla på saldot, eller använda ditt eget saldo.",
+    "org_budget_exhausted_owner": "Saldot för {{organization}} som den här sessionen kunde använda är slut. Resten kan hållas av andra pågående sessioner; försök igen när de avslutas. Du kan också fylla på saldot för {{organization}} eller använda ditt eget saldo.",
+    "org_budget_exhausted_owner_unnamed": "Organisationens saldo som den här sessionen kunde använda är slut. Resten kan hållas av andra pågående sessioner; försök igen när de avslutas. Du kan också fylla på saldot för din organisation eller använda ditt eget saldo.",
     "not_org_member": "Du ingår inte längre i {{organization}}.",
     "not_org_member_unnamed": "Du ingår inte längre i din organisation.",
     "org_wallet_frozen": "Kontot för {{organization}} är pausat. Kontakta ägaren eller använd ditt eget saldo.",
@@ -1876,12 +1942,12 @@
       "lineup": "Språk och uppsättning",
       "words": "Ordlista och bakgrund",
       "accounts": "Konton och nycklar",
-      "models": "Modeller och lagring",
+      "models": "Lokala modeller och lagring",
       "audio": "Ljud",
       "display": "Visning",
       "history": "Historik och anteckningar",
-      "usage": "Tokenkvot",
-      "general": "Allmänt"
+      "general": "Allmänt",
+      "usage": "Tokenkvot"
     },
     "groups": {
       "session": "Session",
@@ -1898,8 +1964,8 @@
       "audio": "mikrofon, brusreducering, eko, högtalare, hörlurar, medhörning, genomkoppling, virtuell mikrofon, systemljud",
       "display": "teckensnitt, storlek, färg, kompakt, undertexter, textning, förhandsvisning",
       "history": "historik, anteckningar, mapp",
-      "usage": "användning, token, kvot, saldo",
-      "general": "gränssnittsspråk, utseende, tema, uppdateringar, loggar, konfiguration, hjälp, version"
+      "general": "gränssnittsspråk, utseende, tema, uppdateringar, loggar, konfiguration, hjälp, version",
+      "usage": "användning, token, kvot, saldo"
     },
     "accounts": {
       "addKey": "Lägg till nyckel",
@@ -1917,6 +1983,8 @@
       "signedInBalance": "Inloggad; saldo {{amount}}",
       "localModels": "Körs på den här datorn; {{count}} modeller nedladdade, totalt {{size}}",
       "localNone": "Körs på den här datorn; inga modeller nedladdade ännu",
+      "localNative": "Nativ motor, stöder fler igenkänningsmodeller och presterar bättre. Körs på den här datorn; ingen molnnyckel behövs",
+      "localWebgpu": "Delar en motor med webbläsartillägget och är därför inte lika snabb. Körs på den här datorn; ingen molnnyckel behövs",
       "soniox": {
         "save": "Spara och hitta regionen",
         "finding": "Söker nyckelns region…",

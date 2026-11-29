@@ -8,11 +8,18 @@ vi.mock('../../services/ServiceFactory', () => ({
 }));
 const tour = vi.hoisted(() => ({ start: vi.fn() }));
 vi.mock('../Tour/useStartBasicsTour', () => ({ useStartBasicsTour: () => tour.start }));
+const env = vi.hoisted(() => ({ extension: false }));
+vi.mock('../../utils/environment', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../utils/environment')>()),
+  isExtension: () => env.extension,
+}));
 const help = vi.hoisted(() => ({ change: vi.fn(), open: vi.fn() }));
 vi.mock('../Settings/sections/helpActions', () => ({
   useInterfaceLanguageChange: () => help.change,
   openExternalUrl: help.open,
 }));
+
+vi.stubGlobal('__APP_VERSION__', '0.52.0');
 
 
 import { GeneralCategory } from './GeneralCategory';
@@ -20,9 +27,10 @@ import { useLayoutStore } from '../../stores/layoutStore';
 import useSettingsStore from '../../stores/settingsStore';
 
 beforeEach(() => {
+  env.extension = false;
   for (const f of [tour.start, help.change, help.open]) f.mockClear();
   useLayoutStore.setState({ setupWizardOpen: false });
-  useSettingsStore.setState({ theme: 'system', diagnosticLogs: false, localSpeakerRecognition: false } as never);
+  useSettingsStore.setState({ theme: 'system', diagnosticLogs: false, localSpeakerRecognition: false, shareUsageData: true } as never);
 });
 afterEach(() => cleanup());
 
@@ -68,6 +76,23 @@ describe('general', () => {
     expect(within(row('Diagnostic logs')).getByText(/attach it to a bug report/)).toBeInTheDocument();
     fireEvent.click(within(row('Diagnostic logs')).getByRole('switch'));
     expect(useSettingsStore.getState().diagnosticLogs).toBe(true);
+  });
+
+  it('shares usage data by default, and stops when the switch is turned off', () => {
+    render(<GeneralCategory locked={false} />);
+    const sw = within(row('Share usage data')).getByRole('switch');
+    expect(within(row('Share usage data')).getByText('Help us improve AED Translator: records which pages and features you use, never messages or other content.')).toBeInTheDocument();
+    expect(sw).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(sw);
+    expect(useSettingsStore.getState().shareUsageData).toBe(false);
+  });
+
+  it('keeps the version and extension store note without an update check control', () => {
+    env.extension = true;
+    render(<GeneralCategory locked={false} />);
+    expect(within(row('Version')).getByText('v0.52.0')).toBeInTheDocument();
+    expect(within(row('Version')).getByText(/store keeps the extension up to date/)).toBeInTheDocument();
+    expect(screen.queryByText('Updates', { selector: '.general-row__name' })).toBeNull();
   });
 
   it('runs the setup wizard again, but not during a session', () => {

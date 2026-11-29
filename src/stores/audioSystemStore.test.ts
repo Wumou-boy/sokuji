@@ -191,4 +191,5 @@ describe('audioSystemStore', () => {
     await useAudioSystemStore.getState().repair('p');
     expect(electron.invoke).not.toHaveBeenCalledWith('repair-virtual-audio', expect.anything());
   });
+
 });

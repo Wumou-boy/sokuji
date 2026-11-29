@@ -12,14 +12,14 @@
     "signIn": "Kirjaudu sisään",
     "signUp": "Rekisteröidy",
     "signInRequired": "<signInLink>Kirjaudu sisään tai rekisteröidy</signInLink> käyttääksesi Kizuna AI:ta — API-avainta ei tarvita.",
-    "checking": "Tarkistetaan...",
     "dismiss": "Hylkää",
     "none": "Ei mitään",
     "retry": "Yritä uudelleen",
     "topUp": "Lataa saldoa",
     "translatedInto": "käännöksen kohdekieli",
     "translatedFrom": "käännöksen lähdekieli",
-    "translatedBothWays": "käännös molempiin suuntiin"
+    "translatedBothWays": "käännös molempiin suuntiin",
+    "checking": "Tarkistetaan..."
   },
   "settings": {
     "title": "Asetukset",
@@ -115,8 +115,8 @@
     "helpEmailTooltip": "Ilmoita virheistä tai pyydä apua",
     "diagnosticLogs": "Diagnostiikkalokit",
     "diagnosticLogsTooltip": "Tallentaa sovelluksen toiminnan, jotta voit liittää sen virheraporttiin. Oletuksena pois päältä. Kun asetus on päällä, otsikkorivillä näkyy ”Lokit”-painike, ja asetus pysyy päällä uudelleenkäynnistyksen jälkeen.",
-    "localSpeakerRecognition": "Local speaker recognition",
-    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
+    "shareUsageData": "Jaa käyttötietoja",
+    "shareUsageDataLine": "Auta meitä kehittämään AED Translator-sovellusta: tallentaa, mitä sivuja ja toimintoja käytät, ei koskaan viestejä tai muuta sisältöä.",
     "appearance": "Ulkoasu",
     "appearanceTooltip": "Sovelluksen ulkoasu. ”Järjestelmä” käyttää käyttöjärjestelmän vaaleaa tai tummaa asetusta.",
     "appearanceMode": {
@@ -174,6 +174,7 @@
     "vadMinSilenceDurationTooltip": "Minimi hiljaisuus puhesegmenttien jakamiseen. Lyhyemmät arvot jakavat lauseet nopeammin, pidemmät odottavat luonnollisempia taukoja.",
     "vadMaxSpeechDuration": "Maks. puheaika",
     "vadMaxSpeechDurationTooltip": "Pisin aika, jonka yksittäinen puhejakso voi kestää ennen jakamista. Osa malleista jakaa aiemmin, pisimpään jaksoon, jonka ne litteroivat oikein.",
+    "turnDetectionLimitNote": "Tämä malli jakaa yli {{seconds}} s pitkät puheenvuorot.",
     "vadPreSpeechPadDuration": "Marginaali ennen puhetta",
     "vadPreSpeechPadDurationTooltip": "Säilyttää äänen juuri ennen kuin puhe havaitaan, jotta lauseen ensimmäinen äänne ei leikkaudu pois. Suuremmat arvot välittävät tunnistukseen myös enemmän ennen puhetta olevaa kohinaa.",
     "smartTurn": "Älykäs",
@@ -353,6 +354,8 @@
     "voiceIHear": "Ääni, jonka kuulen",
     "voiceIHearSame": "Sama kuin ääni, jonka toinen osapuoli kuulee, joten sen sijaan lukee {{voice}}.",
     "voiceCustom": "Mukautettu ääni",
+    "localSpeakerRecognition": "Local speaker recognition",
+    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
     "translateDetectParticipantLanguage": "Tunnista keskustelukumppanin kiina, japani ja englanti automaattisesti",
     "translateDetectParticipantLanguageHelp": "Kun keskustelukumppanin kieli on kiina, japani tai englanti, tekstityksen kieli tunnistetaan alkuperäisestä puheesta. Käännöksen kohdekieli pysyy valittuna.",
     "incomingLanguage": "Incoming language",
@@ -583,7 +586,7 @@
       "voiceGroupClone": "Äänen kloonaus",
       "voiceSummaryCloneMine": "Oma äänesi (kloonattu)",
       "voiceSummaryCloneTheirs": "Toisen osapuolen oma ääni (kloonattu)",
-      "keyRegion": "Avaimen alue: {{region}}",
+      "keyRegion": "Avaimen alue: {{region}} · {{availability}}",
       "screenContext": "Näytön konteksti",
       "screenContextTooltip": "Antaa mallin nähdä yhden valitsemasi ikkunan, välilehden tai näytön, jotta siinä näkyvät nimet ja termit tunnistetaan ja käännetään sellaisina kuin ne on kirjoitettu. Kaikki tämän alueen sisällä oleva lähetetään kuvina Alibaba Cloudin Qwen-palveluun tämän istunnon alueella; Kizuna AI ei koskaan vastaanota niitä. Kun se on päällä, se lisää veloitusta jokaiselta puhesekunnilta — omalla avaimella Alibaba Cloud -laskullesi, Kizuna AI -tilillä tilisi hintasivun mukaan; Molemmat-tilassa kunkin suunnan istunto veloitetaan.",
       "screenContextPicked": "Malli näkee: {{name}}",
@@ -617,6 +620,7 @@
     },
     "local_inference": {
       "name": "Tämä laite",
+      "nameWithNative": "Tämä laite (WASM/WebGPU)",
       "description": "Toimii, kun mallit on ladattu tälle tietokoneelle; ensimmäisellä kerralla on ladattava useita gigatavuja.",
       "modelAsr": "ASR",
       "modelTranslation": "MT",
@@ -624,7 +628,7 @@
       "note": "Ilmainen · ilman verkkoa"
     },
     "local_native": {
-      "name": "Ilmainen (Native)",
+      "name": "Tämä laite (Native)",
       "description": "Ilmainen puheentunnistus (ASR) + Käännös + puhesynteesi (TTS)"
     },
     "unknown": {
@@ -975,7 +979,7 @@
     "hwMemory": "Muisti",
     "hwSize": "Koko",
     "hwRepo": "Tietovarasto",
-    "computeDevice": "Laskentalaite",
+    "computeDevice": "Laitteistokiihdytys",
     "computeDeviceTooltip": "Mikä laite suorittaa puhemallin. Auto valitsee nopeimman käytettävissä olevan laitteen (GPU, jos sellainen on); CPU toimii kaikkialla mutta on hitaampi suurilla malleilla; GPU käyttää Vulkania Windowsissa ja Linuxissa sekä Metalia Apple silicon -laitteissa.",
     "computeDeviceTooltipTranslation": "Mikä laite suorittaa käännösmallin. Auto valitsee nopeimman käytettävissä olevan laitteen (GPU, jos sellainen on); CPU toimii kaikkialla mutta on hitaampi suurilla malleilla; GPU käyttää Vulkania Windowsissa ja Linuxissa sekä Metalia Apple silicon -laitteissa.",
     "computeDeviceTooltipTts": "Mikä laite suorittaa puhesynteesimallin. Auto valitsee nopeimman käytettävissä olevan laitteen (GPU, jos sellainen on); CPU toimii kaikkialla mutta on hitaampi suurilla malleilla; GPU käyttää Vulkania Windowsissa ja Linuxissa sekä Metalia Apple silicon -laitteissa.",
@@ -1043,6 +1047,21 @@
       "remove": "Poista",
       "engineConfirm": "Poistetaanko paikallinen moottori?",
       "engineFrees": "Vapauttaa {{size}}.",
+      "nativeTab": "Natiivimoottori",
+      "webgpuTab": "WASM/WebGPU-moottori",
+      "webgpuTitle": "WASM/WebGPU-moottori",
+      "nativeHint": "Tulee sovelluksen mukana ja toimii tällä tietokoneella.",
+      "engineHintNative": "Moottori, jolla natiivimallit toimivat.",
+      "tabMeta": "{{count}} ladattu, {{size}}",
+      "tabNone": "Ei ladattuja",
+      "tabs": "Moottori",
+      "toHelpers": "Apumallit",
+      "downloadedChoose": "Ladattu. Valitse se kohdassa ”Kielet ja kokoonpano”, jotta voit käyttää sitä istunnossa.",
+      "goChoose": "Valitse",
+      "dismiss": "Hylkää",
+      "webgpuHintNamed": "Toimii sovelluksen omassa ikkunassa ja käyttää näytönohjainta, jos sellainen on. Vaiheet, jotka on asetettu kohtaan ”{{provider}}” kohdassa ”Kielet ja kokoonpano”, käyttävät tänne ladattuja malleja.",
+      "otherDirection": "Näytetään kielten {{from}} → {{to}} mallit, eli suunta, josta tulit.",
+      "showDirection": "Näytä {{from}} → {{to}}",
       "aedLocalHint": "CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese, use WebGPU or a company endpoint.",
       "laptopCpu": "Laptop · CPU",
       "laptopGpu": "Laptop · WebGPU required",
@@ -1059,7 +1078,47 @@
       "pgxHyMeta": "Translation candidate for llama.cpp. Existing results are local RTX 5080 replay and synthetic stream proxies, not PGX measurements.",
       "pgxSenseMeta": "Speech recognition candidate. Existing results are local benchmark runs, not PGX measurements; this is not exposed by the text endpoint.",
       "pgxConfigure": "Configure OpenAI-compatible endpoint"
-    }
+    },
+    "streaming": "Suoratoisto",
+    "faster": "Nopeampi",
+    "gradeNone": "Tarkkuutta ({{language}}) ei ole mitattu",
+    "speedNone": "Nopeutta ei ole mitattu",
+    "gradeHelp": {
+      "title": "Tarkkuus kielellä {{language}}: {{grade}}",
+      "measured": "Mitattu virheprosentti: {{error}} %",
+      "below": "alle {{to}} %",
+      "band": "{{from}}–{{to}}%",
+      "above": "{{from}} % tai enemmän",
+      "subGrades": "A, B ja C jakautuvat kukin kolmeen: {{plus}} on {{a}}–{{b}} %, {{plain}} {{b}}–{{c}} %, {{minus}} {{c}}–{{d}} %.",
+      "method": "Virheprosentti kertoo, kuinka suuren osan puheesta malli tunnistaa väärin FLEURS-testiäänitteillä, mitattuna sen Q8_0-versiolla. Oma äänesi, mikrofonisi ja taustamelu muuttavat tulosta."
+    },
+    "speedHelp": {
+      "title": "Nopeus: {{level}} / {{max}}",
+      "measured": "Mitattu: {{seconds}} s 30 sekunnin äänitteen käsittelyyn",
+      "within": "{{seconds}} s sisällä",
+      "over": "yli {{seconds}} s",
+      "method": "Aika, jonka malli tarvitsee 30 sekunnin äänitteen käsittelyyn luettelon testitietokoneella (AMD Ryzen 4750U -kannettava, sen GPU:ta käyttäen). Sinun tietokoneesi voi olla nopeampi tai hitaampi."
+    },
+    "importError": {
+      "import_missing": "Nämä tiedostot puuttuvat: {{names}}. Lataa ne ja tuo uudelleen.",
+      "import_not_gguf": "{{name}} ei ole GGUF-mallitiedosto.",
+      "import_unreadable": "Tiedostoa {{name}} ei voi lukea tai se on tyhjä.",
+      "import_mismatch": "{{name}} ei ole julkaistu tiedosto (sen sha256 alkaa {{got}}, odotettu {{expected}}). Lataa se uudelleen.",
+      "import_not_importable": "Tätä mallia ei voi tuoda käsin.",
+      "import_failed": "Tuonti epäonnistui."
+    },
+    "importDropSubFile": "Valitse ladatut tiedostot. Säilytä niiden nimet ennallaan.",
+    "importNoPath": "Valitun tiedoston sijaintia ei voitu lukea. Valitse tiedosto uudelleen tiedostovalitsimella.",
+    "importReason": {
+      "html": "saatiin HTML odotetun sisällön sijaan (todennäköisesti 404- tai CDN-virhe)",
+      "size": "koko ei täsmää: odotettiin ~{{expected}} tavua, saatiin {{got}} tavua",
+      "magic_wasm": "WASM-taikaluku puuttuu",
+      "magic_onnx": "protobuf-etuliite puuttuu",
+      "json": "sisältö ei ole kelvollista JSON-muotoa",
+      "empty": "tiedosto on tyhjä",
+      "invalid": "virheellinen"
+    },
+    "importNeedAll": "{{count}} puuttuu edelleen — lisää kaikki tiedostot tuodaksesi mallin."
   },
   "notes": {
     "stageAsr": "puheentunnistus",
@@ -1312,13 +1371,14 @@
       "anyUseCase": "Kaikki käyttötarkoitukset",
       "anyStyle": "Kaikki tyylit"
     },
+    "noneChosen": "Ääntä ei valittu",
+    "defaultVoice": "Oletusääni",
     "recordNoSelectedMic": "Select a physical microphone in Audio settings before recording.",
     "recordSilent": "No sound reached the recorder. Check the microphone and its input volume, then try again.",
     "recordingMicrophone": "Microphone · {{name}}",
     "microphoneLevel": "Microphone input level"
   },
   "echoNotice": {
-    "startupSpeakers": "Järjestelmän ääni kuuluu kaiuttimista. Mikrofoni voi poimia toisen osallistujan puheen verkkokokouksessa. Käytä kuulokkeita kaiun välttämiseksi.",
     "ttsEcho": "Kaiuttimesi syöttävät Sokujin käännetyn puheen takaisin mikrofoniin.",
     "meetingEcho": "Kokouksen ääni kaiuttimista kantautuu mikrofoniin.",
     "farEndEcho": "Osallistujan laite kaiuttaa käännöksesi takaisin kokoukseen.",
@@ -1328,7 +1388,8 @@
     "actionAskRemote": "Pyydä osallistujaa käyttämään kuulokkeita.",
     "actionPickApp": "Valitse kokoussovellus toisen äänilähteeksi järjestelmä-äänen sijaan.",
     "actionChangeInput": "Valitse fyysinen mikrofoni äänitulolaitteeksi.",
-    "dismiss": "Sulje"
+    "dismiss": "Sulje",
+    "startupSpeakers": "Järjestelmän ääni kuuluu kaiuttimista. Mikrofoni voi poimia toisen osallistujan puheen verkkokokouksessa. Käytä kuulokkeita kaiun välttämiseksi."
   },
   "engineUi": {
     "autoValue": "Automaattinen · {{name}}",
@@ -1464,7 +1525,7 @@
       "createAccount": "Luo tili",
       "signedIn": "Kirjauduttu sisään. Voit jatkaa.",
       "managedDesc": "Rekisteröidy sähköpostiosoitteellasi ja vahvista se saapuneet-kansiostasi; vahvistetut tilit saavat kokeilusaldoa. Sen jälkeen lataat saldoa ja maksat vain käytöstäsi.",
-      "offlineNotice": "Tunnistusmalli ladataan käyttöönoton jälkeen kohdasta Asetukset → Mallit ja tallennustila. Käännös käyttää Bingiä ja puhe Edgeä: ei ladattavaa eikä tiliä; käännettävä teksti ja luettava käännös lähetetään Microsoftille.",
+      "offlineNotice": "Tunnistusmalli ladataan käyttöönoton jälkeen kohdasta Asetukset → Paikalliset mallit ja tallennustila. Käännös käyttää Bingiä ja puhe Edgeä: ei ladattavaa eikä tiliä; käännettävä teksti ja luettava käännös lähetetään Microsoftille.",
       "pendingKey": "Voit lisätä avaimen myöhemmin kohdassa Asetukset → Tilit ja avaimet. Aloitus pysyy lukittuna, kunnes avain on vahvistettu.",
       "pendingSignIn": "Voit kirjautua sisään myöhemmin tilipainikkeesta. Aloita pysyy lukittuna siihen asti.",
       "ownKeyDesc": "Tämä avain tallennetaan vain tälle laitteelle, ja sovellus ottaa yhteyttä tarjoajaan suoraan täältä — se ei koskaan kulje Kizuna AI:n kautta. Maksat tarjoajalle käytöstäsi.",
@@ -1611,6 +1672,8 @@
     "transcription_failed": "Osaa puheesta ei voitu litteroida: {{detail}}",
     "translation_failed": "Käännös epäonnistui: {{detail}}",
     "translation_unavailable": "Tälle suunnalle ei ole käännösmallia: sen puhe vain litteroidaan.",
+    "turn_detection_overloaded": "Puheenvuorojen tunnistus ei pysy mukana tällä laitteella.",
+    "turn_detection_unavailable": "Puheenvuorojen tunnistusta ei voitu käynnistää: {{detail}}",
     "local_models_missing": "Lataa tarvittavat mallit Asetuksista aloittaaksesi.",
     "no_microphone": "Määritä tämän tilan laitteet aloittaaksesi.",
     "silent_no_permission": "Valitusta lähteestä ei ole vielä tullut ääntä. Jos se toistaa eikä mitään käännetä, salli AED Translator kohdassa Järjestelmäasetukset > Tietosuoja ja turvallisuus > Vain järjestelmän äänen tallennus (macOS) ja aloita istunto uudelleen.",
@@ -1629,6 +1692,9 @@
     "org_insufficient_balance": "Pyydä organisaation omistajaa lataamaan saldoa tai käytä omaa saldoasi.",
     "org_insufficient_balance_owner": "Lataa saldoa organisaatiolle {{organization}} tai käytä omaa saldoasi.",
     "org_insufficient_balance_owner_unnamed": "Lataa saldoa organisaatiollesi tai käytä omaa saldoasi.",
+    "org_budget_exhausted": "Organisaation saldo, jota tämä istunto voi käyttää, on loppunut. Loppu saldo voi olla varattuna muilla käynnissä olevilla istunnoilla; yritä uudelleen, kun ne päättyvät. Voit myös pyytää organisaation omistajaa lataamaan saldoa tai käyttää omaa saldoasi.",
+    "org_budget_exhausted_owner": "Organisaation {{organization}} saldo, jota tämä istunto voi käyttää, on loppunut. Loppu saldo voi olla varattuna muilla käynnissä olevilla istunnoilla; yritä uudelleen, kun ne päättyvät. Voit myös ladata saldoa organisaatiolle {{organization}} tai käyttää omaa saldoasi.",
+    "org_budget_exhausted_owner_unnamed": "Organisaation saldo, jota tämä istunto voi käyttää, on loppunut. Loppu saldo voi olla varattuna muilla käynnissä olevilla istunnoilla; yritä uudelleen, kun ne päättyvät. Voit myös ladata saldoa organisaatiollesi tai käyttää omaa saldoasi.",
     "not_org_member": "Et kuulu enää organisaatioon {{organization}}.",
     "not_org_member_unnamed": "Et kuulu enää organisaatioosi.",
     "org_wallet_frozen": "Organisaation {{organization}} tili on keskeytetty. Ota yhteyttä sen omistajaan tai käytä omaa saldoasi.",
@@ -1876,12 +1942,12 @@
       "lineup": "Kielet ja kokoonpano",
       "words": "Sanalista ja tausta",
       "accounts": "Tilit ja avaimet",
-      "models": "Mallit ja tallennustila",
+      "models": "Paikalliset mallit ja tallennustila",
       "audio": "Ääni",
       "display": "Näkymä",
       "history": "Historia ja muistiinpanot",
-      "usage": "Tokenkiintiö",
-      "general": "Yleiset"
+      "general": "Yleiset",
+      "usage": "Tokenkiintiö"
     },
     "groups": {
       "session": "Istunto",
@@ -1898,8 +1964,8 @@
       "audio": "mikrofoni, kohinanvaimennus, kaiku, kaiutin, kuulokkeet, kuuntelu, läpivienti, virtuaalimikrofoni, järjestelmän ääni",
       "display": "fontti, koko, väri, tiivis, tekstitys, kuvatekstit, esikatselu",
       "history": "historia, muistiinpanot, kansio",
-      "usage": "käyttö, tokenit, kiintiö, saldo",
-      "general": "käyttöliittymän kieli, ulkoasu, teema, päivitykset, lokit, käyttöönotto, ohje, versio"
+      "general": "käyttöliittymän kieli, ulkoasu, teema, päivitykset, lokit, käyttöönotto, ohje, versio",
+      "usage": "käyttö, tokenit, kiintiö, saldo"
     },
     "accounts": {
       "addKey": "Lisää avain",
@@ -1917,6 +1983,8 @@
       "signedInBalance": "Kirjautunut; saldo {{amount}}",
       "localModels": "Toimii tällä tietokoneella; {{count}} mallia ladattu, yhteensä {{size}}",
       "localNone": "Toimii tällä tietokoneella; malleja ei ole vielä ladattu",
+      "localNative": "Natiivimoottori, tukee useampia tunnistusmalleja ja toimii paremmin. Toimii tällä tietokoneella; pilviavainta ei tarvita",
+      "localWebgpu": "Jakaa yhden moottorin selainlaajennuksen kanssa, joten se ei ole yhtä nopea. Toimii tällä tietokoneella; pilviavainta ei tarvita",
       "soniox": {
         "save": "Tallenna ja etsi alue",
         "finding": "Etsitään avaimen aluetta…",

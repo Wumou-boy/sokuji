@@ -8,11 +8,11 @@ const M = (id: string, kind: NativeModelInfo['kind'], languages: string[], order
      order, repo: id, kind, ...extra });
 
 const CATALOG: Record<string, NativeModelInfo> = {
-  'sense-voice': M('sense-voice', 'asr', ['zh', 'en', 'ja', 'ko'], 1, true),
-  'whisper-base': M('whisper-base', 'asr', ['multi'], 3),
+  'sense-voice': M('sense-voice', 'asr', ['zh', 'en', 'ja', 'ko'], 1, true, { sizeBytes: 900_000_000 }),
+  'whisper-base': M('whisper-base', 'asr', ['multi'], 3, false, { sizeBytes: 300_000_000 }),
   'qwen2.5-0.5b': M('qwen2.5-0.5b', 'translate', ['multi'], 1, true, { sizeBytes: 480_000_000 }),
   'opus-mt-ja-en': M('opus-mt-ja-en', 'translate', ['ja', 'en'], 21, false, { sizeBytes: 78_000_000 }),
-  'piper-en': M('piper-en', 'tts', ['en'], 1, true),
+  'piper-en': M('piper-en', 'tts', ['en'], 1, true, { sizeBytes: 80_000_000 }),
 };
 
 const ready = Object.fromEntries(Object.keys(CATALOG).map((id) => [id, 'ready' as const]));
@@ -27,7 +27,7 @@ describe('nativeCandidates', () => {
   });
 
   it("treats 'multi' as a wildcard", () => {
-    expect(nativeCandidates(ctx()).pool('asr', 'de', 'en').map((c) => c.id)).toContain('whisper-base');
+    expect(nativeCandidates(ctx()).pool('asr', 'zh', 'en').map((c) => c.id)).toContain('whisper-base');
   });
 
   it('shows a directional translate model only in its own direction', () => {
@@ -65,9 +65,27 @@ describe('nativeCandidates', () => {
     expect(c.sizeBytes).toBe(480_000_000);
   });
 
-  it('reports sizeBytes 0 when the catalog omits it', () => {
-    const c = nativeCandidates(ctx()).pool('asr', 'ja', 'en').find((x) => x.id === 'sense-voice')!;
-    expect(c.sizeBytes).toBe(0);
+  it('uses catalog language matching and excludes models whose size is unknown', () => {
+    const catalog = {
+      ...CATALOG,
+      'unknown-size': M('unknown-size', 'asr', ['multi'], 0),
+      'cantonese-only': M('cantonese-only', 'asr', ['yue'], 0, true, { sizeBytes: 200_000_000 }),
+    };
+    const s = nativeCandidates({ catalog, statuses: ready });
+    expect(s.pool('asr', 'zh', 'en').map((c) => c.id)).not.toContain('unknown-size');
+    expect(s.pool('asr', 'zh', 'en').map((c) => c.id)).not.toContain('cantonese-only');
+    expect(s.pool('asr', 'yue', 'en').map((c) => c.id)).toContain('cantonese-only');
+  });
+
+  it('limits thin laptops and uses the PGX memory profile only when reported by the catalog', () => {
+    const catalog = {
+      ...CATALOG,
+      'large-asr': M('large-asr', 'asr', ['multi'], 0, true, { sizeBytes: 1_500_000_000 }),
+      'pgx-asr': M('pgx-asr', 'asr', ['multi'], 0, true, { sizeBytes: 3_500_000_000, deviceMemBytes: 128 * 1_073_741_824 }),
+    };
+    const ids = nativeCandidates({ catalog, statuses: ready }).pool('asr', 'zh', 'en').map((c) => c.id);
+    expect(ids).not.toContain('large-asr');
+    expect(ids).toContain('pgx-asr');
   });
 
   it('marks every native candidate auto-eligible — AST is a WASM-only concept', () => {
@@ -79,6 +97,7 @@ describe('nativeCandidates', () => {
     const withVariants = {
       ...CATALOG,
       'qwen2.5-0.5b': M('qwen2.5-0.5b', 'translate', ['multi'], 1, true, {
+        sizeBytes: 480_000_000,
         variants: [{ id: 'int8', sizeBytes: 1, needBytes: 1, repo: 'r', supported: true, recommended: true, downloaded: false }],
       }),
     };
@@ -96,6 +115,7 @@ describe('nativeCandidates', () => {
     const withVariants = {
       ...CATALOG,
       'qwen2.5-0.5b': M('qwen2.5-0.5b', 'translate', ['multi'], 1, true, {
+        sizeBytes: 480_000_000,
         variants: [
           { id: 'int8', sizeBytes: 1, needBytes: 1, repo: 'r', supported: true, recommended: true, downloaded: false },
           { id: 'bf16', sizeBytes: 2, needBytes: 2, repo: 'r2', supported: false, recommended: false, downloaded: false },

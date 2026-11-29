@@ -2,7 +2,7 @@ const { FusesPlugin } = require('@electron-forge/plugin-fuses');
 const { FuseV1Options, FuseVersion } = require('@electron/fuses');
 const fs = require('fs');
 const path = require('path');
-const { aedVersion } = require('./package.json');
+const { aedVersion, nativeVersion } = require('./package.json');
 const PRODUCT_NAME = 'AED Translator';
 const portableWindows = process.platform === 'win32' && process.env.AED_WINDOWS_PORTABLE === '1';
 
@@ -143,6 +143,16 @@ module.exports = {
   ],
   // Add hooks to further optimize the build
   hooks: {
+    prePackage: async (_config, platform, arch) => {
+      if (!portableWindows) return;
+      const nativeDir = path.join(__dirname, 'resources', 'native');
+      const { detectSku } = require('./electron/sidecar-sku');
+      const sku = detectSku(platform, { arch });
+      const ready = sku && ['contract.json', '.sku', 'sokuji_native_node.node'].every(file => fs.existsSync(path.join(nativeDir, file)))
+        && fs.readFileSync(path.join(nativeDir, '.sku'), 'utf8').trim() === sku
+        && JSON.parse(fs.readFileSync(path.join(nativeDir, 'contract.json'), 'utf8')).version === nativeVersion;
+      if (!ready) throw new Error('Run npm run fetch:native for the target architecture before packaging AED Translator.');
+    },
     packageAfterCopy: async (_forgeConfig, buildPath, _electronVersion, platform) => {
       pruneElectronLocales(buildPath, platform);
     },

@@ -1,5 +1,5 @@
 import {
-  nativeAsrCards, nativeTranslationCards, nativeTtsModels, hardwareGated,
+  nativeAsrCards, nativeTranslationCards, nativeTtsModels, hardwareGated, isAedNativeModel,
 } from '../native/nativeCatalog';
 import type { NativeModelInfo } from '../native/nativeProtocol';
 import type { Candidate, CandidateSource, Stage } from './types';
@@ -41,7 +41,7 @@ export function nativeCandidates(ctx: NativeCandidateCtx): CandidateSource {
       stage === 'asr' ? nativeAsrCards(src, ctx.catalog).map((c) => c.selectId)
       : stage === 'translation' ? nativeTranslationCards(src, tgt, ctx.catalog).map((c) => c.selectId)
       : nativeTtsModels(tgt, ctx.catalog).map((m) => m.id);
-    return ids.map((id) => ctx.catalog[id]).filter((m): m is NativeModelInfo => Boolean(m));
+    return ids.map((id) => ctx.catalog[id]).filter((m): m is NativeModelInfo => Boolean(m) && isAedNativeModel(m));
   };
 
   return {

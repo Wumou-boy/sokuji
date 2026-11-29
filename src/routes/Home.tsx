@@ -15,7 +15,7 @@ import { watchDevices } from '../lib/audio/deviceWatch';
 import { requestForSync, startNativeOutputs } from '../lib/audio/nativeOutputs';
 import { bindReadings } from '../app/readings';
 import { isElectron } from '../utils/environment';
-import { startPromptSource } from '../lib/notes/promptSource';
+import { loadStoredPrompts } from '../lib/notes/promptSource';
 
 export function Home() {
   const loadSettings = useLoadSettings();
@@ -53,8 +53,8 @@ export function Home() {
     // the session from the first Start.
     void loadSessionStores();
 
-    // The notes prompts (desktop): the last good copy from the backend, then the backend asked again.
-    if (isElectron()) void startPromptSource();
+    // Older desktop profiles can contain a saved set of notes prompts.
+    if (isElectron()) void loadStoredPrompts();
 
     // Japanese readings are wanted while a readings switch is on and the target includes Japanese (spec 2026-10-15 §3).
     const unbindReadings = bindReadings();
