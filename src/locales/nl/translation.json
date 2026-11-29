@@ -454,7 +454,9 @@
     "captionMine": "Wat ik zeg, als spraak",
     "captionTheirs": "Wat de andere kant zegt, als spraak",
     "defaultPlaybackAid": "Geluiden aan mijn kant spelen hier af, tenzij een rij een eigen apparaat noemt; een geluid waarvan het eigen apparaat is losgekoppeld, speelt ook hier.",
-    "captionReplay": "Opnieuw afspelen"
+    "captionReplay": "Opnieuw afspelen",
+    "translationPlaybackSpeed": "Afspeelsnelheid van vertaling",
+    "translationPlaybackSpeedTip": "Pas tijdens de sessie de afspeelsnelheid van gesproken vertalingen aan."
   },
   "auth": {
     "signIn": "Inloggen",

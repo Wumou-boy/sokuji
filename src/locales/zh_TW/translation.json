@@ -454,7 +454,9 @@
     "captionMine": "我說的話，翻譯成語音",
     "captionTheirs": "對方說的話，翻譯成語音",
     "defaultPlaybackAid": "我這邊的聲音都從這裡播放，除非某一行單獨指定了裝置；單獨指定的裝置拔掉時，也回到這裡。",
-    "captionReplay": "回放"
+    "captionReplay": "回放",
+    "translationPlaybackSpeed": "譯音播放速度",
+    "translationPlaybackSpeedTip": "調整工作階段中譯音的播放速度。"
   },
   "auth": {
     "signIn": "登入",

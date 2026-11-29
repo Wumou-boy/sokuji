@@ -290,6 +290,21 @@ describe('createAppRouting', () => {
     expect(heard).toHaveBeenCalledTimes(2);
   });
 
+  it('reads the shared playback rate and propagates a change without reopening audio', () => {
+    const source = createAppRouting('electron');
+    const listener = vi.fn();
+    const off = source.subscribe(listener);
+    const initial = useSettingsStore.getState().translationPlaybackRate;
+    try {
+      useSettingsStore.setState({ translationPlaybackRate: 1.6 });
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(source.get().translationPlaybackRate).toBe(1.6);
+    } finally {
+      off();
+      useSettingsStore.setState({ translationPlaybackRate: initial });
+    }
+  });
+
   it('tells its listener when the turn mode changes, and switches the passthrough on (ruling 4)', () => {
     const routing = createAppRouting('electron');
     const heard = vi.fn();

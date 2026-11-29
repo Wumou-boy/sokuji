@@ -7,7 +7,7 @@ import { realClock, type Clock } from '../contract/clock';
 import type { LegName, Segment } from '../conversation/types';
 import { describeCause, reportError } from '../diagnostics/report';
 import type { PlaybackPort } from '../session/ports';
-import { ClipQueue, type QueueView } from './clipQueue';
+import { ClipQueue, LEAD_S, type QueueView } from './clipQueue';
 import type { AudioGraph, BusMeter, OneShot } from './graph';
 import { LiveStream } from './liveStream';
 import type { PcmTap } from './pcmTap';
@@ -58,10 +58,10 @@ export interface Playback extends PlaybackPort {
 
 export function createPlayback(graph: AudioGraph, routing: RoutingSource, clock: Pick<Clock, 'setTimeout'> = realClock): Playback {
   const queues: Record<LegName, ClipQueue<ClipKey>> = {
-    speaker: new ClipQueue<ClipKey>(graph.timeline('speaker')),
-    participant: new ClipQueue<ClipKey>(graph.timeline('participant')),
+    speaker: new ClipQueue<ClipKey>(graph.timeline('speaker'), LEAD_S, clock),
+    participant: new ClipQueue<ClipKey>(graph.timeline('participant'), LEAD_S, clock),
   };
-  const replayQueue = new ClipQueue<ClipKey>(graph.timeline('replay'));
+  const replayQueue = new ClipQueue<ClipKey>(graph.timeline('replay'), LEAD_S, clock);
   const passthroughStream = new LiveStream(graph.timeline('passthrough'));
   /**
    * Per `${leg}:${ref}`, how many clips have arrived: the next one's speech
@@ -113,6 +113,10 @@ export function createPlayback(graph: AudioGraph, routing: RoutingSource, clock:
     const settings = routing.get();
     if (themOn && !settings.speak.them) queues.participant.clear();
     themOn = settings.speak.them;
+    const rate = settings.translationPlaybackRate ?? 1;
+    queues.speaker.setPlaybackRate(rate);
+    queues.participant.setPlaybackRate(rate);
+    replayQueue.setPlaybackRate(rate);
     edges = routesFor(settings, held);
     edges.push({ from: 'replay', to: replayOutlet, gain: 1 }, { from: 'preview', to: previewOutlet, gain: 1 });
     const open = edges.some((e) => e.from === 'passthrough');
@@ -184,7 +188,7 @@ export function createPlayback(graph: AudioGraph, routing: RoutingSource, clock:
         return [];
       }
       void graph.resume();
-      queues[voice].enqueue(clipKey(leg, ref, index), pcm);
+      queues[voice].enqueue(clipKey(leg, ref, index), pcm, id);
       // A clip with no pcm keeps its index, but the queue takes nothing: it plays on no outlet.
       return pcm.length === 0 ? [] : outletsOf(voice);
     },
@@ -233,7 +237,7 @@ export function createPlayback(graph: AudioGraph, routing: RoutingSource, clock:
       void graph.resume();
       segment.speech.forEach((entry, index) => {
         // An entry whose pcm retention dropped plays nothing, but keeps its index.
-        if (entry.pcm.length > 0) replayQueue.enqueue(clipKey(leg, segment.ref, index), entry.pcm);
+        if (entry.pcm.length > 0) replayQueue.enqueue(clipKey(leg, segment.ref, index), entry.pcm, `${leg}:${segment.ref}`);
       });
     },
 

@@ -454,7 +454,9 @@
     "captionMine": "Co mówię, jako mowa",
     "captionTheirs": "Co mówi druga strona, jako mowa",
     "defaultPlaybackAid": "Dźwięki po mojej stronie grają tutaj, chyba że wiersz wskazuje własne urządzenie; dźwięk, którego urządzenie odłączono, też gra tutaj.",
-    "captionReplay": "Ponowne odtwarzanie"
+    "captionReplay": "Ponowne odtwarzanie",
+    "translationPlaybackSpeed": "Szybkość odtwarzania tłumaczenia",
+    "translationPlaybackSpeedTip": "Dostosuj szybkość odtwarzania tłumaczeń głosowych podczas sesji."
   },
   "auth": {
     "signIn": "Zaloguj się",

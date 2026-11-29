@@ -454,7 +454,9 @@
     "captionMine": "מה שאני אומר, כדיבור",
     "captionTheirs": "מה שהצד השני אומר, כדיבור",
     "defaultPlaybackAid": "צלילים בצד שלי מושמעים כאן, אלא אם שורה מציינת התקן משלה; צליל שההתקן שלו נותק מושמע גם הוא כאן.",
-    "captionReplay": "השמעה חוזרת"
+    "captionReplay": "השמעה חוזרת",
+    "translationPlaybackSpeed": "מהירות השמעת התרגום",
+    "translationPlaybackSpeedTip": "התאימו את מהירות השמעת התרגומים המדוברים במהלך הפגישה."
   },
   "auth": {
     "signIn": "התחבר",

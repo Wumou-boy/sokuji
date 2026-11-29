@@ -5,6 +5,7 @@
 // is the two switches' call (History and notes), not the line-up's.
 import type { LineUp } from '../lineup/types';
 import { presentProviders } from '../../providers/registry';
+import { usesAedPickerPolicy } from '../provider/aedServices';
 import { isElectron } from '../../utils/environment';
 import { currentAuth } from '../../app/currentAuth';
 import { useProviderStore } from '../../stores/providerStore';
@@ -94,6 +95,9 @@ export function notesServiceOf(lineUp: (Pick<LineUp, 'summarisation'> & Partial<
     && (!DESKTOP_TEXT_MODELS.includes(chosen) || d.textModelsOffered)) return chosen;
   // Fresh Qwen desktop profiles use the matching Bailian chat route for notes. An explicit notes choice always wins.
   if (!chosen && lineUp?.translation === 'qwen_livetranslate' && isElectron()) return BAILIAN_NOTES;
+  // The Windows edition offers official OpenAI for other sessions. A saved
+  // explicit notes service was handled above, including older configurations.
+  if (usesAedPickerPolicy()) return OPENAI_NOTES;
   if (d.hostedOffered && d.signedIn) return KIZUNA_NOTES;
   if (d.openAiKeyed) return OPENAI_NOTES;
   if (d.geminiKeyed && d.textModelsOffered) return GEMINI_NOTES;

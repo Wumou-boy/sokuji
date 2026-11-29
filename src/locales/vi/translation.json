@@ -454,7 +454,9 @@
     "captionMine": "Điều tôi nói, thành tiếng",
     "captionTheirs": "Điều phía bên kia nói, thành tiếng",
     "defaultPlaybackAid": "Âm thanh phía tôi phát ở đây, trừ khi một hàng chọn thiết bị riêng; âm thanh có thiết bị riêng bị rút ra cũng phát ở đây.",
-    "captionReplay": "Phát lại"
+    "captionReplay": "Phát lại",
+    "translationPlaybackSpeed": "Tốc độ phát bản dịch",
+    "translationPlaybackSpeedTip": "Điều chỉnh tốc độ phát bản dịch được đọc trong phiên."
   },
   "auth": {
     "signIn": "Đăng nhập",

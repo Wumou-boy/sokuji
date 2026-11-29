@@ -454,7 +454,9 @@
     "captionMine": "내가 하는 말, 음성으로",
     "captionTheirs": "상대방이 하는 말, 음성으로",
     "defaultPlaybackAid": "각 줄에 별도 장치를 지정하지 않으면 내 쪽 소리는 여기서 재생됩니다. 지정한 장치가 분리된 소리도 여기서 재생됩니다.",
-    "captionReplay": "다시 듣기"
+    "captionReplay": "다시 듣기",
+    "translationPlaybackSpeed": "번역 음성 재생 속도",
+    "translationPlaybackSpeedTip": "세션 중 음성 번역의 재생 속도를 조절합니다."
   },
   "auth": {
     "signIn": "로그인",

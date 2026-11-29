@@ -29,6 +29,8 @@ export type PlaybackSinks = Record<OutletName, OutletSink> & {
 };
 
 export interface RoutingSettings {
+  /** Speed of synthesized live speech and its in-session replay. Defaults to 1. */
+  translationPlaybackRate?: number;
   /** Speaker translation → the virtual device: the meeting hears it. On by default (a dev switch). */
   meeting: boolean;
   /** Two people at one computer (spec 2026-10-08, slice 3): no meeting, no I hear it too, no passthrough. */

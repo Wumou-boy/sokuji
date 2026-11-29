@@ -454,7 +454,9 @@
     "captionMine": "Ang sinasabi ko, bilang boses",
     "captionTheirs": "Ang sinasabi ng kabilang panig, bilang boses",
     "defaultPlaybackAid": "Dito tumutunog ang mga tunog sa panig ko maliban kung may sariling device ang isang row; dito rin tumutunog ang tunog na natanggal ang sariling device.",
-    "captionReplay": "Replay"
+    "captionReplay": "Replay",
+    "translationPlaybackSpeed": "Bilis ng pag-play ng salin",
+    "translationPlaybackSpeedTip": "Ayusin ang bilis ng pag-play ng mga binibigkas na salin habang nasa session."
   },
   "auth": {
     "signIn": "Mag-sign In",

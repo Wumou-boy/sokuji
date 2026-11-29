@@ -454,7 +454,9 @@
     "captionMine": "Söylediklerim, sesli",
     "captionTheirs": "Karşı tarafın söyledikleri, sesli",
     "defaultPlaybackAid": "Bir satır kendi cihazını belirtmedikçe benim tarafımdaki sesler burada çalar; kendi cihazı çıkarılmış bir ses de burada çalar.",
-    "captionReplay": "Tekrar dinleme"
+    "captionReplay": "Tekrar dinleme",
+    "translationPlaybackSpeed": "Çeviri oynatma hızı",
+    "translationPlaybackSpeedTip": "Oturum sırasında sesli çevirilerin oynatma hızını ayarlayın."
   },
   "auth": {
     "signIn": "Giriş Yap",

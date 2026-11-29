@@ -16,7 +16,7 @@ import { useStageUnit } from '../../../lib/plan/fromStores';
 import { useAudioContext, useMode } from '../../../stores/audioStore';
 import { edgeProvider } from '../../../providers/edge/provider';
 import { presentProviders } from '../../../providers/registry';
-import { useKeepReplayAudio, useNavigateToSettings, useSetKeepReplayAudio, useSetTextOnly, useTextOnly } from '../../../stores/settingsStore';
+import { useKeepReplayAudio, useNavigateToSettings, useSetKeepReplayAudio, useSetTextOnly, useSetTranslationPlaybackRate, useTextOnly, useTranslationPlaybackRate } from '../../../stores/settingsStore';
 import { useTurnModeStore } from '../../../stores/turnModeStore';
 import { getEnvironment } from '../../../utils/environment';
 import { useFaceToFace } from '../../MainPanel/useFaceToFace';
@@ -101,6 +101,8 @@ const SpeechOutputSection: React.FC<SpeechOutputSectionProps> = ({ isSessionActi
   const setTextOnly = useSetTextOnly();
   const keepReplayAudio = useKeepReplayAudio();
   const setKeepReplayAudio = useSetKeepReplayAudio();
+  const translationPlaybackRate = useTranslationPlaybackRate();
+  const setTranslationPlaybackRate = useSetTranslationPlaybackRate();
   const turnMode = useTurnModeStore((s) => s.turnMode);
   const {
     audioMonitorDevices, selectedMonitorDevice, selectMonitorDevice,
@@ -214,6 +216,27 @@ const SpeechOutputSection: React.FC<SpeechOutputSectionProps> = ({ isSessionActi
         >
           {devices.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
         </select>
+      </SettingRow>
+
+      <SettingRow
+        layout="inline"
+        label={t('audioPanel.translationPlaybackSpeed', 'Translation playback speed')}
+        tooltip={t('audioPanel.translationPlaybackSpeedTip', 'Adjust how quickly spoken translations play. This setting applies during the session.')}
+      >
+        <div className="setting-row__slider">
+          <input
+            type="range"
+            className="slider"
+            min={0.5}
+            max={2.0}
+            step={0.1}
+            value={translationPlaybackRate}
+            aria-label={t('audioPanel.translationPlaybackSpeed', 'Translation playback speed')}
+            aria-valuetext={`${translationPlaybackRate.toFixed(1)}x`}
+            onChange={(event) => { void setTranslationPlaybackRate(Number(event.currentTarget.value)); }}
+          />
+          <span className="setting-value">{translationPlaybackRate.toFixed(1)}x</span>
+        </div>
       </SettingRow>
 
       <p className="speech-section__caption">{t('audioPanel.captionMine', 'What I say, as speech')}</p>

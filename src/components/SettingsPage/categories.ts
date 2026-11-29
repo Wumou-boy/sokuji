@@ -37,7 +37,7 @@ export const CATEGORIES: readonly Category[] = [
   category({ id: 'accounts', group: 'providers', words: ['account', 'api key', 'keys', 'credential', 'bailian'], nameKeys: () => ACCOUNT_SERVICES.map((id) => `providers.${id}.name`), lockedInSession: 'partly', shown: () => true }),
   // Every download, delete and import there waits for the session to end (the owner, 2026-11-17).
   category({ id: 'models', group: 'providers', words: ['models', 'download', 'storage', 'delete', 'disk', 'pgx'], lockedInSession: 'locked', shown: () => true }),
-  category({ id: 'audio', group: 'devices', words: ['microphone', 'noise suppression', 'echo', 'speaker', 'headphones', 'monitor', 'passthrough', 'virtual microphone', 'system audio'], lockedInSession: 'partly', shown: () => true }),
+  category({ id: 'audio', group: 'devices', words: ['microphone', 'noise suppression', 'echo', 'speaker', 'headphones', 'monitor', 'passthrough', 'virtual microphone', 'system audio', 'playback speed', '语速', '倍速'], nameKeys: () => ['audioPanel.translationPlaybackSpeed'], lockedInSession: 'partly', shown: () => true }),
   category({ id: 'display', group: 'devices', words: ['font', 'size', 'colour', 'color', 'compact', 'subtitles', 'captions', 'preview'], lockedInSession: 'open', shown: () => true }),
   // Desktop only: the extension has no History.
   category({ id: 'history', group: 'data', words: ['history', 'notes', 'folder'], desktopOnly: true, lockedInSession: 'open', shown: () => true }),

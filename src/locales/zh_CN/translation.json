@@ -393,6 +393,8 @@
     "speechTooltip": "朗读哪些翻译、给谁听、用哪个设备。",
     "defaultPlayback": "默认播放设备",
     "defaultPlaybackTip": "未单独指定设备的声音，从这里播放。",
+    "translationPlaybackSpeed": "译音播放速度",
+    "translationPlaybackSpeedTip": "调整会话中译音的播放速度。",
     "otherHears": "对方听到的翻译",
     "otherHearsTip": "我说的话翻译后朗读给对方。送进虚拟麦克风时，请在会议软件里把它选为麦克风。",
     "otherHearsAlwaysSpeaks": "此服务总是朗读。",

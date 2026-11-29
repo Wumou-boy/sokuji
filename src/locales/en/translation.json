@@ -397,6 +397,8 @@
     "speechTooltip": "Which translations are spoken, to whom, and on which device.",
     "defaultPlayback": "Default playback device",
     "defaultPlaybackTip": "Sounds with no device of their own play here.",
+    "translationPlaybackSpeed": "Translation playback speed",
+    "translationPlaybackSpeedTip": "Adjust how quickly spoken translations play during a session.",
     "otherHears": "Translation the other side hears",
     "otherHearsTip": "What I say, translated and read aloud to the other side. Into the virtual microphone: choose it as the microphone in your meeting app.",
     "otherHearsAlwaysSpeaks": "This service always speaks.",

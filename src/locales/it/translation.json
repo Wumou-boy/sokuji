@@ -454,7 +454,9 @@
     "captionMine": "Quello che dico, a voce",
     "captionTheirs": "Quello che dice l’altra parte, a voce",
     "defaultPlaybackAid": "I suoni dal mio lato vengono riprodotti qui, a meno che una riga indichi un dispositivo proprio; anche un suono il cui dispositivo è scollegato viene riprodotto qui.",
-    "captionReplay": "Riascolto"
+    "captionReplay": "Riascolto",
+    "translationPlaybackSpeed": "Velocità di riproduzione della traduzione",
+    "translationPlaybackSpeedTip": "Regola la velocità di riproduzione delle traduzioni vocali durante la sessione."
   },
   "auth": {
     "signIn": "Accedi",

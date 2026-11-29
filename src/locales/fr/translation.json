@@ -454,7 +454,9 @@
     "captionMine": "Ce que je dis, en voix",
     "captionTheirs": "Ce que dit l’autre partie, en voix",
     "defaultPlaybackAid": "Les sons de mon côté sont joués ici, sauf si une ligne indique son propre appareil ; un son dont l’appareil est débranché est aussi joué ici.",
-    "captionReplay": "Réécoute"
+    "captionReplay": "Réécoute",
+    "translationPlaybackSpeed": "Vitesse de lecture de la traduction",
+    "translationPlaybackSpeedTip": "Ajustez la vitesse de lecture des traductions vocales pendant la session."
   },
   "auth": {
     "signIn": "Se connecter",

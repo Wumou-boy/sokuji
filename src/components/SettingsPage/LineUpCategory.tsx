@@ -49,11 +49,20 @@ import { useAuthContext } from '../providers/useAuthContext';
 import { SpeechSection } from '../Settings/sections/SpeechSection';
 import { asSonioxRegion, SONIOX_REGION_LABELS } from '../../lib/soniox/regions';
 import { LocalVoices } from './LocalVoices';
-import { providerTarget } from './accountRows';
+import { ACCOUNT_SERVICES, OPENAI_IDS, providerTarget } from './accountRows';
+import { usesAedPickerPolicy } from '../../lib/provider/aedServices';
 import type { AnyProvider } from '../../lib/provider/types';
 import type { CategoryBodyProps } from './SettingsPage';
 
 const STAGE_TITLES: Record<RunStage, string> = { transcription: 'Transcription', translation: 'Translation', speech: 'Speech' };
+
+// AED Windows' ordinary service picker: first-party OpenAI, an explicitly
+// configured OpenAI-compatible endpoint, and local engines. The account list
+// adds the approved Qwen endpoint. Raw third-party integrations remain in the
+// registry for existing configurations and other product paths.
+const AED_PICKER_PROVIDER_IDS = new Set<string>([
+  ...ACCOUNT_SERVICES, ...OPENAI_IDS, 'local_inference', 'local_native',
+]);
 
 /**
  * The navigation targets that live in a stage card's folded options (mock v19): the card each one unfolds first.
@@ -107,6 +116,7 @@ function credentialsMissing(p: AnyProvider | undefined, signedIn: boolean): 'key
 }
 
 export function LineUpCategory({ locked }: CategoryBodyProps) {
+  const aedWindows = usesAedPickerPolicy();
   const wordEntries = useWordList((s) => s.entries);
   const wordBackground = useWordList((s) => s.background);
   // The Gemini model a session would run: the list goes to some models only.
@@ -155,10 +165,14 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
   // made says nothing, the line having been taken away by that later choice.
   const choiceCount = useRef(0);
 
-  // Every provider with a key is loaded, so that its row can say whether the key is there.
+  // Load credentials for offered choices and any retained selection in an older profile.
   useEffect(() => {
-    for (const p of providers) if (p.kind === 'own-key' && !useProviderStore.getState().entries[p.id]) void useProviderStore.getState().load(p);
-  }, [providers]);
+    const selected = lineUp ? [...RUN_STAGES.map(stage => lineUp[stage]), notesProviderOf(lineUp.summarisation ?? '')] : [];
+    for (const p of providers) {
+      if (aedWindows && !AED_PICKER_PROVIDER_IDS.has(p.id) && !selected.includes(p.id)) continue;
+      if (p.kind === 'own-key' && !useProviderStore.getState().entries[p.id]) void useProviderStore.getState().load(p);
+    }
+  }, [providers, aedWindows, lineUp]);
 
   const stageName = (s: StageName) => stageInSentence(t(`settingsPage.lineup.stages.${s}`, STAGE_TITLES[s as RunStage] ?? s), i18n?.language ?? 'en');
 
@@ -182,7 +196,8 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
   };
 
   const optionsFor = (stage: RunStage): ProviderOptionModel[] => {
-    return providers.filter((p) => caps(p.id)?.stages.includes(stage))
+    return providers.filter((p) => caps(p.id)?.stages.includes(stage)
+      && (!aedWindows || AED_PICKER_PROVIDER_IDS.has(p.id) || lineUp?.[stage] === p.id))
       .map((p) => {
         const id = p.id;
         const m = model(id, p);
@@ -212,7 +227,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
     return Boolean(p) && credentialsMissing(p, auth.signedIn) === null;
   });
   const openAiKeyed = keyedAmong(OPENAI_KEY_HOLDERS);
-  const kizunaOffered = isElectron() && providers.some((p) => p.kind === 'managed');
+  const kizunaOffered = isElectron() && !aedWindows && providers.some((p) => p.kind === 'managed');
   const textModelsOffered = providers.some((p) => p.id === notesProviderOf(GEMINI_NOTES));
   const geminiKeyed = keyedAmong(GEMINI_KEY_HOLDERS);
   const notesService = notesServiceOf(lineUp, { hostedOffered: kizunaOffered, signedIn: auth.signedIn, openAiKeyed, geminiKeyed, textModelsOffered });
@@ -262,7 +277,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
       description: t('settingsPage.lineup.notesKizunaLine', 'OpenAI writes the notes through Kizuna AI, paid from your balance.'),
       ...notesNeeds(kizunaOffered && !auth.signedIn ? 'sign-in' : null),
     }] : []),
-    ...ownKeyNotes.filter((o) => o.offered || notesService === o.id).map((o) => ({
+    ...ownKeyNotes.filter((o) => (o.offered && (!aedWindows || o.id === OPENAI_NOTES || o.id === COMPATIBLE_NOTES)) || notesService === o.id).map((o) => ({
       id: o.id, name: o.name, icon: providers.find((p) => p.id === notesProviderOf(o.id))?.icon ?? (o.id === OPENAI_NOTES ? openAi?.icon : undefined),
       description: o.line,
       ...notesNeeds(o.missing),
@@ -273,7 +288,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
       icon: providers.find((p) => p.id === 'qwen_livetranslate')?.icon,
       ...notesNeeds(bailianReady ? null : 'key'),
     }] : []),
-    ...(isElectron() ? [{
+    ...(isElectron() && (!aedWindows || legacyCompatibleReady || notesService === LEGACY_COMPATIBLE_NOTES) ? [{
       id: LEGACY_COMPATIBLE_NOTES, name: t('settingsPage.lineup.notesCompatibleName', 'OpenAI-compatible (notes only)'),
       description: t('settingsPage.lineup.notesCompatibleLine', 'Writes the notes with the service at the address you enter.'),
       ...notesNeeds(legacyCompatibleReady ? null : 'address'),

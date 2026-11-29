@@ -30,6 +30,7 @@ vi.mock('../services/ServiceFactory', () => ({
 const {
   default: useSettingsStore,
   clampChunkSentences,
+  clampTranslationPlaybackRate,
 } = await import('./settingsStore');
 
 describe('settingsStore', () => {
@@ -218,6 +219,50 @@ describe('settingsStore', () => {
       await useSettingsStore.getState().setKeepReplayAudio(true);
       // State must roll back to the previous value.
       expect(useSettingsStore.getState().keepReplayAudio).toBe(false);
+    });
+  });
+
+  describe('translationPlaybackRate', () => {
+    it.each([
+      [0.5, 0.5], [1, 1], [1.35, 1.35], [2, 2],
+      [-1, 0.5], [3, 2], [null, 1], [undefined, 1], [NaN, 1], ['fast', 1],
+    ])('clamps %s to %s', (input, expected) => {
+      expect(clampTranslationPlaybackRate(input)).toBe(expected);
+    });
+
+    it('defaults to 1.0 on load and hydrates a stored value', async () => {
+      mockGetSetting.mockImplementation(async (key: string, fallback: unknown) =>
+        key === 'settings.common.translationPlaybackRate' ? 1.6 : fallback);
+      await useSettingsStore.getState().loadSettings();
+      expect(useSettingsStore.getState().translationPlaybackRate).toBe(1.6);
+      expect(mockGetSetting).toHaveBeenCalledWith('settings.common.translationPlaybackRate', 1.0);
+    });
+
+    it('updates during a session and persists the bounded value', async () => {
+      await useSettingsStore.getState().setTranslationPlaybackRate(2.4);
+      expect(useSettingsStore.getState().translationPlaybackRate).toBe(2);
+      expect(mockSetSetting).toHaveBeenCalledWith('settings.common.translationPlaybackRate', 2);
+    });
+
+    it('serializes slider writes so the last value is the last value persisted', async () => {
+      const writes: number[] = [];
+      let releaseFirst!: () => void;
+      const firstWriteHeld = new Promise<void>((resolve) => { releaseFirst = resolve; });
+      mockSetSetting
+        .mockImplementationOnce(async (_key: string, value: number) => {
+          writes.push(value);
+          await firstWriteHeld;
+        })
+        .mockImplementation(async (_key: string, value: number) => { writes.push(value); });
+
+      const first = useSettingsStore.getState().setTranslationPlaybackRate(1.2);
+      await vi.waitFor(() => expect(writes).toEqual([1.2]));
+      const last = useSettingsStore.getState().setTranslationPlaybackRate(1.8);
+      await Promise.resolve();
+      expect(writes).toEqual([1.2]);
+      releaseFirst();
+      await Promise.all([first, last]);
+      expect(writes).toEqual([1.2, 1.8]);
     });
   });
 
