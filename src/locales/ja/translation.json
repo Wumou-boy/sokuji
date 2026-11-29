@@ -393,6 +393,8 @@
     "speechTooltip": "どの翻訳を、誰に、どのデバイスで読み上げるか。",
     "defaultPlayback": "既定の再生デバイス",
     "defaultPlaybackTip": "デバイスを個別に指定していない音は、ここで再生されます。",
+    "translationPlaybackSpeed": "翻訳音声の再生速度",
+    "translationPlaybackSpeedTip": "セッション中に読み上げる翻訳音声の再生速度を調整します。",
     "otherHears": "相手に聞こえる翻訳",
     "otherHearsTip": "自分の発言を翻訳して相手に読み上げます。仮想マイクに送る場合は、会議アプリでそれをマイクに選んでください。",
     "otherHearsAlwaysSpeaks": "このサービスは常に読み上げます。",

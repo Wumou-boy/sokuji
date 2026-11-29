@@ -454,7 +454,9 @@
     "captionMine": "আমি যা বলি, কথা হিসেবে",
     "captionTheirs": "অপর পক্ষ যা বলে, কথা হিসেবে",
     "defaultPlaybackAid": "কোনো সারি নিজের ডিভাইস না বললে আমার দিকের শব্দ এখানে বাজে; যে শব্দের নিজের ডিভাইস খুলে ফেলা হয়েছে, সেটিও এখানে বাজে।",
-    "captionReplay": "আবার শোনা"
+    "captionReplay": "আবার শোনা",
+    "translationPlaybackSpeed": "অনুবাদ অডিওর প্লেব্যাক গতি",
+    "translationPlaybackSpeedTip": "সেশনের সময় কথ্য অনুবাদের প্লেব্যাক গতি ঠিক করুন।"
   },
   "auth": {
     "signIn": "সাইন ইন",

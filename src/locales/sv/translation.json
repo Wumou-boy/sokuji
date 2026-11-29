@@ -454,7 +454,9 @@
     "captionMine": "Det jag säger, som tal",
     "captionTheirs": "Det den andra sidan säger, som tal",
     "defaultPlaybackAid": "Ljud på min sida spelas här om inte en rad anger en egen enhet; ett ljud vars egen enhet kopplats ur spelas också här.",
-    "captionReplay": "Uppspelning"
+    "captionReplay": "Uppspelning",
+    "translationPlaybackSpeed": "Uppspelningshastighet för översättning",
+    "translationPlaybackSpeedTip": "Justera uppspelningshastigheten för upplästa översättningar under sessionen."
   },
   "auth": {
     "signIn": "Logga in",

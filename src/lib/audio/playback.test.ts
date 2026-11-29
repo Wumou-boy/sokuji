@@ -109,6 +109,63 @@ function translation(ref: number, speech: Segment['speech']): Segment {
 }
 
 describe('createPlayback — live audio', () => {
+  it('changes both translated voices and replay at playback, leaving microphone passthrough and previews at original speed', async () => {
+    const { graph, plays, shots, routes } = fakeGraph();
+    const playback = createPlayback(graph, routing({
+      ...ROUTING, speak: { other: true, me: true, them: true }, translationPlaybackRate: 2,
+    }).source);
+    const source = pcm(320);
+    playback.live(true);
+    playback.audio('speaker', 2, source);
+    playback.audio('participant', 4, source);
+    playback.replay('speaker', translation(2, [{ pcm: source }]));
+    playback.passthrough(source);
+    expect(plays.map(p => [p.feed, p.pcm.length])).toEqual([
+      ['speaker', source.length / 2], ['participant', source.length / 2], ['replay', source.length / 2],
+      ['passthrough', source.length],
+    ]);
+    expect(plays[3].pcm).toBe(source);
+    expect(routes[routes.length - 1]).toEqual(expect.arrayContaining([
+      { from: 'speaker', to: 'virtual', gain: 1 }, { from: 'speaker', to: 'me', gain: 1 },
+    ]));
+    const preview = { audio: new Float32Array(500), sampleRate: 44100 };
+    const previewed = playback.preview(preview);
+    expect(shots[0].audio).toBe(preview.audio);
+    shots[0].end();
+    await previewed;
+    await playback.dispose();
+  });
+
+  it('retimes waiting audio at a live rate change, preserving the playing chunk, its caption, and the voice-idle gate', async () => {
+    const { graph, plays, advance } = fakeGraph();
+    const r = routing();
+    const playback = createPlayback(graph, r.source);
+    const idle: LegName[] = [];
+    playback.onVoiceIdle(voice => idle.push(voice));
+    const source = pcm(320);
+    playback.audio('speaker', 2, source);
+    playback.audio('speaker', 2, source);
+    playback.audio('speaker', 3, source);
+    advance(LEAD_S + 0.05);
+    r.set({ translationPlaybackRate: 0.5 });
+    expect(plays.slice(0, 3).map(p => p.done)).toEqual([false, true, true]);
+    expect(plays.slice(3).map(p => p.pcm.length)).toEqual([source.length * 2, source.length * 2]);
+    r.set({ translationPlaybackRate: 2 });
+    playback.audio('speaker', 3, source);
+    const waiting = plays.slice(5);
+    expect(waiting.map(p => p.pcm.length)).toEqual([source.length / 2, source.length / 2, source.length / 2]);
+    waiting.forEach((p, i) => expect(p.at).toBeCloseTo(LEAD_S + 0.32 + i * 0.16));
+    expect(idle).toEqual([]);
+    expect(playback.queues.speaker.clears).toBe(0);
+    advance(0.32);
+    expect(playback.queues.speaker.position()?.key).toBe('speaker:2:1');
+    expect(playback.queues.speaker.position()?.ms).toBeCloseTo(160);
+    advance(0.5);
+    expect(idle).toEqual(['speaker']);
+    expect(playback.queues.speaker.pending).toBe(0);
+    await playback.dispose();
+  });
+
   it("queues each leg's audio as its own clip, keyed by leg, segment and speech entry", () => {
     const { graph, plays, advance } = fakeGraph();
     const playback = createPlayback(graph, routing().source);

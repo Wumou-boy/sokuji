@@ -454,7 +454,9 @@
     "captionMine": "Was ich sage, als Sprache",
     "captionTheirs": "Was die Gegenseite sagt, als Sprache",
     "defaultPlaybackAid": "Töne auf meiner Seite laufen hier, sofern eine Zeile kein eigenes Gerät nennt; ein Ton, dessen eigenes Gerät abgesteckt ist, läuft ebenfalls hier.",
-    "captionReplay": "Wiedergabe"
+    "captionReplay": "Wiedergabe",
+    "translationPlaybackSpeed": "Wiedergabegeschwindigkeit der Übersetzung",
+    "translationPlaybackSpeedTip": "Stellen Sie die Wiedergabegeschwindigkeit gesprochener Übersetzungen während der Sitzung ein."
   },
   "auth": {
     "signIn": "Anmelden",

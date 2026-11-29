@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { SAMPLE_RATE } from '../contract/adapter';
+import { createVirtualClock } from '../contract/clock';
 import { ClipQueue, LEAD_S, type AudioTimeline } from './clipQueue';
 
 const reportErrorSpy = vi.hoisted(() => vi.fn());
@@ -42,6 +43,37 @@ function fakeTimeline() {
 const pcm = (ms: number) => new Int16Array((SAMPLE_RATE * ms) / 1000);
 
 describe('ClipQueue', () => {
+  it('groups short speech deltas at 2×, keeping their distinct subtitle keys on a continuous timeline', () => {
+    const { timeline, plays, advance } = fakeTimeline();
+    const clock = createVirtualClock(0);
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
+    queue.setPlaybackRate(2);
+    for (const id of ['a', 'b', 'c', 'd']) queue.enqueue(id, pcm(20), 'utterance');
+    expect(queue.pending).toBe(4);
+    expect(plays.map(p => p.pcm.length)).toEqual(Array(4).fill(240));
+    advance(LEAD_S + 0.025);
+    expect(queue.position()?.key).toBe('c');
+    clock.advance(100);
+    expect(plays).toHaveLength(4);
+  });
+
+  it('flushes a short last packet without needing a provider end event, and cancels it on clear', () => {
+    const { timeline, plays } = fakeTimeline();
+    const clock = createVirtualClock(0);
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
+    queue.setPlaybackRate(0.5);
+    queue.enqueue('a', pcm(20));
+    expect(queue.pending).toBe(1);
+    expect(plays).toHaveLength(0);
+    clock.advance(80);
+    expect(plays.map(p => p.pcm.length)).toEqual([960]);
+    queue.enqueue('b', pcm(20));
+    queue.clear();
+    clock.advance(100);
+    expect(plays).toHaveLength(1);
+    expect(queue.pending).toBe(0);
+  });
+
   it('plays clips back to back in the order they were enqueued, the first one lead ahead of the clock', () => {
     const { timeline, plays } = fakeTimeline();
     const queue = new ClipQueue(timeline);

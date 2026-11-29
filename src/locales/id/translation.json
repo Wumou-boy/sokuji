@@ -454,7 +454,9 @@
     "captionMine": "Yang saya ucapkan, sebagai suara",
     "captionTheirs": "Yang diucapkan pihak lain, sebagai suara",
     "defaultPlaybackAid": "Suara di sisi saya diputar di sini kecuali sebuah baris menyebut perangkatnya sendiri; suara yang perangkatnya dicabut juga diputar di sini.",
-    "captionReplay": "Putar ulang"
+    "captionReplay": "Putar ulang",
+    "translationPlaybackSpeed": "Kecepatan pemutaran terjemahan",
+    "translationPlaybackSpeedTip": "Atur kecepatan pemutaran terjemahan lisan selama sesi."
   },
   "auth": {
     "signIn": "Masuk",

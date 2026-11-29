@@ -454,7 +454,9 @@
     "captionMine": "Apa yang saya cakap, sebagai suara",
     "captionTheirs": "Apa yang dicakap pihak lain, sebagai suara",
     "defaultPlaybackAid": "Bunyi di pihak saya dimainkan di sini melainkan satu baris menamakan perantinya sendiri; bunyi yang perantinya dicabut juga dimainkan di sini.",
-    "captionReplay": "Main semula"
+    "captionReplay": "Main semula",
+    "translationPlaybackSpeed": "Kelajuan main balik terjemahan",
+    "translationPlaybackSpeedTip": "Laraskan kelajuan main balik terjemahan bersuara semasa sesi."
   },
   "auth": {
     "signIn": "Log Masuk",

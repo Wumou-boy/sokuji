@@ -93,7 +93,7 @@ beforeEach(() => {
     outlets: { other: { device: null, channel: 'auto' }, me: { device: null, channel: 'auto' }, them: { device: null, channel: 'auto' } },
   });
   useRoutingStore.setState({ participantSpeech: null });
-  useSettingsStore.setState({ textOnly: false, keepReplayAudio: false });
+  useSettingsStore.setState({ textOnly: false, keepReplayAudio: false, translationPlaybackRate: 1.0 });
   useTurnModeStore.setState({ turnMode: 'auto' });
 });
 
@@ -104,14 +104,26 @@ const sw = (label: string) => screen.getByRole('switch', { name: label });
 const greyed = (label: string) => row(label).classList.contains('setting-row--greyed');
 
 describe('SpeechOutputSection — the rows', () => {
-  it('is the speech section, with the six rows in order, under the Speech heading', () => {
+  it('is the speech section, with the rows in order, under the Speech heading', () => {
     mount();
     expect(document.getElementById('speech-section')).not.toBeNull();
     expect(screen.getByRole('heading', { name: /Speech/ })).toBeInTheDocument();
     const labels = Array.from(document.querySelectorAll('.setting-row__label')).map((el) => el.textContent);
-    expect(labels).toEqual(['Default playback device', 'Translation the other side hears', 'I hear it too', 'Passthrough', 'Translation I hear', 'Keep spoken translations for replay']);
-    expect(document.querySelectorAll('.setting-row--inline .setting-row__desc')).toHaveLength(6);
+    expect(labels).toEqual(['Default playback device', 'Translation playback speed', 'Translation the other side hears', 'I hear it too', 'Passthrough', 'Translation I hear', 'Keep spoken translations for replay']);
+    expect(document.querySelectorAll('.setting-row--inline .setting-row__desc')).toHaveLength(7);
     expect(document.querySelectorAll('.tooltip-trigger')).toHaveLength(0);
+  });
+
+  it('keeps translation playback speed adjustable during a live session and persists it', () => {
+    mount(true);
+    const slider = within(row('Translation playback speed')).getByRole('slider', { name: 'Translation playback speed' }) as HTMLInputElement;
+    expect(slider).toHaveAttribute('min', '0.5');
+    expect(slider).toHaveAttribute('max', '2');
+    expect(slider).toHaveAttribute('step', '0.1');
+    expect(slider).toBeEnabled();
+    fireEvent.change(slider, { target: { value: '1.5' } });
+    expect(useSettingsStore.getState().translationPlaybackRate).toBe(1.5);
+    expect(row('Translation playback speed')).toHaveTextContent('1.5x');
   });
 
   it('refreshes the device lists from the heading button, once per click', () => {
@@ -596,7 +608,7 @@ describe('SpeechOutputSection — as the mock draws it', () => {
   it('puts the rows in one card, under the captions for my speech, the other side\'s and replay', () => {
     mount();
     const card = document.querySelector('.speech-card')!;
-    expect(card.querySelectorAll('.setting-row')).toHaveLength(6);
+    expect(card.querySelectorAll('.setting-row')).toHaveLength(7);
     expect(Array.from(card.querySelectorAll('.speech-section__caption')).map((c) => c.textContent))
       .toEqual(['What I say, as speech', 'What the other side says, as speech', 'Replay']);
   });

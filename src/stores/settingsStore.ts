@@ -89,6 +89,8 @@ export interface CommonSettings {
   /** Use the local speaker model when the active audio provider supports it. */
   localSpeakerRecognition: boolean;
   textOnly: boolean;
+  /** Playback rate applied to spoken translations during the current session. */
+  translationPlaybackRate: number;
   keepReplayAudio: boolean;
   autoSaveOnStop: boolean;
   diagnosticLogs: boolean;
@@ -171,6 +173,14 @@ function clampSegmentationPause(value: unknown): number {
   return Math.min(MAX_SEGMENT_PAUSE_SECONDS, Math.max(MIN_SEGMENT_PAUSE_SECONDS, n));
 }
 
+/** Playback speed is a user preference applied after translation speech is generated. */
+export function clampTranslationPlaybackRate(value: unknown): number {
+  if (value === null || value === undefined) return 1.0;
+  const rate = Number(value);
+  if (!Number.isFinite(rate)) return 1.0;
+  return Math.min(2.0, Math.max(0.5, rate));
+}
+
 /**
  * A stored mode this build does not know takes the default, which is what
  * `resolveSegmentationMode` does with it too — the store and the resolver
@@ -194,6 +204,10 @@ function clampSegmentationMode(value: unknown): SegmentationMode {
 export const DEFAULT_NOTES_MODEL = 'gpt-6-luna';
 export const DEFAULT_NOTES_BAILIAN_MODEL = 'qwen3.8-flash';
 
+// A range input emits many changes while dragging. Keep storage writes in
+// event order so a slow earlier write cannot overwrite the final slider value.
+let translationPlaybackRateWrite = Promise.resolve();
+
 const defaultCommonSettings: CommonSettings = {
   // An id the old registry does not hold, so nothing old runs for it. Local
   // Native here would start its old readiness arm for every user of a build
@@ -204,6 +218,7 @@ const defaultCommonSettings: CommonSettings = {
   // Dark is a default, not a migration: a user who never picks keeps today's look (R1).
   theme: 'dark',
   textOnly: false,
+  translationPlaybackRate: 1.0,
   keepReplayAudio: false,
   autoSaveOnStop: false,
   diagnosticLogs: false,
@@ -271,6 +286,9 @@ export interface SettingsStore {
   // Text-only mode (no audio output)
   textOnly: boolean;
 
+  /** Playback rate for translated speech, independent of a provider's synthesis speed. */
+  translationPlaybackRate: number;
+
   // Keep per-item PCM audio in memory so the inline replay button works.
   // Off by default — reduces memory use during long sessions. Cached by
   // provider clients at session start; mid-session changes take effect
@@ -332,6 +350,7 @@ export interface SettingsStore {
   // unhandled rejection with the UI already changed.
   setUILanguage: (lang: string) => Promise<void>;
   setTextOnly: (textOnly: boolean) => void;
+  setTranslationPlaybackRate: (rate: number) => Promise<void>;
   setKeepReplayAudio: (keepReplayAudio: boolean) => Promise<void>;
   setAutoSaveOnStop: (autoSaveOnStop: boolean) => Promise<void>;
   setNotesAfterSession: (on: boolean) => Promise<void>;
@@ -513,6 +532,18 @@ const useSettingsStore = create<SettingsStore>()(
       if (!await persistSetting('settings.common.textOnly', textOnly)) {
         set({textOnly: previous});
       }
+    },
+
+    setTranslationPlaybackRate: async (rate) => {
+      const next = clampTranslationPlaybackRate(rate);
+      set({ translationPlaybackRate: next });
+      // Persist every update sequentially: the last value from a drag must be
+      // the value on disk even if an earlier settings write takes longer.
+      const write = translationPlaybackRateWrite.then(
+        () => persistSetting('settings.common.translationPlaybackRate', next),
+      );
+      translationPlaybackRateWrite = write.then(() => undefined, () => undefined);
+      await write;
     },
 
     setKeepReplayAudio: async (keepReplayAudio) => {
@@ -828,6 +859,9 @@ const useSettingsStore = create<SettingsStore>()(
         const storedTheme = await service.getSetting<unknown>('settings.common.theme', defaultCommonSettings.theme);
         const theme = isThemeSetting(storedTheme) ? storedTheme : defaultCommonSettings.theme;
         const textOnly = await service.getSetting('settings.common.textOnly', defaultCommonSettings.textOnly);
+        const translationPlaybackRate = clampTranslationPlaybackRate(
+          await service.getSetting<unknown>('settings.common.translationPlaybackRate', defaultCommonSettings.translationPlaybackRate),
+        );
         const keepReplayAudio = await service.getSetting('settings.common.keepReplayAudio', defaultCommonSettings.keepReplayAudio);
         const autoSaveOnStop = await service.getSetting('settings.common.autoSaveOnStop', defaultCommonSettings.autoSaveOnStop);
         const notesAfterSession = await service.getSetting('settings.notes.afterSession', defaultCommonSettings.notesAfterSession) === true;
@@ -883,6 +917,7 @@ const useSettingsStore = create<SettingsStore>()(
           uiMode,
           theme,
           textOnly,
+          translationPlaybackRate,
           keepReplayAudio,
           autoSaveOnStop,
           notesAfterSession,
@@ -1020,6 +1055,8 @@ export const useSettingsLoaded = () => useSettingsStore((state) => state.setting
 
 // Actions
 export const useTextOnly = () => useSettingsStore((state) => state.textOnly);
+export const useTranslationPlaybackRate = () => useSettingsStore((state) => state.translationPlaybackRate);
+export const useSetTranslationPlaybackRate = () => useSettingsStore((state) => state.setTranslationPlaybackRate);
 export const useKeepReplayAudio = () => useSettingsStore((state) => state.keepReplayAudio);
 export const useAutoSaveOnStop = () => useSettingsStore((state) => state.autoSaveOnStop);
 export const useDiagnosticLogs = () => useSettingsStore((state) => state.diagnosticLogs);
