@@ -49,20 +49,12 @@ import { useAuthContext } from '../providers/useAuthContext';
 import { SpeechSection } from '../Settings/sections/SpeechSection';
 import { asSonioxRegion, SONIOX_REGION_LABELS } from '../../lib/soniox/regions';
 import { LocalVoices } from './LocalVoices';
-import { ACCOUNT_SERVICES, OPENAI_IDS, providerTarget } from './accountRows';
-import { usesAedPickerPolicy } from '../../lib/provider/aedServices';
+import { providerTarget } from './accountRows';
+import { isAedService, usesAedPickerPolicy } from '../../lib/provider/aedServices';
 import type { AnyProvider } from '../../lib/provider/types';
 import type { CategoryBodyProps } from './SettingsPage';
 
 const STAGE_TITLES: Record<RunStage, string> = { transcription: 'Transcription', translation: 'Translation', speech: 'Speech' };
-
-// AED Windows' ordinary service picker: first-party OpenAI, an explicitly
-// configured OpenAI-compatible endpoint, and local engines. The account list
-// adds the approved Qwen endpoint. Raw third-party integrations remain in the
-// registry for existing configurations and other product paths.
-const AED_PICKER_PROVIDER_IDS = new Set<string>([
-  ...ACCOUNT_SERVICES, ...OPENAI_IDS, 'local_inference', 'local_native',
-]);
 
 /**
  * The navigation targets that live in a stage card's folded options (mock v19): the card each one unfolds first.
@@ -169,7 +161,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
   useEffect(() => {
     const selected = lineUp ? [...RUN_STAGES.map(stage => lineUp[stage]), notesProviderOf(lineUp.summarisation ?? '')] : [];
     for (const p of providers) {
-      if (aedWindows && !AED_PICKER_PROVIDER_IDS.has(p.id) && !selected.includes(p.id)) continue;
+      if (aedWindows && !isAedService(p.id) && !selected.includes(p.id)) continue;
       if (p.kind === 'own-key' && !useProviderStore.getState().entries[p.id]) void useProviderStore.getState().load(p);
     }
   }, [providers, aedWindows, lineUp]);
@@ -197,7 +189,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
 
   const optionsFor = (stage: RunStage): ProviderOptionModel[] => {
     return providers.filter((p) => caps(p.id)?.stages.includes(stage)
-      && (!aedWindows || AED_PICKER_PROVIDER_IDS.has(p.id) || lineUp?.[stage] === p.id))
+      && (!aedWindows || isAedService(p.id) || lineUp?.[stage] === p.id))
       .map((p) => {
         const id = p.id;
         const m = model(id, p);
@@ -239,7 +231,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
   // notes (the key, then the notes' model with their reasoning) while it shows a service that has what it needs; not
   // during a session (the owner, 2026-11-17: "Key not verified" for ever otherwise).
   const notesReadiness = useNotesReadiness(notesProvider && !notesMissing ? notesProvider : undefined, auth, locked);
-  const notesPricing = useNotesPricing(kizunaOffered);
+  const notesPricing = useNotesPricing(kizunaChosen && auth.signedIn);
   const bailianEntry = entries.qwen_livetranslate as { settings?: { connection?: string; workspaceId?: string }; credentials?: { apiKey?: string; workspaceApiKey?: string } } | undefined;
   const workspaceNotes = bailianEntry?.settings?.connection === 'bailian-workspace';
   const bailianReady = workspaceNotes
@@ -460,9 +452,17 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
    * A row's state as drawn: a key it lacks or that does not work, or a sign-in it waits for, is a way to its account row.
    * `o.readiness`: the card's own (the notes'); `o.target`: the id whose account row it leads to, when not `id`.
    */
-  const stateTag = (id: string, o: { readiness?: Readiness; target?: string } = {}) => {
+  const chooseReplacement = (selectId: string, reason: string) => (
+    <button type="button" className="lineup-stage__state lineup-stage__state--link" title={reason} disabled={locked} onClick={() => {
+      const select = document.getElementById(selectId) as HTMLSelectElement | null;
+      select?.focus();
+      try { select?.showPicker?.(); } catch { /* Keyboard navigation remains available. */ }
+    }}>{t('settingsPage.lineup.state.chooseReplacement', 'Choose another service')}</button>
+  );
+  const stateTag = (id: string, selectId: string, o: { readiness?: Readiness; target?: string } = {}) => {
     const s = stateOf(id, o.readiness);
     const className = `lineup-stage__state${s.ok ? ' is-ready' : ''}`;
+    if (s.toAccount && aedWindows && !isAedService(id)) return chooseReplacement(selectId, s.text);
     return s.toAccount
       ? <button type="button" className={`${className} lineup-stage__state--link`} onClick={() => navigateToSettings(providerTarget(o.target ?? id))}>{s.text}</button>
       : <em className={className}>{s.text}</em>;
@@ -610,7 +610,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
               <span className="lineup-stage__name">{titleOf(stage)}</span>
               {(refusal?.stage === stage ? refusalTag(refusal.code) : undefined) ?? (idle(stage)
                 ? <em className="lineup-stage__state is-unused">{t('settingsPage.lineup.state.notUsed', 'Not used this time')}</em>
-                : stateTag(id))}
+                : stateTag(id, `lineup-service-${partable ? stage : first}`))}
             </div>
           );
           // Idle: why the line-up cannot run, and why speech is not used; no options (the choice stays for next time).
@@ -673,7 +673,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
             // service needs changes here (a sign-in through the title bar), so the copy never says it still needs it.
             const shownNeeds = options.find((m) => m.id === lineUp?.[stage])?.needs ?? '';
             return (
-              <select key={`${stage}:${shownNeeds}`} className="select-dropdown provider-select" value={lineUp?.[stage] ?? ''} disabled={locked} aria-label={label}
+              <select id={`lineup-service-${stage}`} key={`${stage}:${shownNeeds}`} className="select-dropdown provider-select" value={lineUp?.[stage] ?? ''} disabled={locked} aria-label={label}
                 onChange={(e) => void choose(stage, e.target.value)}>
                 {rich && <button type="button"><selectedcontent /></button>}
                 {options.map((m) => <ProviderOption key={m.id} model={m} rich={rich} />)}
@@ -730,6 +730,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
               {kizunaChosen
                 ? kizunaNotesState.ok
                   ? <em className="lineup-stage__state is-ready">{kizunaNotesState.text}</em>
+                  : aedWindows ? chooseReplacement('lineup-service-notes', kizunaNotesState.text)
                   : <button type="button" className="lineup-stage__state lineup-stage__state--link" onClick={() => navigateToSettings('user-account')}>{kizunaNotesState.text}</button>
                 : notesService === BAILIAN_NOTES
                   ? bailianReady
@@ -741,10 +742,10 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
                       ? null
                       : <button type="button" className="lineup-stage__state lineup-stage__state--link"
                         onClick={() => navigateToSettings('history')}>{t('settingsPage.lineup.notesCompatibleNeedsConfig', 'Set endpoint and model')}</button>
-                : stateTag(notesProvider?.id ?? notesService, { readiness: notesReadiness, target: notesService })}
+                : stateTag(notesProvider?.id ?? notesService, 'lineup-service-notes', { readiness: notesReadiness, target: notesService })}
             </div>
             {/* Drawn like the other stages' choices (owner, 2026-11-17): an icon, the name, a line about writing notes. */}
-            <select key={`notes:${notesOptions.find((m) => m.id === notesService)?.needs ?? ''}`} className="select-dropdown provider-select" value={notesService} disabled={locked} aria-label={t('settingsPage.lineup.stages.summarisation', 'Notes')}
+            <select id="lineup-service-notes" key={`notes:${notesOptions.find((m) => m.id === notesService)?.needs ?? ''}`} className="select-dropdown provider-select" value={notesService} disabled={locked} aria-label={t('settingsPage.lineup.stages.summarisation', 'Notes')}
               onChange={(e) => void chooseNotes(e.target.value)}>
               {rich && <button type="button"><selectedcontent /></button>}
               {notesOptions.map((m) => <ProviderOption key={m.id} model={m} rich={rich} />)}
@@ -756,7 +757,7 @@ export function LineUpCategory({ locked }: CategoryBodyProps) {
             {/* Where OpenAI would write them and has no key. */}
             {notesService === OPENAI_NOTES && !openAiKeyed && <p className="lineup-stage__joint">{t('settingsPage.lineup.notesNeedKey', 'Add an OpenAI key in Accounts and keys to have notes written.')}</p>}
             {/* Gemini's text model or a compatible service without what it needs: the notes service only by choice. */}
-            {notesService === GEMINI_NOTES && notesMissing === 'key' && <p className="lineup-stage__joint">{t('settingsPage.lineup.notesNeedGeminiKey', 'Add a Gemini key in Accounts and keys to have notes written.')}</p>}
+            {!aedWindows && notesService === GEMINI_NOTES && notesMissing === 'key' && <p className="lineup-stage__joint">{t('settingsPage.lineup.notesNeedGeminiKey', 'Add a Gemini key in Accounts and keys to have notes written.')}</p>}
             {notesService === COMPATIBLE_NOTES && notesMissing === 'address' && <p className="lineup-stage__joint">{t('settingsPage.lineup.notesNeedAddress', "Add the compatible service's address in Accounts and keys to have notes written.")}</p>}
             {/* Signed out where Kizuna AI writes the notes: chosen on purpose, adding a key does not change the choice, so
                 the line says to choose OpenAI here too (review); by default, a key is enough. */}

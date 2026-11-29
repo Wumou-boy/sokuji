@@ -1830,6 +1830,7 @@
     "errorListen": "Không thể bắt đầu chia sẻ: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Dịch vụ dịch thuật đã kết thúc phiên này ({{reason}}).",
     "leftEar": "Tai trái",
     "rightEar": "Tai phải",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Sẵn sàng",
         "noKeyForRegion": "Không có khóa dùng được cho {{region}}",
         "keyRefused": "Khóa không được chấp nhận",
+        "chooseReplacement": "Chọn dịch vụ khác",
         "keyNotVerified": "Chưa xác minh khóa",
         "checkingKey": "Đang kiểm tra khóa…",
         "notUsed": "Lần này không dùng",

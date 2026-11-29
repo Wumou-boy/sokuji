@@ -1830,6 +1830,7 @@
     "errorListen": "Nie udało się rozpocząć udostępniania: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Usługa tłumaczenia zakończyła tę sesję ({{reason}}).",
     "leftEar": "Lewe ucho",
     "rightEar": "Prawe ucho",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Gotowe",
         "noKeyForRegion": "Brak działającego klucza dla {{region}}",
         "keyRefused": "Klucz odrzucony",
+        "chooseReplacement": "Wybierz inną usługę",
         "keyNotVerified": "Klucz niezweryfikowany",
         "checkingKey": "Sprawdzanie klucza…",
         "notUsed": "Tym razem nieużywane",

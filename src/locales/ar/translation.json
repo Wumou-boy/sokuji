@@ -1830,6 +1830,7 @@
     "errorListen": "تعذّر بدء المشاركة: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "أنهت خدمة الترجمة هذه الجلسة ({{reason}}).",
     "leftEar": "الأذن اليسرى",
     "rightEar": "الأذن اليمنى",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "جاهز",
         "noKeyForRegion": "لا يوجد مفتاح صالح لـ {{region}}",
         "keyRefused": "المفتاح غير مقبول",
+        "chooseReplacement": "اختيار خدمة أخرى",
         "keyNotVerified": "لم يُتحقَّق من المفتاح",
         "checkingKey": "جارٍ التحقق من المفتاح…",
         "notUsed": "غير مستخدم هذه المرة",

@@ -1830,6 +1830,7 @@
     "errorListen": "शेयरिंग शुरू नहीं हो सकी: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "अनुवाद सेवा ने यह सत्र समाप्त कर दिया ({{reason}})।",
     "leftEar": "बायाँ कान",
     "rightEar": "दायाँ कान",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "तैयार",
         "noKeyForRegion": "{{region}} के लिए कोई चालू कुंजी नहीं",
         "keyRefused": "कुंजी स्वीकार नहीं हुई",
+        "chooseReplacement": "दूसरी सेवा चुनें",
         "keyNotVerified": "कुंजी सत्यापित नहीं",
         "checkingKey": "कुंजी जाँची जा रही है…",
         "notUsed": "इस बार उपयोग नहीं",

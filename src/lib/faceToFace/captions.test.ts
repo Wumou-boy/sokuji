@@ -31,6 +31,21 @@ describe('FaceToFaceCaptions', () => {
     expect(translate).not.toHaveBeenCalled();
   });
 
+  it('marks submitted target captions missing when a bounded drain expires', async () => {
+    const captions = new FaceToFaceCaptions({ first: 'zh', second: 'ja' }, (_id, signal) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')), { once: true });
+    }));
+    captions.opened({ ref: 1, side: 'source', origin: 'timeout-turn' });
+    captions.text({ ref: 1, text: 'Bonjour.', language: 'fr' });
+    captions.closed(1);
+
+    expect(await captions.drain(0)).toBe(false);
+    expect(useFaceToFaceStore.getState().captions[0]).toMatchObject({
+      translationError: 'Subtitle translation did not finish before the session ended.',
+    });
+    captions.stop();
+  });
+
   it('keeps the estimated source-open cue fixed when later source and translation updates arrive', () => {
     const now = vi.fn().mockReturnValueOnce(10_000).mockReturnValueOnce(10_800);
     const captions = new FaceToFaceCaptions({ first: 'en', second: 'ja' }, undefined, { now });

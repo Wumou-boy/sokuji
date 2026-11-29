@@ -11,7 +11,7 @@
 import { SAMPLE_RATE } from '../contract/adapter';
 import { realClock, type Clock } from '../contract/clock';
 import { describeCause, reportError } from '../diagnostics/report';
-import { processSpeechPcm } from './speechTempo';
+import { processSpeechPcm, SPEECH_TEMPO_MAX, SPEECH_TEMPO_MIN } from './speechTempo';
 
 /** The clock a queue schedules on: the graph's `AudioContext` in the app, a fake in tests. Seconds. */
 export interface AudioTimeline {
@@ -26,9 +26,9 @@ export interface AudioTimeline {
 /** What a queue is playing: which clip, and how far into it. */
 export interface Playing<K extends string = string> {
   key: K;
-  /** Milliseconds into the clip, on the audio clock. */
+  /** Milliseconds into the logical speech entry, on the audio clock. */
   t: number;
-  /** The clip's whole duration in milliseconds, on the audio clock — `(end - at) * 1000` of the scheduled clip, never the pcm's length (retention may have dropped it). */
+  /** The logical speech entry's full rendered duration in milliseconds, including any bounded scheduled pieces. */
   ms: number;
 }
 
@@ -36,7 +36,7 @@ export interface Playing<K extends string = string> {
 export interface QueueView<K extends string = string> {
   /** Exact, against the audio clock; null in a gap and when idle. */
   position(): Playing<K> | null;
-  /** How many clips are scheduled or playing. */
+  /** How many logical speech entries are scheduled, waiting to render, or playing. */
   readonly pending: number;
   /** How many times `clear()` has run: a live queue's held karaoke ends when this moves — `clear()` is the explicit "stop speaking". */
   readonly clears: number;
@@ -51,6 +51,7 @@ export const LEAD_S = 0.05;
 export const STARVED_S = (2 * 128) / SAMPLE_RATE;
 
 interface Input<K> {
+  id: number;
   key: K;
   original: Int16Array;
   group: string;
@@ -59,11 +60,17 @@ interface Input<K> {
 interface Scheduled<K> extends Input<K> {
   at: number;
   end: number;
+  outputSamples: number;
+  logicalOffsetSamples: number;
   stop: () => void;
   done: boolean;
 }
 
 const SHORT_BATCH_SAMPLES = SAMPLE_RATE * 0.08;
+/** Keep enough audio scheduled to bridge ordinary background timer throttling. */
+const LOOKAHEAD_S = 1.5;
+/** A rate conversion batch stays small enough to yield frequently to rendering and input. */
+const MAX_RENDER_BATCH_SAMPLES = SAMPLE_RATE * 0.1;
 
 /** Keep subtitle keys even when several packets share one stretch window.
  * Cumulative offsets avoid losing a sample at each fractional boundary. */
@@ -104,9 +111,19 @@ function renderInputs<K>(inputs: Input<K>[], rate: number): Int16Array[] {
 export class ClipQueue<K extends string = string> implements QueueView<K> {
   private clips: Scheduled<K>[] = [];
   private rate = 1;
+  /** Original clips waiting for a bounded scheduling window. */
+  private waiting: Input<K>[] = [];
+  /** Logical clips stay pending while any source pieces remain scheduled or queued. */
+  private readonly pendingIds = new Set<number>();
+  private readonly partsRemaining = new Map<number, number>();
+  /** Rendered output duration gives split pieces one continuous karaoke clock. */
+  private readonly logicalOutputSamples = new Map<number, number>();
+  private nextInputId = 1;
   private short: Input<K>[] = [];
   private shortSamples = 0;
   private cancelFlush?: () => void;
+  private cancelPump?: () => void;
+  private pumpGeneration = 0;
   /** When the last scheduled clip ends: the next one starts there, or one lead ahead of the clock if that has passed. */
   private tail = 0;
   /**
@@ -125,7 +142,9 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
 
   enqueue(key: K, pcm: Int16Array, group: string = key): void {
     if (pcm.length === 0) return;
-    const input = { key, original: pcm, group };
+    const input: Input<K> = { id: this.nextInputId++, key, original: pcm, group };
+    this.pendingIds.add(input.id);
+    this.partsRemaining.set(input.id, 1);
     if (this.short.length && this.short[0].group !== group) this.flushShort();
     if (this.rate !== 1 && pcm.length < SHORT_BATCH_SAMPLES) {
       // Some providers stream 10–20 ms packets, shorter than a voice period
@@ -145,14 +164,32 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
       return;
     }
     this.flushShort();
-    this.append([input], [processSpeechPcm(pcm, this.rate)]);
+    const now = Math.max(this.timeline.now(), this.endedAt);
+    const at = this.tail > now + STARVED_S ? this.tail : now + this.leadS;
+    if (this.rate === 1 && pcm.length <= MAX_RENDER_BATCH_SAMPLES && !this.waiting.length && !this.cancelPump && at < now + LOOKAHEAD_S) {
+      try {
+        this.append([input], [pcm]);
+      } catch (error) {
+        this.pendingIds.delete(input.id);
+        this.partsRemaining.delete(input.id);
+        this.logicalOutputSamples.delete(input.id);
+        throw error;
+      }
+      return;
+    }
+    this.waiting.push(input);
+    this.notify();
+    if (!this.clips.length && !this.cancelPump) this.pump();
+    else this.requestPump();
   }
 
   private flushShort(): void {
     if (!this.short.length) return;
     const inputs = this.short;
     this.discardShort();
-    this.append(inputs, renderInputs(inputs, this.rate));
+    this.waiting.push(...inputs);
+    if (!this.clips.length && !this.cancelPump) this.pump();
+    else this.requestPump();
   }
 
   private discardShort(): void {
@@ -170,14 +207,30 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
     // clip to `tail` (the old rule) opened a gap of up to LEAD_S between
     // back-to-back clips whenever less was buffered.
     let at = this.tail > now + STARVED_S ? this.tail : now + this.leadS;
+    const priorCount = this.clips.length;
+    const priorTail = this.tail;
+    const priorOffsets = new Map<number, number | undefined>();
     try {
       for (const [i, input] of inputs.entries()) {
         if (!rendered[i].length) continue;
-        const clip = this.schedule(input, rendered[i], at);
+        const output = rendered[i];
+        const logicalOffset = this.logicalOutputSamples.get(input.id) ?? 0;
+        if (!priorOffsets.has(input.id)) priorOffsets.set(input.id, this.logicalOutputSamples.get(input.id));
+        this.logicalOutputSamples.set(input.id, logicalOffset + output.length);
+        const clip = this.schedule(input, output, at, logicalOffset);
         if (clip.done) continue;
         at = this.tail = clip.end;
         this.clips.push(clip);
       }
+    } catch (error) {
+      const added = this.clips.splice(priorCount);
+      this.tail = priorTail;
+      this.stopClips(added);
+      for (const [id, offset] of priorOffsets) {
+        if (offset === undefined) this.logicalOutputSamples.delete(id);
+        else this.logicalOutputSamples.set(id, offset);
+      }
+      throw error;
     } finally {
       this.notify();
     }
@@ -187,42 +240,102 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
    * as a batch, so karaoke and the voice-idle gate never see a false stop. */
   setPlaybackRate(rate: number): void {
     if (rate === this.rate) return;
-    const firstWaiting = () => {
-      const now = Math.max(this.timeline.now(), this.endedAt);
-      return this.clips.findIndex(clip => clip.at > now + STARVED_S);
-    };
-    const start = firstWaiting();
-    const rendered = start < 0 ? [] : renderInputs(this.clips.slice(start), rate);
-    // The audio thread keeps playing during DSP. A chunk that has since started
-    // stays on its original schedule, even after a long queue on a slow machine.
-    const first = start < 0 ? -1 : firstWaiting();
-    if (first >= 0) {
-      const waiting = this.clips.slice(first);
-      const replacements: Scheduled<K>[] = [];
-      let at = waiting[0].at;
-      try {
-        for (const [index, clip] of waiting.entries()) {
-          const pcm = rendered[first - start + index];
-          if (!pcm.length) continue;
-          const next = this.schedule(clip, pcm, at);
-          if (!next.done) replacements.push(next);
-          at = next.end;
-        }
-      } catch (error) {
-        this.stopClips(replacements);
-        throw error;
-      }
-      this.stopClips(waiting);
-      this.clips.splice(first, waiting.length, ...replacements);
-      this.tail = this.clips[this.clips.length - 1]?.end ?? 0;
+    if (!Number.isFinite(rate) || rate < SPEECH_TEMPO_MIN || rate > SPEECH_TEMPO_MAX) {
+      throw new RangeError(`Speech playback speed must be between ${SPEECH_TEMPO_MIN} and ${SPEECH_TEMPO_MAX}`);
     }
+    this.cancelPump?.();
+    this.cancelPump = undefined;
+    this.pumpGeneration += 1;
+    const now = Math.max(this.timeline.now(), this.endedAt);
+    // Keep only audio already audible or too close to replace safely. Preserve
+    // the originals for every other clip, then rerender them a small batch at a time.
+    const firstWaiting = this.clips.findIndex(clip => clip.at > now + STARVED_S);
+    if (firstWaiting >= 0) {
+      const oldWaiting = this.clips.splice(firstWaiting);
+      for (const clip of oldWaiting) {
+        const remaining = (this.logicalOutputSamples.get(clip.id) ?? 0) - clip.outputSamples;
+        if (remaining > 0) this.logicalOutputSamples.set(clip.id, remaining);
+        else this.logicalOutputSamples.delete(clip.id);
+      }
+      this.waiting = [...oldWaiting.map(({ id, key, original, group }) => ({ id, key, original, group })), ...this.waiting];
+      this.stopClips(oldWaiting);
+    }
+    this.tail = this.clips[this.clips.length - 1]?.end ?? 0;
     this.rate = rate;
     if (rate === 1) this.flushShort();
-    if (first >= 0) this.notify();
+    this.notify();
+    this.requestPump();
   }
 
-  private schedule({ key, original, group }: Input<K>, pcm: Int16Array, at: number): Scheduled<K> {
-    const clip: Scheduled<K> = { key, original, group, at, end: at + pcm.length / SAMPLE_RATE, stop: () => {}, done: false };
+  private requestPump(delay = 0): void {
+    if (this.cancelPump) return;
+    const generation = this.pumpGeneration;
+    this.cancelPump = this.clock.setTimeout(() => {
+      this.cancelPump = undefined;
+      if (generation === this.pumpGeneration) this.pump();
+    }, delay);
+  }
+
+  /** Schedule a bounded lookahead. Rate conversion yields between small batches. */
+  private pump(): void {
+    const now = Math.max(this.timeline.now(), this.endedAt);
+    const at = this.tail > now + STARVED_S ? this.tail : now + this.leadS;
+    if (!this.waiting.length || at >= now + LOOKAHEAD_S) {
+      if (this.waiting.length && this.clips.length) {
+        const delay = Math.max(16, (this.tail - now - LOOKAHEAD_S) * 1000);
+        this.requestPump(delay);
+      }
+      return;
+    }
+
+    // A multi-second provider delta is split before rendering or scheduling so
+    // neither WSOLA nor AudioBufferSourceNode creation monopolizes one task.
+    const first = this.waiting[0];
+    if (first.original.length > MAX_RENDER_BATCH_SAMPLES) {
+      const partCount = Math.ceil(first.original.length / MAX_RENDER_BATCH_SAMPLES);
+      const parts: Input<K>[] = [];
+      for (let offset = 0; offset < first.original.length; offset += MAX_RENDER_BATCH_SAMPLES) {
+        const end = Math.min(first.original.length, offset + MAX_RENDER_BATCH_SAMPLES);
+        parts.push({ ...first, original: first.original.subarray(offset, end) });
+      }
+      this.waiting.splice(0, 1, ...parts);
+      this.partsRemaining.set(first.id, partCount);
+    }
+
+    // WSOLA batches are capped around 100 ms and run in their own task, allowing
+    // pointer, paint, and audio callbacks to run between batches.
+    let count = 1;
+    let samples = this.waiting[0].original.length;
+    while (count < this.waiting.length && samples < MAX_RENDER_BATCH_SAMPLES) {
+      const next = this.waiting[count];
+      if (this.rate !== 1 && (next.group !== this.waiting[0].group || next.original.length >= SHORT_BATCH_SAMPLES)) break;
+      if (samples + next.original.length > MAX_RENDER_BATCH_SAMPLES) break;
+      samples += next.original.length;
+      count += 1;
+    }
+    const inputs = this.waiting.splice(0, count);
+    try {
+      this.append(inputs, renderInputs(inputs, this.rate));
+    } catch (error) {
+      // Put the source clips back so a transient sink failure does not corrupt
+      // queue order or discard audio. The next enqueue/rate change can retry.
+      this.waiting.unshift(...inputs);
+      reportError('ClipQueue', `Could not play buffered speech: ${describeCause(error)}`, { cause: error, dedupeKey: 'clipQueue:bufferedSpeech' });
+      return;
+    }
+
+    if (this.waiting.length) {
+      this.requestPump(this.tail >= now + LOOKAHEAD_S
+        ? Math.max(16, (this.tail - now - LOOKAHEAD_S) * 1000)
+        : 0);
+    }
+  }
+
+  private schedule(input: Input<K>, pcm: Int16Array, at: number, logicalOffsetSamples: number): Scheduled<K> {
+    const clip: Scheduled<K> = {
+      ...input, at, end: at + pcm.length / SAMPLE_RATE, outputSamples: pcm.length,
+      logicalOffsetSamples, stop: () => {}, done: false,
+    };
     // Play before recording anything: if this throws, nothing is left
     // behind (no stuck `pending`); if `onEnded` already fired inside `play`
     // (`clip.done`), there is nothing to keep either.
@@ -233,6 +346,13 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
   /** Stops what plays and drops what is queued. Counted every time, whether or not it held clips: a live queue's held karaoke ends here. */
   clear(): void {
     this.discardShort();
+    this.cancelPump?.();
+    this.cancelPump = undefined;
+    this.pumpGeneration += 1;
+    this.waiting = [];
+    this.pendingIds.clear();
+    this.partsRemaining.clear();
+    this.logicalOutputSamples.clear();
     const clips = this.clips;
     this.clips = [];
     this.tail = 0;
@@ -252,11 +372,20 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
   position(): Playing<K> | null {
     const now = Math.max(this.timeline.now(), this.endedAt);
     const clip = this.clips.find((c) => c.at <= now && now < c.end);
-    return clip ? { key: clip.key, t: (now - clip.at) * 1000, ms: (clip.end - clip.at) * 1000 } : null;
+    if (!clip) return null;
+    const remainingSamples = [...this.waiting, ...this.short]
+      .filter(input => input.id === clip.id)
+      .reduce((samples, input) => samples + Math.round(input.original.length / this.rate), 0);
+    const totalSamples = (this.logicalOutputSamples.get(clip.id) ?? 0) + remainingSamples;
+    return {
+      key: clip.key,
+      t: clip.logicalOffsetSamples / SAMPLE_RATE * 1000 + (now - clip.at) * 1000,
+      ms: totalSamples / SAMPLE_RATE * 1000,
+    };
   }
 
   get pending(): number {
-    return this.clips.length + this.short.length;
+    return this.pendingIds.size;
   }
 
   get clears(): number {
@@ -275,7 +404,16 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
     // ran, so only a natural end reaches here and moves the clamp.
     this.endedAt = Math.max(this.endedAt, clip.end);
     this.clips = this.clips.filter((c) => c !== clip);
+    const partsLeft = (this.partsRemaining.get(clip.id) ?? 1) - 1;
+    if (partsLeft <= 0) {
+      this.partsRemaining.delete(clip.id);
+      this.pendingIds.delete(clip.id);
+      this.logicalOutputSamples.delete(clip.id);
+    } else {
+      this.partsRemaining.set(clip.id, partsLeft);
+    }
     this.notify();
+    if (this.waiting.length) this.requestPump();
   }
 
   private notify(): void {

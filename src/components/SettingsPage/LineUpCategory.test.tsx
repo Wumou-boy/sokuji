@@ -40,7 +40,7 @@ vi.mock('../providers/useAuthContext', () => ({ useAuthContext: () => ({ signedI
 const notesPricing = vi.hoisted(() => ({ value: null as null | { liveUsdPerHour: number; afterSessionUsdPerHour: number } }));
 vi.mock('../../lib/notes/notesPricing', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/notes/notesPricing')>()),
-  useNotesPricing: () => notesPricing.value,
+  useNotesPricing: (wanted: boolean) => wanted ? notesPricing.value : null,
 }));
 // A refusal the stores of these tests do not reach, when a test sets one; else the stores' own answer.
 const forcedRefusal = vi.hoisted(() => ({ value: null as null | { code: string; message: string; params: Record<string, string>; stage: string } }));
@@ -259,6 +259,23 @@ describe('AED service picker allowlist', () => {
     expect(optionValues).not.toContain('gemini');
     expect(optionValues).not.toContain('bing');
     expect(optionValues).not.toContain('edge');
+  });
+
+  it('directs a retired service with a missing key to its replacement selector', () => {
+    env.windows = true;
+    render(<LineUpCategory locked={false} />);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Choose another service' })[0]);
+    expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Transcription and translation' }));
+    expect(useSettingsStore.getState().settingsNavigationTarget).toBeNull();
+    expect(useLineUpStore.getState().lineUp?.transcription).toBe('soniox');
+  });
+
+  it('shows rates for a signed-in retained Kizuna notes route on Windows', () => {
+    env.windows = true;
+    notesPricing.value = { liveUsdPerHour: 1, afterSessionUsdPerHour: 2 };
+    useLineUpStore.setState({ lineUp: { ...soniox, summarisation: 'kizunaai_openai' }, stored: true });
+    render(<LineUpCategory locked={false} />);
+    expect(screen.getByText(/Kizuna AI estimates/)).toBeVisible();
   });
 
   it('applies the same production profile across transcription, translation, speech and notes', () => {

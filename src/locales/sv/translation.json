@@ -1830,6 +1830,7 @@
     "errorListen": "Det gick inte att börja dela: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Översättningstjänsten avslutade sessionen ({{reason}}).",
     "leftEar": "Vänster öra",
     "rightEar": "Höger öra",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Klar",
         "noKeyForRegion": "Ingen fungerande nyckel för {{region}}",
         "keyRefused": "Nyckeln godtogs inte",
+        "chooseReplacement": "Välj en annan tjänst",
         "keyNotVerified": "Nyckeln inte kontrollerad",
         "checkingKey": "Kontrollerar nyckeln…",
         "notUsed": "Används inte den här gången",

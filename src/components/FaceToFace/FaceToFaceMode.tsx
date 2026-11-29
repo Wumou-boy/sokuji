@@ -99,6 +99,9 @@ export default function FaceToFaceMode() {
   const captionList = useRef<HTMLElement>(null);
   const { docked, resume } = useFollowLatest(captionList, captions, captions.length === 0);
   const busy = phase === 'starting' || phase === 'live' || phase === 'stopping';
+  const providerCloseReason = phase === 'error' && error?.startsWith('provider_closed:')
+    ? error.slice('provider_closed:'.length)
+    : null;
   useEffect(() => {
     void ensureFaceToFaceSettings();
     return () => { void stopFaceToFaceRuntime(); };
@@ -162,7 +165,9 @@ export default function FaceToFaceMode() {
           {phase === 'starting' && t('faceToFace.starting', 'Connecting and opening the microphone…')}
           {phase === 'live' && t('faceToFace.transcribing', 'Listening…')}
           {phase === 'stopping' && t('faceToFace.stopping', 'Stopping and releasing the microphone…')}
-          {phase === 'error' && (error ?? t('faceToFace.failed', 'Could not start Face to Face.'))}
+          {phase === 'error' && (providerCloseReason
+            ? t('faceToFace.serverEnded', 'The translation service ended this session ({{reason}}).', { reason: providerCloseReason })
+            : error ?? t('faceToFace.failed', 'Could not start Face to Face.'))}
         </div>
       )}
 

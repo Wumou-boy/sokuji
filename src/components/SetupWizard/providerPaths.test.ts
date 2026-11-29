@@ -1,7 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
+import { afterEach, describe, it, expect, vi } from 'vitest';
+const env = vi.hoisted(() => ({ windows: false }));
+afterEach(() => { env.windows = false; });
 // All gates on, Electron: the widest registry, so every path has something to offer.
 vi.mock('../../utils/environment', async (orig) => ({
   ...(await orig<any>()),
+  isWindows: () => env.windows,
   isKizunaAIEnabled: () => true,
   isLocalNativeEnabled: () => true,
   isElectron: () => true,
@@ -10,10 +13,25 @@ vi.mock('../../utils/environment', async (orig) => ({
 import { Provider, type ProviderType } from '../../types/Provider';
 import {
   availablePaths, managedProvider, managedOption, ownKeyOptions, offlineOptions, providerFits, offersRecord,
-  textOnlyCapabilityOf, wizardProvider, offlineFit,
+  textOnlyCapabilityOf, wizardProvider, offlineFit, lineUpOf,
 } from './providerPaths';
 
 describe('providerPaths', () => {
+  it('uses the AED services for first run, saved wizard drafts and the final offline line-up on Windows', () => {
+    env.windows = true;
+    expect(availablePaths()).toEqual(['own-key', 'offline']);
+    const choices = ownKeyOptions('understand-others').map(option => option.id);
+    expect(choices).toContain('openai');
+    expect(choices).not.toContain('soniox');
+    expect(choices).not.toContain('palabraai');
+    expect(managedProvider()).toBeNull();
+    expect(wizardProvider('soniox')).toBeUndefined();
+    expect(offersRecord({ scenario: 'understand-others', providerPath: 'own-key', provider: 'soniox' })).toBe(false);
+    expect(lineUpOf('local_inference')).toEqual({
+      transcription: 'local_inference', translation: 'local_inference', speech: 'local_inference',
+    });
+  });
+
   it('offers the managed path first, then own key and offline', () => {
     expect(availablePaths()).toEqual(['managed', 'own-key', 'offline']);
     expect(managedProvider()).toBe(Provider.KIZUNA_AI_SONIOX);

@@ -47,6 +47,42 @@ const encoder: OpusEncoderFactory = (onPacket, onHead) => {
 };
 
 describe('face-to-face History lifecycle', () => {
+  it('coalesces queued streaming updates and initializes both history legs once', async () => {
+    real = realStorePort();
+    const putLeg = vi.fn(real.port.putLeg.bind(real.port));
+    const port = { ...real.port, putLeg } as HistoryPort;
+    const history = new FaceToFaceHistory({
+      id: 'face-coalesce-0001', startedAt: 1_800_000_000_000, provider: 'qwen_livetranslate',
+      firstLanguage: 'zh', secondLanguage: 'en', appVersion: 'test', port,
+    });
+    for (let index = 1; index <= 100; index += 1) {
+      history.caption(caption('streaming-turn', 'a'.repeat(index)), 1_800_000_000_000 + index);
+    }
+
+    const result = await history.close(1_800_000_010_000);
+    const rows = await port.getSentences({ transcriptId: result.transcriptId! });
+    expect(result.complete).toBe(true);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].text).toBe('a'.repeat(100));
+    expect(putLeg).toHaveBeenCalledTimes(2);
+  });
+
+  it('persists timed out subtitle languages and marks the session incomplete', async () => {
+    const history = make();
+    history.caption(caption('incomplete-turn', '早上好。', {
+      subtitles: { zh: '早上好。', en: 'Good morning.', ja: 'おはようございます。' },
+      translationError: 'Subtitle translation did not finish before the session ended.',
+      translationErrors: { ja: 'Subtitle translation did not finish before the session ended.' },
+    }), 1_800_000_000_100);
+
+    const result = await history.close(1_800_000_010_000);
+    const rows = await real!.port.getSentences({ transcriptId: result.transcriptId! });
+    expect(result.complete).toBe(false);
+    expect(rows[0].translation).toContain('日本語: おはようございます。');
+    expect(rows[0].translation).toContain('日本語: [Translation incomplete at session end]');
+    expect(rows[0].translation).toContain('English: Good morning.');
+  });
+
   it('archives German as a selected subtitle and keeps a region-tagged original only once', () => {
     expect(faceToFaceTranslation(caption('de-1', 'Guten Morgen.', {
       sourceLanguage: 'de-DE', subtitles: { de: 'Guten Morgen.', zh: '早上好。' },

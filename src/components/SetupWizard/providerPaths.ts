@@ -7,6 +7,7 @@ import { Provider } from '../../types/Provider';
 import type { ProviderType } from '../../types/Provider';
 import type { AnyProvider } from '../../lib/provider/types';
 import { providerIdFromStored } from '../../lib/session/storedSettings';
+import { isAedService, usesAedPickerPolicy } from '../../lib/provider/aedServices';
 import { presentProviders } from '../../providers/registry';
 import { capabilitiesAlone, runsAlone } from '../../lib/plan/wholeUnit';
 import type { UnitCapabilities } from '../../lib/run/types';
@@ -15,6 +16,11 @@ import { getScenario, providerFitForScenario } from '../../lib/setup/scenarios';
 import type { ProviderFit, ScenarioPreset } from '../../lib/setup/scenarios';
 export { lineUpOf } from './lineUpOf';
 
+function setupProviders(): readonly AnyProvider[] {
+  const available = presentProviders();
+  return usesAedPickerPolicy() ? available.filter((provider) => isAedService(provider.id)) : available;
+}
+
 export interface ProviderOption {
   id: ProviderType;
   fit: ProviderFit;
@@ -22,7 +28,7 @@ export interface ProviderOption {
 
 /** The registry's default managed provider — the first present, in its order; null in a build that offers none. */
 export function managedProvider(): ProviderType | null {
-  const p = presentProviders().find((candidate) => candidate.kind === 'managed');
+  const p = setupProviders().find((candidate) => candidate.kind === 'managed');
   return p ? (p.id as ProviderType) : null;
 }
 
@@ -42,12 +48,12 @@ function fitOf(p: AnyProvider, preset: ScenarioPreset): ProviderFit {
  */
 export function wizardProvider(id: string | null | undefined): AnyProvider | undefined {
   const registryId = providerIdFromStored(id);
-  return registryId === null ? undefined : presentProviders().find((p) => p.id === registryId && runsAlone(p));
+  return registryId === null ? undefined : setupProviders().find((p) => p.id === registryId && runsAlone(p));
 }
 
 /** The paths the wizard offers: managed first when one is present (Kizuna Soniox), own key once an own-key provider is (Soniox), and offline. */
 export function availablePaths(): ProviderPath[] {
-  const present = presentProviders();
+  const present = setupProviders();
   const paths: ProviderPath[] = [];
   if (present.some((p) => p.kind === 'managed')) paths.push('managed');
   if (present.some((p) => p.kind === 'own-key')) paths.push('own-key');
@@ -64,7 +70,7 @@ export function providerFits(provider: ProviderType, scenario: ScenarioId): bool
 /** The registry's own-key providers that can run a session alone, in its order, each with its fit for the scenario — unfit ones greyed with the reason, never hidden. */
 export function ownKeyOptions(scenario: ScenarioId): ProviderOption[] {
   const preset = getScenario(scenario);
-  return presentProviders()
+  return setupProviders()
     .filter((p) => p.kind === 'own-key' && runsAlone(p))
     .map((p) => ({ id: p.id as ProviderType, fit: fitOf(p, preset) }));
 }
@@ -72,7 +78,7 @@ export function ownKeyOptions(scenario: ScenarioId): ProviderOption[] {
 /** Every managed provider the build registers, in its order (Kizuna Soniox first, the recommended one), each with its fit for the scenario. */
 export function managedOptions(scenario: ScenarioId): ProviderOption[] {
   const preset = getScenario(scenario);
-  return presentProviders()
+  return setupProviders()
     .filter((p) => p.kind === 'managed')
     .map((p) => ({ id: p.id as ProviderType, fit: fitOf(p, preset) }));
 }
@@ -84,7 +90,7 @@ export function managedOption(scenario: ScenarioId): ProviderOption | null {
 
 /** The wizard path a provider sits on, or null when the wizard does not offer it. */
 export function pathOf(provider: string): ProviderPath | null {
-  const p = presentProviders().find((candidate) => candidate.id === provider);
+  const p = setupProviders().find((candidate) => candidate.id === provider);
   if (!p) return null;
   if (p.kind === 'managed') return 'managed';
   if (p.kind === 'own-key') return 'own-key';

@@ -3,16 +3,13 @@
 // Which row of Accounts and keys holds a provider's key or sign-in, and the navigation target that lands on that row
 // (the owner, 2026-11-17: a link about one provider's key went to the page's top, or opened the row of the provider
 // the session runs on).
+import { OPENAI_IDS } from '../../lib/provider/aedServices';
 import { caps } from '../../lib/lineup/catalog';
 
 // The target itself is made where a notice's action is: the page reads it here.
 export { providerOfTarget, providerTarget } from '../../lib/view/providerTarget';
 
-/** Services users can configure in this edition's Accounts and keys page. */
-export const ACCOUNT_SERVICES = ['qwen_livetranslate', 'openai', 'openai_compatible'] as const;
-
-/** The OpenAI services share one key, so one row; OpenAI's text models use it too. */
-export const OPENAI_IDS: readonly string[] = ['openai', 'openai_translate', 'openai_live', 'openai_text'];
+export { ACCOUNT_SERVICES, OPENAI_IDS } from '../../lib/provider/aedServices';
 /** Gemini Live and Gemini's text models share one key, so one row. */
 export const GEMINI_IDS: readonly string[] = ['gemini', 'gemini_text'];
 

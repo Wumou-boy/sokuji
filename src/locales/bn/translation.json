@@ -1830,6 +1830,7 @@
     "errorListen": "শেয়ারিং শুরু করা যায়নি: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "অনুবাদ পরিষেবা এই সেশনটি শেষ করেছে ({{reason}})।",
     "leftEar": "বাম কান",
     "rightEar": "ডান কান",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "প্রস্তুত",
         "noKeyForRegion": "{{region}}-এর জন্য কোনো কার্যকর কী নেই",
         "keyRefused": "কী গৃহীত হয়নি",
+        "chooseReplacement": "অন্য পরিষেবা বেছে নিন",
         "keyNotVerified": "কী যাচাই হয়নি",
         "checkingKey": "কী যাচাই করা হচ্ছে…",
         "notUsed": "এবার ব্যবহার হবে না",

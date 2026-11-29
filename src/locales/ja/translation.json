@@ -1830,6 +1830,7 @@
     "errorListen": "共有を開始できませんでした：{{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "翻訳サービスがこのセッションを終了しました（{{reason}}）。",
     "leftEar": "左耳",
     "rightEar": "右耳",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "準備完了",
         "noKeyForRegion": "{{region}}で使えるキーがありません",
         "keyRefused": "キーが受け付けられません",
+        "chooseReplacement": "別のサービスを選択",
         "keyNotVerified": "キー未確認",
         "checkingKey": "キーを確認しています…",
         "notUsed": "今回は使わない",

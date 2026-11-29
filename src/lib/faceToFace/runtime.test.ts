@@ -488,6 +488,138 @@ describe('face-to-face runtime ownership', () => {
     await close();
   });
 
+  it('stops the mic and closes the UI when the primary provider closes normally', async () => {
+    let events!: AdapterEvents;
+    let deliver!: (pcm: Int16Array) => void;
+    const session = fakeSession();
+    const source = {
+      ...fakeSource(),
+      onPcm(callback: typeof deliver) { deliver = callback; return () => {}; },
+    };
+    mocks.startOpenai.mockImplementationOnce(async (_request, sink: AdapterEvents) => { events = sink; return session; });
+    mocks.openSource.mockResolvedValueOnce(source);
+    useProviderStore.setState({ entries: { openai_translate: { settings: TRANSLATE_DEFAULTS, credentials: { apiKey: 'test-only-key' } } as never } });
+    useLineUpStore.setState({ lineUp: { transcription: 'openai_translate', translation: 'openai_translate', speech: 'openai_translate', summarisation: null }, stored: true });
+
+    await startFaceToFaceRuntime();
+    events.closed({ reason: 'server session.closed' });
+    await vi.waitFor(() => expect(useFaceToFaceStore.getState().phase).toBe('error'));
+    deliver(new Int16Array(480));
+
+    expect(mocks.sourceStop).toHaveBeenCalledTimes(1);
+    expect(session.appendAudio).not.toHaveBeenCalled();
+    expect(useFaceToFaceStore.getState().error).toBe('provider_closed:server session.closed');
+  });
+
+  it('drains already submitted OpenAI subtitles before archiving on normal stop', async () => {
+    let events!: AdapterEvents;
+    const deliveries: ((value: string) => void)[] = [];
+    mocks.translateCaption.mockImplementation(() => new Promise((resolve) => deliveries.push(resolve)));
+    mocks.startOpenai.mockImplementationOnce(async (_request, sink: AdapterEvents) => { events = sink; return fakeSession(); });
+    mocks.openSource.mockResolvedValueOnce(fakeSource());
+    useProviderStore.setState({ entries: { openai_translate: { settings: TRANSLATE_DEFAULTS, credentials: { apiKey: 'test-only-key' } } as never } });
+    useLineUpStore.setState({ lineUp: { transcription: 'openai_translate', translation: 'openai_translate', speech: 'openai_translate', summarisation: null }, stored: true });
+    useFaceToFaceStore.setState({ languages: { first: 'zh', second: 'ja', third: 'en' } });
+
+    const close = await startFaceToFaceRuntime();
+    const primarySignal = mocks.startOpenai.mock.calls[0][0].signal as AbortSignal;
+    events.segmentOpened({ ref: 1, side: 'source', origin: 'last-turn' });
+    events.segmentText({ ref: 1, text: 'Guten Tag.', language: 'de' });
+    events.segmentClosed({ ref: 1 });
+    await vi.waitFor(() => expect(deliveries).toHaveLength(2));
+
+    let stopped = false;
+    const stopping = close(true).then(() => { stopped = true; });
+    await vi.waitFor(() => expect(mocks.sourceStop).toHaveBeenCalledTimes(1));
+    expect(stopped).toBe(false);
+    expect(primarySignal.aborted).toBe(false);
+    events.segmentOpened({ ref: 2, side: 'translation', origin: 'last-turn' });
+    events.segmentText({ ref: 2, text: 'Guten Morgen.', language: 'zh' });
+    events.segmentClosed({ ref: 2 });
+    deliveries.forEach((resolve) => resolve('synthetic final translation'));
+    await stopping;
+    expect(primarySignal.aborted).toBe(true);
+
+    const row = useFaceToFaceStore.getState().captions[0];
+    expect(row.final).toBe(true);
+    expect(row.subtitles.zh).toBe('Guten Morgen.');
+    expect(row.subtitles.ja).toBe('synthetic final translation');
+    expect(row.subtitles.en).toBe('synthetic final translation');
+  });
+
+  it('lets a workspace switch supersede an in-progress normal caption drain', async () => {
+    let events!: AdapterEvents;
+    const deliveries: ((value: string) => void)[] = [];
+    mocks.translateCaption.mockImplementation(() => new Promise((resolve) => deliveries.push(resolve)));
+    mocks.startOpenai.mockImplementationOnce(async (_request, sink: AdapterEvents) => { events = sink; return fakeSession(); });
+    mocks.openSource.mockResolvedValueOnce(fakeSource());
+    useProviderStore.setState({ entries: { openai_translate: { settings: TRANSLATE_DEFAULTS, credentials: { apiKey: 'test-only-key' } } as never } });
+    useLineUpStore.setState({ lineUp: { transcription: 'openai_translate', translation: 'openai_translate', speech: 'openai_translate', summarisation: null }, stored: true });
+    useFaceToFaceStore.setState({ languages: { first: 'zh', second: 'ja', third: 'en' } });
+
+    const close = await startFaceToFaceRuntime();
+    const primarySignal = mocks.startOpenai.mock.calls[0][0].signal as AbortSignal;
+    events.segmentOpened({ ref: 1, side: 'source', origin: 'switch-turn' });
+    events.segmentText({ ref: 1, text: 'Guten Tag.', language: 'de' });
+    events.segmentClosed({ ref: 1 });
+    await vi.waitFor(() => expect(deliveries).toHaveLength(2));
+    const stopping = close(true);
+    await vi.waitFor(() => expect(mocks.sourceStop).toHaveBeenCalledTimes(1));
+
+    await stopFaceToFaceRuntime();
+    await stopping;
+    expect(primarySignal.aborted).toBe(true);
+    deliveries.forEach((resolve) => resolve('late translation'));
+    await Promise.resolve();
+
+    expect(useFaceToFaceStore.getState().phase).toBe('idle');
+    expect(useFaceToFaceStore.getState().captions[0].subtitles.ja).toBeUndefined();
+  });
+
+  it('drains a submitted Qwen reverse caption without cancelling its replay lifecycle', async () => {
+    let primaryEvents!: AdapterEvents;
+    let primaryConfig!: QwenConfig;
+    let finishReplay!: () => void;
+    const secondary = fakeSession();
+    mocks.openSource.mockResolvedValueOnce(fakeSource());
+    mocks.startQwen.mockImplementationOnce(async (request: { config: QwenConfig }, events: AdapterEvents) => {
+      primaryEvents = events;
+      primaryConfig = request.config;
+      return fakeSession();
+    }).mockImplementationOnce(async (_request, events: AdapterEvents) => {
+      secondary.endTurn.mockImplementation(() => {
+        finishReplay = () => {
+          events.segmentOpened({ ref: 10, side: 'translation' });
+          events.segmentText({ ref: 10, text: 'synthetic Japanese reply' });
+          events.segmentClosed({ ref: 10 });
+          events.frame({ direction: 'in', type: 'response.done', payload: { status: 'completed' } });
+        };
+      });
+      return secondary;
+    });
+
+    const close = await startFaceToFaceRuntime();
+    const primarySignal = mocks.startQwen.mock.calls[0][0].signal as AbortSignal;
+    primaryConfig.turnAudio!.append(new Int16Array(24_000).fill(10));
+    primaryConfig.turnAudio!.speechStarted('sample', 200);
+    primaryEvents.segmentOpened({ ref: 1, side: 'source', origin: 'sample' });
+    primaryEvents.segmentText({ ref: 1, text: 'Chinese sample', language: 'zh' });
+    primaryEvents.segmentClosed({ ref: 1 });
+    primaryConfig.turnAudio!.speechStopped('sample', 800);
+    await vi.waitFor(() => expect(secondary.endTurn).toHaveBeenCalled());
+
+    let stopped = false;
+    const stopping = close(true).then(() => { stopped = true; });
+    await vi.waitFor(() => expect(mocks.sourceStop).toHaveBeenCalledTimes(1));
+    expect(stopped).toBe(false);
+    expect(primarySignal.aborted).toBe(false);
+    finishReplay();
+    await stopping;
+    expect(primarySignal.aborted).toBe(true);
+
+    expect(useFaceToFaceStore.getState().captions[0]).toMatchObject({ final: true, subtitles: { ja: 'synthetic Japanese reply' } });
+  });
+
   it.each([
     {
       name: 'shared Bailian ignores a blank stale workspace key',

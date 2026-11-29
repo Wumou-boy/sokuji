@@ -1830,6 +1830,7 @@
     "errorListen": "เริ่มแชร์ไม่ได้: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "บริการแปลภาษาได้สิ้นสุดเซสชันนี้แล้ว ({{reason}})",
     "leftEar": "หูซ้าย",
     "rightEar": "หูขวา",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "พร้อม",
         "noKeyForRegion": "ไม่มีคีย์ที่ใช้ได้สำหรับ{{region}}",
         "keyRefused": "คีย์ไม่ถูกยอมรับ",
+        "chooseReplacement": "เลือกบริการอื่น",
         "keyNotVerified": "ยังไม่ได้ยืนยันคีย์",
         "checkingKey": "กำลังตรวจสอบคีย์…",
         "notUsed": "ครั้งนี้ไม่ได้ใช้",

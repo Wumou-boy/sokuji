@@ -7,6 +7,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { AdapterStartError } from '../../lib/contract/adapter';
+import { beginSessionTokens, finishSessionTokens, linkSessionTokens, useSessionTokenStore } from '../../lib/usage/sessionTokens';
 import { createVirtualClock } from '../../lib/contract/clock';
 import { recordEvents } from '../../lib/contract/events';
 import { flush, type ScenarioStep } from '../../lib/contract/testing/drive';
@@ -69,6 +70,36 @@ describe('the OpenAI Realtime adapter: conformance', () => {
     expect(report.violations).toEqual([]);
     expect(report.problems).toEqual([]);
   });
+});
+
+it('records each reported response once per leg, plus token-billed source transcription, in meeting history', async () => {
+  const meeting = beginSessionTokens('meeting', 100, true);
+  linkSessionTokens('meeting', meeting, 'realtime-history-test');
+  const a = await liveRealtime();
+  const b = await liveRealtime();
+  try {
+    a.receive(...exchange(1));
+    expect(useSessionTokenStore.getState().meeting).toMatchObject({ inputTokens: 1000, outputTokens: 200 });
+    const response = a.frames('response.done')[0] as { responseId: string };
+    a.receive(SERVER.responseDone(response.responseId));
+    b.receive(...exchange(1));
+    // The exchange also reports a duration-based transcription. Only explicit tokens are counted.
+    const asr = JSON.stringify({ type: 'conversation.item.input_audio_transcription.completed', item_id: 'extra', content_index: 0,
+      transcript: 'sample', usage: { type: 'tokens', input_tokens: 30, output_tokens: 8 } });
+    a.receive(asr, asr);
+    const expected = { inputTokens: 2030, outputTokens: 408, totalTokens: 2438 };
+    expect(useSessionTokenStore.getState().meeting).toMatchObject(expected);
+    await a.session.stop();
+    await b.session.stop();
+    finishSessionTokens('meeting', meeting, 200);
+    expect(useSessionTokenStore.getState().history.find(row => row.id === meeting)).toMatchObject({
+      ...expected, historyId: 'realtime-history-test',
+    });
+  } finally {
+    await a.session.stop();
+    await b.session.stop();
+    finishSessionTokens('meeting', meeting, 200);
+  }
 });
 
 describe('the OpenAI Realtime adapter: opening', () => {

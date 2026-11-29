@@ -1830,6 +1830,7 @@
     "errorListen": "Delen kon niet starten: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "De vertaaldienst heeft deze sessie beëindigd ({{reason}}).",
     "leftEar": "Linkeroor",
     "rightEar": "Rechteroor",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Klaar",
         "noKeyForRegion": "Geen werkende sleutel voor {{region}}",
         "keyRefused": "Sleutel geweigerd",
+        "chooseReplacement": "Een andere dienst kiezen",
         "keyNotVerified": "Sleutel niet gecontroleerd",
         "checkingKey": "Sleutel controleren…",
         "notUsed": "Deze keer niet gebruikt",

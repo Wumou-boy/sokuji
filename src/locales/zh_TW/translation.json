@@ -1830,6 +1830,7 @@
     "errorListen": "無法開啟分享：{{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "翻譯服務已結束本次工作階段（{{reason}}）。",
     "leftEar": "左耳",
     "rightEar": "右耳",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "就緒",
         "noKeyForRegion": "{{region}} 沒有可用的金鑰",
         "keyRefused": "金鑰無法使用",
+        "chooseReplacement": "選擇其他服務",
         "keyNotVerified": "金鑰未驗證",
         "checkingKey": "正在驗證金鑰…",
         "notUsed": "本次不使用",

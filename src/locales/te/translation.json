@@ -1830,6 +1830,7 @@
     "errorListen": "షేరింగ్ ప్రారంభించలేకపోయాం: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "అనువాద సేవ ఈ సెషన్‌ను ముగించింది ({{reason}}).",
     "leftEar": "ఎడమ చెవి",
     "rightEar": "కుడి చెవి",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "సిద్ధం",
         "noKeyForRegion": "{{region}} కోసం పని చేసే కీ లేదు",
         "keyRefused": "కీ అంగీకరించబడలేదు",
+        "chooseReplacement": "మరొక సేవను ఎంచుకోండి",
         "keyNotVerified": "కీ ధృవీకరించబడలేదు",
         "checkingKey": "కీని తనిఖీ చేస్తోంది…",
         "notUsed": "ఈసారి ఉపయోగించబడదు",

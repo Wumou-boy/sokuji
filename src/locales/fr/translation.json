@@ -1830,6 +1830,7 @@
     "errorListen": "Impossible de lancer le partage : {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Le service de traduction a mis fin à cette session ({{reason}}).",
     "leftEar": "Oreille gauche",
     "rightEar": "Oreille droite",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Prêt",
         "noKeyForRegion": "Aucune clé valide pour {{region}}",
         "keyRefused": "Clé refusée",
+        "chooseReplacement": "Choisir un autre service",
         "keyNotVerified": "Clé non vérifiée",
         "checkingKey": "Vérification de la clé…",
         "notUsed": "Pas utilisé cette fois",

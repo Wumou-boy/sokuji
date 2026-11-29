@@ -18,6 +18,8 @@ import type { SetupDraft } from './setupDraft';
 
 export function useApplySetup(): (draft: SetupDraft) => Promise<void> {
   return useCallback(async (draft: SetupDraft) => {
+    const p = wizardProvider(draft.provider);
+    if (!p) throw new Error(`This build does not offer "${draft.provider}".`);
     const s = useSettingsStore.getState();
     await applySetupDraft(draft, {
       setMode: useAudioStore.getState().setMode,
@@ -25,10 +27,7 @@ export function useApplySetup(): (draft: SetupDraft) => Promise<void> {
       setBothPopoverSeen: useAudioStore.getState().setBothPopoverSeen,
       setTextOnly: s.setTextOnly,
       setParticipantSpeech: useRoutingStore.getState().setParticipantSpeech,
-      applyProvider: async (provider, pair, credentials, settings) => {
-        // Only a provider that runs a session by itself: the retired OpenAI Compatible's id is now a text model's.
-        const p = wizardProvider(provider);
-        if (!p) throw new Error(`This build does not offer "${provider}".`);
+      applyProvider: async (_provider, pair, credentials, settings) => {
         const store = useProviderStore.getState();
         await store.load(p);
         // The credential choice first (F4): the credentials below are the
