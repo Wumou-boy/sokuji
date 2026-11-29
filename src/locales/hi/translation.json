@@ -12,14 +12,14 @@
     "signIn": "साइन इन",
     "signUp": "साइन अप",
     "signInRequired": "<signInLink>साइन इन या साइन अप करें</signInLink> और Kizuna AI का उपयोग करें — किसी API कुंजी की आवश्यकता नहीं।",
-    "checking": "जाँच हो रही है...",
     "dismiss": "खारिज करें",
     "none": "कोई नहीं",
     "retry": "पुनः प्रयास करें",
     "topUp": "टॉप अप",
     "translatedInto": "अनुवाद की लक्ष्य भाषा",
     "translatedFrom": "अनुवाद की स्रोत भाषा",
-    "translatedBothWays": "दोनों ओर अनुवाद"
+    "translatedBothWays": "दोनों ओर अनुवाद",
+    "checking": "जाँच हो रही है..."
   },
   "settings": {
     "title": "सेटिंग्स",
@@ -115,8 +115,8 @@
     "helpEmailTooltip": "बग रिपोर्ट करें या सहायता लें",
     "diagnosticLogs": "डायग्नोस्टिक लॉग",
     "diagnosticLogsTooltip": "ऐप क्या कर रहा है उसे दर्ज करता है, ताकि आप इसे बग रिपोर्ट के साथ जोड़ सकें। डिफ़ॉल्ट रूप से बंद। चालू रहने पर शीर्षक पट्टी में “लॉग्स” बटन दिखता है, और रीस्टार्ट के बाद भी यह चालू रहता है।",
-    "localSpeakerRecognition": "Local speaker recognition",
-    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
+    "shareUsageData": "उपयोग डेटा साझा करें",
+    "shareUsageDataLine": "AED Translator को बेहतर बनाने में हमारी मदद करें: यह दर्ज करता है कि आप कौन-से पेज और फ़ीचर इस्तेमाल करते हैं, संदेश या अन्य सामग्री कभी नहीं।",
     "appearance": "रूप",
     "appearanceTooltip": "ऐप कैसा दिखता है। “सिस्टम” ऑपरेटिंग सिस्टम की लाइट या डार्क सेटिंग अपनाता है।",
     "appearanceMode": {
@@ -174,6 +174,7 @@
     "vadMinSilenceDurationTooltip": "भाषण खंडों को विभाजित करने के लिए न्यूनतम मौन। छोटे मान वाक्यों को तेज़ी से विभाजित करते हैं, बड़े मान अधिक प्राकृतिक विराम की प्रतीक्षा करते हैं।",
     "vadMaxSpeechDuration": "अधिकतम भाषण अवधि",
     "vadMaxSpeechDurationTooltip": "एक भाषण खंड विभाजित होने से पहले अधिकतम कितनी देर चल सकता है। कुछ मॉडल पहले ही विभाजित कर देते हैं, उस सबसे लंबे खंड पर जिसे वे सही लिखते हैं।",
+    "turnDetectionLimitNote": "यह मॉडल {{seconds}} सेकंड से लंबे कथनों को बाँट देता है।",
     "vadPreSpeechPadDuration": "भाषण-पूर्व बफ़र",
     "vadPreSpeechPadDurationTooltip": "भाषण पहचाने जाने से ठीक पहले का ऑडियो भी रखता है, ताकि वाक्य की पहली ध्वनि कटे नहीं। बड़े मान बोलने से पहले का अधिक शोर भी पहचान को भेजते हैं।",
     "smartTurn": "स्मार्ट",
@@ -353,6 +354,8 @@
     "voiceIHear": "मुझे सुनाई देने वाली आवाज़",
     "voiceIHearSame": "यह वही आवाज़ है जो सामने वाले को सुनाई देती है, इसलिए इसकी जगह {{voice}} पढ़ेगी।",
     "voiceCustom": "कस्टम आवाज़",
+    "localSpeakerRecognition": "Local speaker recognition",
+    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
     "translateDetectParticipantLanguage": "सामने वाले की चीनी, जापानी और अंग्रेज़ी भाषा अपने आप पहचानें",
     "translateDetectParticipantLanguageHelp": "अगर सामने वाले की भाषा चीनी, जापानी या अंग्रेज़ी है, तो हर कैप्शन की भाषा मूल पाठ से पहचानी जाती है। अनुवाद की चुनी हुई लक्ष्य भाषा बनी रहती है।",
     "incomingLanguage": "Incoming language",
@@ -583,7 +586,7 @@
       "voiceGroupClone": "आवाज़ क्लोनिंग",
       "voiceSummaryCloneMine": "आपकी अपनी आवाज़ (क्लोन)",
       "voiceSummaryCloneTheirs": "सामने वाले की अपनी आवाज़ (क्लोन)",
-      "keyRegion": "कुंजी का क्षेत्र: {{region}}",
+      "keyRegion": "कुंजी का क्षेत्र: {{region}} · {{availability}}",
       "screenContext": "स्क्रीन संदर्भ",
       "screenContextTooltip": "आप जो एक विंडो, टैब या स्क्रीन चुनते हैं, उसे मॉडल को देखने देता है, ताकि उस पर मौजूद नाम और शब्द पहचाने जाएँ और जैसे लिखे हैं वैसे ही अनुवादित हों। उस क्षेत्र के भीतर की हर चीज़ तस्वीरों के रूप में इस सत्र के क्षेत्र में Alibaba Cloud की Qwen सेवा को भेजी जाती है; Kizuna AI उन्हें कभी प्राप्त नहीं करता। चालू रहने पर यह बोले गए हर सेकंड के शुल्क में जुड़ता है — अपनी कुंजी के साथ आपके Alibaba Cloud बिल पर, या Kizuna AI खाते के साथ आपके खाते के मूल्य निर्धारण पृष्ठ के अनुसार; दोनों मोड में हर दिशा के सत्र का शुल्क लगता है।",
       "screenContextPicked": "मॉडल देखेगा: {{name}}",
@@ -617,6 +620,7 @@
     },
     "local_inference": {
       "name": "यह डिवाइस",
+      "nameWithNative": "यह डिवाइस (WASM/WebGPU)",
       "description": "मॉडल इस कंप्यूटर पर डाउनलोड होने के बाद काम करता है; पहली बार कई GB डाउनलोड करने होते हैं।",
       "modelAsr": "ASR",
       "modelTranslation": "MT",
@@ -624,7 +628,7 @@
       "note": "मुफ़्त · ऑफ़लाइन"
     },
     "local_native": {
-      "name": "मुफ़्त (Native)",
+      "name": "यह डिवाइस (Native)",
       "description": "मुफ़्त वाक् पहचान (ASR) + अनुवाद + वाक् संश्लेषण (TTS)"
     },
     "unknown": {
@@ -975,7 +979,7 @@
     "hwMemory": "मेमोरी",
     "hwSize": "आकार",
     "hwRepo": "रिपो",
-    "computeDevice": "कंप्यूट डिवाइस",
+    "computeDevice": "हार्डवेयर एक्सेलरेशन",
     "computeDeviceTooltip": "कौन-सा डिवाइस वाक् मॉडल चलाता है। ऑटो सबसे तेज़ उपलब्ध डिवाइस चुनता है (GPU मौजूद होने पर); CPU हर जगह काम करता है लेकिन बड़े मॉडलों के लिए धीमा है; GPU, Windows और Linux पर Vulkan और Apple silicon पर Metal का उपयोग करता है।",
     "computeDeviceTooltipTranslation": "कौन-सा डिवाइस अनुवाद मॉडल चलाता है। ऑटो सबसे तेज़ उपलब्ध डिवाइस चुनता है (GPU मौजूद होने पर); CPU हर जगह काम करता है लेकिन बड़े मॉडलों के लिए धीमा है; GPU, Windows और Linux पर Vulkan और Apple silicon पर Metal का उपयोग करता है।",
     "computeDeviceTooltipTts": "कौन-सा डिवाइस वाक् संश्लेषण मॉडल चलाता है। ऑटो सबसे तेज़ उपलब्ध डिवाइस चुनता है (GPU मौजूद होने पर); CPU हर जगह काम करता है लेकिन बड़े मॉडलों के लिए धीमा है; GPU, Windows और Linux पर Vulkan और Apple silicon पर Metal का उपयोग करता है।",
@@ -1043,6 +1047,21 @@
       "remove": "हटाएँ",
       "engineConfirm": "स्थानीय इंजन हटाएँ?",
       "engineFrees": "{{size}} खाली होगा।",
+      "nativeTab": "नेटिव इंजन",
+      "webgpuTab": "WASM/WebGPU इंजन",
+      "webgpuTitle": "WASM/WebGPU इंजन",
+      "nativeHint": "ऐप के साथ आता है और इसी कंप्यूटर पर चलता है।",
+      "engineHintNative": "वह इंजन जिस पर नेटिव मॉडल चलते हैं।",
+      "tabMeta": "{{count}} डाउनलोड हुए, {{size}}",
+      "tabNone": "कुछ भी डाउनलोड नहीं हुआ",
+      "tabs": "इंजन",
+      "toHelpers": "सहायक मॉडल",
+      "downloadedChoose": "डाउनलोड हो गया। सत्र में इस्तेमाल करने के लिए इसे “भाषाएँ और लाइन-अप” में चुनें।",
+      "goChoose": "चुनें",
+      "dismiss": "खारिज करें",
+      "webgpuHintNamed": "ऐप की अपनी विंडो में चलता है और GPU होने पर उसका उपयोग करता है। “भाषाएँ और लाइन-अप” में “{{provider}}” पर सेट किए गए चरण यहाँ डाउनलोड किए गए मॉडल इस्तेमाल करते हैं।",
+      "otherDirection": "{{from}} → {{to}} के मॉडल दिखाए जा रहे हैं, यानी वही दिशा जिससे आप आए हैं।",
+      "showDirection": "{{from}} → {{to}} दिखाएँ",
       "aedLocalHint": "CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese, use WebGPU or a company endpoint.",
       "laptopCpu": "Laptop · CPU",
       "laptopGpu": "Laptop · WebGPU required",
@@ -1059,7 +1078,47 @@
       "pgxHyMeta": "Translation candidate for llama.cpp. Existing results are local RTX 5080 replay and synthetic stream proxies, not PGX measurements.",
       "pgxSenseMeta": "Speech recognition candidate. Existing results are local benchmark runs, not PGX measurements; this is not exposed by the text endpoint.",
       "pgxConfigure": "Configure OpenAI-compatible endpoint"
-    }
+    },
+    "streaming": "स्ट्रीमिंग",
+    "faster": "अधिक तेज़",
+    "gradeNone": "{{language}} में सटीकता मापी नहीं गई",
+    "speedNone": "गति मापी नहीं गई",
+    "gradeHelp": {
+      "title": "{{language}} में सटीकता: {{grade}}",
+      "measured": "मापी गई त्रुटि दर: {{error}}%",
+      "below": "{{to}}% से कम",
+      "band": "{{from}}–{{to}}%",
+      "above": "{{from}}% या अधिक",
+      "subGrades": "A, B और C में से हर एक तीन भागों में बँटा है: {{plus}} यानी {{a}}–{{b}}%, {{plain}} यानी {{b}}–{{c}}%, {{minus}} यानी {{c}}–{{d}}%।",
+      "method": "त्रुटि दर बोले गए शब्दों का वह हिस्सा है जिसे मॉडल FLEURS की टेस्ट रिकॉर्डिंग में ग़लत समझता है, और इसे मॉडल के Q8_0 संस्करण पर मापा गया है। आपकी अपनी आवाज़, माइक्रोफ़ोन और शोर से नतीजा बदल जाएगा।"
+    },
+    "speedHelp": {
+      "title": "गति: {{max}} में से {{level}}",
+      "measured": "मापा गया: 30 सेकंड की रिकॉर्डिंग प्रोसेस करने में {{seconds}} से.",
+      "within": "{{seconds}} से. के भीतर",
+      "over": "{{seconds}} से. से अधिक",
+      "method": "कैटलॉग के टेस्ट कंप्यूटर (AMD Ryzen 4750U लैपटॉप, उसके GPU के साथ) पर मॉडल को 30 सेकंड की रिकॉर्डिंग प्रोसेस करने में लगने वाला समय। आपका कंप्यूटर इससे तेज़ या धीमा हो सकता है।"
+    },
+    "importError": {
+      "import_missing": "ये फ़ाइलें नहीं मिलीं: {{names}}। इन्हें डाउनलोड करें और फिर से आयात करें।",
+      "import_not_gguf": "{{name}} GGUF मॉडल फ़ाइल नहीं है।",
+      "import_unreadable": "{{name}} को पढ़ा नहीं जा सकता, या वह खाली है।",
+      "import_mismatch": "{{name}} प्रकाशित फ़ाइल नहीं है (इसका sha256 {{got}} से शुरू होता है, जबकि {{expected}} अपेक्षित था)। इसे फिर से डाउनलोड करें।",
+      "import_not_importable": "इस मॉडल को हाथ से आयात नहीं किया जा सकता।",
+      "import_failed": "आयात विफल रहा।"
+    },
+    "importDropSubFile": "डाउनलोड की गई फ़ाइलें चुनें। उनके नाम जैसे हैं वैसे ही रखें।",
+    "importNoPath": "चुनी गई फ़ाइल का स्थान पढ़ा नहीं जा सका। फ़ाइल चयनकर्ता से फ़ाइल दोबारा चुनें।",
+    "importReason": {
+      "html": "अपेक्षित सामग्री की जगह HTML मिला (संभवतः 404 या CDN त्रुटि)",
+      "size": "आकार मेल नहीं खाता: ~{{expected}} बाइट अपेक्षित थे, {{got}} बाइट मिले",
+      "magic_wasm": "WASM मैजिक नंबर नहीं है",
+      "magic_onnx": "protobuf प्रिफ़िक्स नहीं है",
+      "json": "सामग्री मान्य JSON नहीं है",
+      "empty": "फ़ाइल खाली है",
+      "invalid": "अमान्य"
+    },
+    "importNeedAll": "{{count}} अभी भी गायब — मॉडल आयात करने के लिए सभी फ़ाइलें जोड़ें।"
   },
   "notes": {
     "stageAsr": "वाक् पहचान",
@@ -1312,13 +1371,14 @@
       "anyUseCase": "कोई भी उपयोग",
       "anyStyle": "कोई भी शैली"
     },
+    "noneChosen": "कोई आवाज़ नहीं चुनी गई",
+    "defaultVoice": "डिफ़ॉल्ट आवाज़",
     "recordNoSelectedMic": "Select a physical microphone in Audio settings before recording.",
     "recordSilent": "No sound reached the recorder. Check the microphone and its input volume, then try again.",
     "recordingMicrophone": "Microphone · {{name}}",
     "microphoneLevel": "Microphone input level"
   },
   "echoNotice": {
-    "startupSpeakers": "सिस्टम की आवाज़ स्पीकर से आ रही है। ऑनलाइन मीटिंग में माइक्रोफ़ोन सामने वाले की आवाज़ भी पकड़ सकता है। गूँज से बचने के लिए हेडफ़ोन इस्तेमाल करें।",
     "ttsEcho": "आपके स्पीकर AED Translator की अनुवादित आवाज़ को वापस माइक्रोफ़ोन में भेज रहे हैं।",
     "meetingEcho": "स्पीकर से मीटिंग की आवाज़ माइक्रोफ़ोन तक पहुँच रही है।",
     "farEndEcho": "किसी प्रतिभागी का डिवाइस आपके अनुवाद को मीटिंग में गूँज के रूप में लौटा रहा है।",
@@ -1328,7 +1388,8 @@
     "actionAskRemote": "उस प्रतिभागी से हेडफ़ोन इस्तेमाल करने को कहें।",
     "actionPickApp": "सिस्टम ऑडियो के बजाय मीटिंग ऐप्लिकेशन को दूसरे का ऑडियो स्रोत चुनें।",
     "actionChangeInput": "इनपुट डिवाइस के रूप में असली माइक्रोफ़ोन चुनें।",
-    "dismiss": "बंद करें"
+    "dismiss": "बंद करें",
+    "startupSpeakers": "सिस्टम की आवाज़ स्पीकर से आ रही है। ऑनलाइन मीटिंग में माइक्रोफ़ोन सामने वाले की आवाज़ भी पकड़ सकता है। गूँज से बचने के लिए हेडफ़ोन इस्तेमाल करें।"
   },
   "engineUi": {
     "autoValue": "ऑटो · {{name}}",
@@ -1464,7 +1525,7 @@
       "createAccount": "खाता बनाएं",
       "signedIn": "साइन इन हो गया। आप आगे बढ़ सकते हैं।",
       "managedDesc": "अपने ईमेल पते से साइन अप करें और उसे अपने इनबॉक्स से सत्यापित करें; सत्यापित खातों को ट्रायल क्रेडिट मिलता है। इसके बाद आप अपना बैलेंस टॉप अप करते हैं और केवल उतना ही भुगतान करते हैं जितना उपयोग करते हैं।",
-      "offlineNotice": "पहचान का मॉडल सेटअप के बाद सेटिंग्स → मॉडल और स्टोरेज से डाउनलोड होता है। अनुवाद Bing से और वाणी Edge से: कुछ डाउनलोड नहीं करना, कोई खाता नहीं; अनुवाद होने वाला टेक्स्ट और बोला जाने वाला अनुवाद Microsoft को भेजा जाता है।",
+      "offlineNotice": "पहचान का मॉडल सेटअप के बाद सेटिंग्स → लोकल मॉडल और स्टोरेज से डाउनलोड होता है। अनुवाद Bing से और वाणी Edge से: कुछ डाउनलोड नहीं करना, कोई खाता नहीं; अनुवाद होने वाला टेक्स्ट और बोला जाने वाला अनुवाद Microsoft को भेजा जाता है।",
       "pendingKey": "कुंजी बाद में सेटिंग्स → खाते और कुंजियाँ में जोड़ सकते हैं। सत्यापन होने तक शुरू करना लॉक रहेगा।",
       "pendingSignIn": "आप बाद में खाता बटन से साइन इन कर सकते हैं। तब तक \"शुरू करें\" लॉक रहेगा।",
       "ownKeyDesc": "यह कुंजी केवल इस डिवाइस पर संग्रहीत होती है, और ऐप यहीं से सीधे प्रदाता को कॉल करता है — यह कभी Kizuna AI तक नहीं पहुँचती। आप जो उपयोग करते हैं उसके लिए प्रदाता को भुगतान करते हैं।",
@@ -1611,6 +1672,8 @@
     "transcription_failed": "कुछ वाक् को लिपिबद्ध नहीं किया जा सका: {{detail}}",
     "translation_failed": "एक अनुवाद विफल हो गया: {{detail}}",
     "translation_unavailable": "इस दिशा के लिए कोई अनुवाद मॉडल नहीं है: इसका वाक् केवल लिपिबद्ध किया जाता है।",
+    "turn_detection_overloaded": "इस डिवाइस पर टर्न डिटेक्शन गति नहीं बनाए रख पा रहा है।",
+    "turn_detection_unavailable": "टर्न डिटेक्शन शुरू नहीं हो सका: {{detail}}",
     "local_models_missing": "शुरू करने के लिए कृपया सेटिंग्स में आवश्यक मॉडल डाउनलोड करें।",
     "no_microphone": "शुरू करने के लिए इस मोड के डिवाइस कॉन्फ़िगर करें।",
     "silent_no_permission": "चुने गए स्रोत से अभी तक कोई ऑडियो नहीं आया है। यदि वह चल रहा है और कुछ भी अनुवादित नहीं हो रहा, तो System Settings > Privacy & Security > System Audio Recording Only में AED Translator को अनुमति दें (macOS), फिर सत्र दोबारा शुरू करें।",
@@ -1629,6 +1692,9 @@
     "org_insufficient_balance": "संगठन के स्वामी से टॉप अप करने के लिए कहें, या अपनी निजी शेष राशि का उपयोग करें।",
     "org_insufficient_balance_owner": "{{organization}} को टॉप अप करें, या अपनी निजी शेष राशि का उपयोग करें।",
     "org_insufficient_balance_owner_unnamed": "अपने संगठन को टॉप अप करें, या अपनी निजी शेष राशि का उपयोग करें।",
+    "org_budget_exhausted": "इस सत्र के लिए उपलब्ध संगठन की शेष राशि समाप्त हो गई है। बाकी शेष राशि अन्य चल रहे सत्रों में रुकी हो सकती है; उनके समाप्त होने पर दोबारा कोशिश करें। आप संगठन के स्वामी से टॉप अप करने के लिए भी कह सकते हैं, या अपनी निजी शेष राशि का उपयोग कर सकते हैं।",
+    "org_budget_exhausted_owner": "इस सत्र के लिए उपलब्ध {{organization}} की शेष राशि समाप्त हो गई है। बाकी शेष राशि अन्य चल रहे सत्रों में रुकी हो सकती है; उनके समाप्त होने पर दोबारा कोशिश करें। आप {{organization}} को टॉप अप भी कर सकते हैं, या अपनी निजी शेष राशि का उपयोग कर सकते हैं।",
+    "org_budget_exhausted_owner_unnamed": "इस सत्र के लिए उपलब्ध संगठन की शेष राशि समाप्त हो गई है। बाकी शेष राशि अन्य चल रहे सत्रों में रुकी हो सकती है; उनके समाप्त होने पर दोबारा कोशिश करें। आप अपने संगठन को टॉप अप भी कर सकते हैं, या अपनी निजी शेष राशि का उपयोग कर सकते हैं।",
     "not_org_member": "अब आप {{organization}} में नहीं हैं।",
     "not_org_member_unnamed": "अब आप अपने संगठन में नहीं हैं।",
     "org_wallet_frozen": "{{organization}} का खाता रोका गया है। इसके स्वामी से संपर्क करें, या अपनी निजी शेष राशि का उपयोग करें।",
@@ -1876,12 +1942,12 @@
       "lineup": "भाषाएँ और लाइन-अप",
       "words": "शब्द सूची और पृष्ठभूमि",
       "accounts": "खाते और कुंजियाँ",
-      "models": "मॉडल और स्टोरेज",
+      "models": "लोकल मॉडल और स्टोरेज",
       "audio": "ऑडियो",
       "display": "डिस्प्ले",
       "history": "इतिहास और नोट्स",
-      "usage": "टोकन कोटा",
-      "general": "सामान्य"
+      "general": "सामान्य",
+      "usage": "टोकन कोटा"
     },
     "groups": {
       "session": "सत्र",
@@ -1898,8 +1964,8 @@
       "audio": "माइक्रोफ़ोन, शोर दमन, प्रतिध्वनि, स्पीकर, हेडफ़ोन, मॉनिटर, पासथ्रू, वर्चुअल माइक्रोफ़ोन, सिस्टम ऑडियो",
       "display": "फ़ॉन्ट, आकार, रंग, कॉम्पैक्ट, सबटाइटल, कैप्शन, पूर्वावलोकन",
       "history": "इतिहास, नोट्स, फ़ोल्डर",
-      "usage": "उपयोग, टोकन, कोटा, बैलेंस",
-      "general": "इंटरफ़ेस भाषा, रूप, थीम, अपडेट, लॉग, सेटअप, सहायता, संस्करण"
+      "general": "इंटरफ़ेस भाषा, रूप, थीम, अपडेट, लॉग, सेटअप, सहायता, संस्करण",
+      "usage": "उपयोग, टोकन, कोटा, बैलेंस"
     },
     "accounts": {
       "addKey": "कुंजी जोड़ें",
@@ -1917,6 +1983,8 @@
       "signedInBalance": "साइन इन; बैलेंस {{amount}}",
       "localModels": "इस कंप्यूटर पर चलता है; {{count}} मॉडल डाउनलोड हुए, कुल {{size}}",
       "localNone": "इस कंप्यूटर पर चलता है; अभी कोई मॉडल डाउनलोड नहीं हुआ",
+      "localNative": "नेटिव इंजन, ज़्यादा पहचान मॉडल समर्थित हैं और प्रदर्शन बेहतर है। इसी कंप्यूटर पर चलता है; क्लाउड कुंजी की ज़रूरत नहीं",
+      "localWebgpu": "ब्राउज़र एक्सटेंशन के साथ एक ही इंजन साझा करता है, इसलिए उतना तेज़ नहीं है। इसी कंप्यूटर पर चलता है; क्लाउड कुंजी की ज़रूरत नहीं",
       "soniox": {
         "save": "सहेजें और क्षेत्र पता करें",
         "finding": "इस कुंजी का क्षेत्र पता किया जा रहा है…",

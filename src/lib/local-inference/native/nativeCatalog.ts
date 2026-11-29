@@ -15,6 +15,25 @@ const LANG_ALIASES: Record<string, string> = {
 };
 const canonLang = (l: string): string => LANG_ALIASES[l] ?? l;
 
+/** AED's on-device model shelf keeps the laptop/PGX size budget. Model
+ * language matching remains catalog-driven so any language the native
+ * service supports can still be selected directly. */
+const GIB = 1_073_741_824;
+const PGX_MEMORY_BYTES = 64 * GIB;
+const AED_NATIVE_MAX_BYTES = {
+  laptop: { asr: 1 * GIB, translate: 1.5 * GIB, tts: 1.5 * GIB },
+  pgx: { asr: 4 * GIB, translate: 17 * GIB, tts: 8 * GIB },
+} as const;
+
+/** Whether this catalog entry is in the AED shelf and may be selected for a
+ *  session. A downloaded model outside the shelf remains visible in the
+ *  library for removal, but its card is not selectable. */
+export function isAedNativeModel(model: NativeModelInfo | undefined): boolean {
+  if (!model || !model.sizeBytes || model.sizeBytes <= 0) return false;
+  const profile = (model.deviceMemBytes ?? 0) >= PGX_MEMORY_BYTES ? 'pgx' : 'laptop';
+  return model.sizeBytes <= AED_NATIVE_MAX_BYTES[profile][model.kind];
+}
+
 /** `['multi']` matches any language; otherwise the language must be listed (alias-aware). */
 export function supportsLanguage(opt: { languages?: string[] }, lang: string): boolean {
   if (!opt.languages) return false;
@@ -563,13 +582,28 @@ export interface NativeReadinessSelection {
   targetLanguage: string;
 }
 
-/** Everything readiness reads out of settings, resolved in one go. Handed to the
- * facade as a thunk rather than a value: a cold sidecar start is slow, and the
- * user can change the pair / text-only while it runs, so the verdict must be
- * computed from the selection as of AFTER warmup — not a call-site snapshot. */
+/** A stage's compute-device setting: Auto, or pinned to CPU or GPU. */
+export type NativeDevice = 'auto' | 'cpu' | 'gpu';
+
+/** The stages whose model a caller's start would load. */
+export interface NativeNeeds { asr: boolean; translation: boolean }
+
+/** Everything readiness reads, resolved in one go. Handed to the facade as a
+ * thunk rather than a value: a cold sidecar start is slow, and the user can
+ * change the pair / text-only while it runs, so the verdict must be computed
+ * from the selection as of AFTER warmup — not a call-site snapshot. The
+ * caller owns `selections` and `mode` (#578 ruling 6): the facade reads no
+ * settings store and no audio store of its own. */
 export interface NativeReadinessInput {
   selection: NativeReadinessSelection;
+  /** The caller's own model choices, keyed `src→tgt`. */
+  selections: Selections;
+  /** The audio mode a start would run: `participant` alone gates the reverse direction. */
+  mode: 'speaker' | 'participant' | 'both';
   textOnly: boolean;
+  /** The stages whose model the caller's start would load; absent, both. A stage not
+   * needed never blocks (#578 ruling 20). */
+  needs?: NativeNeeds;
 }
 
 export interface NativeReadinessResult {

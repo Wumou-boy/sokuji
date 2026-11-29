@@ -12,14 +12,14 @@
     "signIn": "Giriş Yap",
     "signUp": "Kayıt Ol",
     "signInRequired": "<signInLink>Giriş yapın veya kayıt olun</signInLink> — API anahtarı olmadan Kizuna AI kullanın.",
-    "checking": "Kontrol ediliyor...",
     "dismiss": "Kapat",
     "none": "Yok",
     "retry": "Yeniden dene",
     "topUp": "Bakiye yükle",
     "translatedInto": "çeviri hedefi",
     "translatedFrom": "çeviri kaynağı",
-    "translatedBothWays": "iki yönlü çeviri"
+    "translatedBothWays": "iki yönlü çeviri",
+    "checking": "Kontrol ediliyor..."
   },
   "settings": {
     "title": "Ayarlar",
@@ -115,8 +115,8 @@
     "helpEmailTooltip": "Hataları bildirin veya yardım alın",
     "diagnosticLogs": "Tanılama günlükleri",
     "diagnosticLogsTooltip": "Uygulamanın ne yaptığını kaydeder, böylece bir hata raporuna ekleyebilirsiniz. Varsayılan olarak kapalıdır. Açıkken başlık çubuğunda “Günlükler” düğmesi görünür ve ayar yeniden başlatmadan sonra da açık kalır.",
-    "localSpeakerRecognition": "Local speaker recognition",
-    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
+    "shareUsageData": "Kullanım verilerini paylaş",
+    "shareUsageDataLine": "AED Translator’yi geliştirmemize yardım edin: Hangi sayfaları ve özellikleri kullandığınızı kaydeder, mesajları veya diğer içerikleri asla kaydetmez.",
     "appearance": "Görünüm",
     "appearanceTooltip": "Uygulamanın görünümü. “Sistem” işletim sisteminin açık veya koyu ayarını kullanır.",
     "appearanceMode": {
@@ -174,6 +174,7 @@
     "vadMinSilenceDurationTooltip": "Konuşma segmentlerini ayırmak için minimum sessizlik. Daha kısa değerler cümleleri daha hızlı ayırır, daha uzun değerler daha doğal duraklamaları bekler.",
     "vadMaxSpeechDuration": "Maks. Konuşma Süresi",
     "vadMaxSpeechDurationTooltip": "Tek bir konuşma bölümünün bölünmeden önce sürebileceği en uzun süre. Bazı modeller daha erken böler; doğru yazıya döktükleri en uzun bölümde.",
+    "turnDetectionLimitNote": "Bu model, {{seconds}} sn'den uzun konuşmaları böler.",
     "vadPreSpeechPadDuration": "Konuşma Öncesi Pay",
     "vadPreSpeechPadDurationTooltip": "Konuşma algılanmadan hemen önceki sesi de tutar, böylece cümlenin ilk sesi kesilmez. Daha yüksek değerler, konuşmaya başlamadan önceki gürültüyü de tanımaya daha çok iletir.",
     "smartTurn": "Akıllı",
@@ -353,6 +354,8 @@
     "voiceIHear": "Duyduğum ses",
     "voiceIHearSame": "Karşı tarafın duyduğu sesle aynı, bu yüzden onun yerine {{voice}} okur.",
     "voiceCustom": "Özel ses",
+    "localSpeakerRecognition": "Local speaker recognition",
+    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
     "translateDetectParticipantLanguage": "Karşı tarafın Çince, Japonca ve İngilizcesini otomatik algıla",
     "translateDetectParticipantLanguageHelp": "Karşı tarafın dili Çince, Japonca veya İngilizce olduğunda her altyazının dili orijinal metinden belirlenir. Seçilen çeviri hedefi aynı kalır.",
     "incomingLanguage": "Incoming language",
@@ -583,7 +586,7 @@
       "voiceGroupClone": "Ses klonlama",
       "voiceSummaryCloneMine": "Kendi sesiniz (klonlanmış)",
       "voiceSummaryCloneTheirs": "Karşı tarafın kendi sesi (klonlanmış)",
-      "keyRegion": "Anahtarın bölgesi: {{region}}",
+      "keyRegion": "Anahtarın bölgesi: {{region}} · {{availability}}",
       "screenContext": "Ekran bağlamı",
       "screenContextTooltip": "Seçtiğiniz bir pencereyi, sekmeyi veya ekranı modelin görmesini sağlar; böylece üzerindeki adlar ve terimler yazıldığı gibi tanınır ve çevrilir. Bu alanın içindeki her şey, bu oturumun bölgesindeki Alibaba Cloud'un Qwen hizmetine görüntü olarak gönderilir; Kizuna AI bunları hiçbir zaman almaz. Açık olduğu sürece konuşmanın her saniyesi için ücrete ek getirir — kendi anahtarınızla Alibaba Cloud faturanıza, Kizuna AI hesabıyla hesabınızın fiyatlandırma sayfasında belirtildiği gibi; Her ikisi modunda her yönün oturumu ücretlendirilir.",
       "screenContextPicked": "Modelin göreceği: {{name}}",
@@ -617,6 +620,7 @@
     },
     "local_inference": {
       "name": "Bu cihaz",
+      "nameWithNative": "Bu cihaz (WASM/WebGPU)",
       "description": "Modeller bu bilgisayara indirildikten sonra çalışır; ilk seferde birkaç GB indirmek gerekir.",
       "modelAsr": "ASR",
       "modelTranslation": "MT",
@@ -624,7 +628,7 @@
       "note": "Ücretsiz · çevrimdışı"
     },
     "local_native": {
-      "name": "Ücretsiz (Native)",
+      "name": "Bu cihaz (Native)",
       "description": "Ücretsiz konuşma tanıma (ASR) + Çeviri + konuşma sentezi (TTS)"
     },
     "unknown": {
@@ -975,7 +979,7 @@
     "hwMemory": "Bellek",
     "hwSize": "Boyut",
     "hwRepo": "Depo",
-    "computeDevice": "Hesaplama cihazı",
+    "computeDevice": "Donanım hızlandırma",
     "computeDeviceTooltip": "Konuşma modelini hangi cihazın çalıştıracağı. Otomatik, mevcut en hızlı cihazı seçer (GPU varsa onu); CPU her yerde çalışır ancak büyük modellerde daha yavaştır; GPU, Windows ve Linux'ta Vulkan'ı, Apple silicon'da ise Metal'i kullanır.",
     "computeDeviceTooltipTranslation": "Çeviri modelini hangi cihazın çalıştıracağı. Otomatik, mevcut en hızlı cihazı seçer (GPU varsa onu); CPU her yerde çalışır ancak büyük modellerde daha yavaştır; GPU, Windows ve Linux'ta Vulkan'ı, Apple silicon'da ise Metal'i kullanır.",
     "computeDeviceTooltipTts": "Konuşma sentezi modelini hangi cihazın çalıştıracağı. Otomatik, mevcut en hızlı cihazı seçer (GPU varsa onu); CPU her yerde çalışır ancak büyük modellerde daha yavaştır; GPU, Windows ve Linux'ta Vulkan'ı, Apple silicon'da ise Metal'i kullanır.",
@@ -1043,6 +1047,21 @@
       "remove": "Kaldır",
       "engineConfirm": "Yerel motor kaldırılsın mı?",
       "engineFrees": "{{size}} yer açılır.",
+      "nativeTab": "Native motor",
+      "webgpuTab": "WASM/WebGPU motoru",
+      "webgpuTitle": "WASM/WebGPU motoru",
+      "nativeHint": "Uygulamayla birlikte gelir ve bu bilgisayarda çalışır.",
+      "engineHintNative": "Native modellerin üzerinde çalıştığı motor.",
+      "tabMeta": "{{count}} indirildi, {{size}}",
+      "tabNone": "Hiçbiri indirilmedi",
+      "tabs": "Motor",
+      "toHelpers": "Yardımcı modeller",
+      "downloadedChoose": "İndirildi. Bir oturumda kullanmak için “Diller ve düzen” bölümünden seçin.",
+      "goChoose": "Seç",
+      "dismiss": "Kapat",
+      "webgpuHintNamed": "Uygulamanın kendi penceresinde çalışır ve varsa GPU’yu kullanır. “Diller ve düzen” bölümünde “{{provider}}” olarak ayarlanan aşamalar buraya indirilen modelleri kullanır.",
+      "otherDirection": "{{from}} → {{to}} modelleri gösteriliyor; geldiğiniz yön bu.",
+      "showDirection": "{{from}} → {{to}} yönünü göster",
       "aedLocalHint": "CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese, use WebGPU or a company endpoint.",
       "laptopCpu": "Laptop · CPU",
       "laptopGpu": "Laptop · WebGPU required",
@@ -1059,7 +1078,47 @@
       "pgxHyMeta": "Translation candidate for llama.cpp. Existing results are local RTX 5080 replay and synthetic stream proxies, not PGX measurements.",
       "pgxSenseMeta": "Speech recognition candidate. Existing results are local benchmark runs, not PGX measurements; this is not exposed by the text endpoint.",
       "pgxConfigure": "Configure OpenAI-compatible endpoint"
-    }
+    },
+    "streaming": "Akışlı",
+    "faster": "Daha hızlı",
+    "gradeNone": "{{language}} doğruluğu ölçülmedi",
+    "speedNone": "Hız ölçülmedi",
+    "gradeHelp": {
+      "title": "{{language}} doğruluğu: {{grade}}",
+      "measured": "Ölçülen hata oranı: %{{error}}",
+      "below": "%{{to}} altı",
+      "band": "%{{from}}–{{to}}",
+      "above": "%{{from}} ve üzeri",
+      "subGrades": "A, B ve C'nin her biri üçe bölünür: {{plus}} %{{a}}–{{b}}, {{plain}} %{{b}}–{{c}}, {{minus}} %{{c}}–{{d}} aralığıdır.",
+      "method": "Hata oranı, modelin FLEURS test kayıtlarında yanlış anladığı konuşmanın payıdır ve modelin Q8_0 sürümünde ölçülmüştür. Kendi sesiniz, mikrofonunuz ve gürültü sonucu değiştirecektir."
+    },
+    "speedHelp": {
+      "title": "Hız: {{max}} üzerinden {{level}}",
+      "measured": "Ölçülen: 30 saniyelik kaydı işlemek için {{seconds}} sn",
+      "within": "{{seconds}} sn içinde",
+      "over": "{{seconds}} sn üzeri",
+      "method": "Modelin 30 saniyelik bir kaydı katalogun test bilgisayarında (AMD Ryzen 4750U dizüstü, GPU'su kullanılarak) işlemesi için gereken süre. Sizin bilgisayarınız daha hızlı ya da daha yavaş olabilir."
+    },
+    "importError": {
+      "import_missing": "Bu dosyalar eksik: {{names}}. Bunları indirip yeniden içe aktarın.",
+      "import_not_gguf": "{{name}} bir GGUF model dosyası değil.",
+      "import_unreadable": "{{name}} okunamıyor veya boş.",
+      "import_mismatch": "{{name}} yayımlanan dosya değil (sha256 değeri {{got}} ile başlıyor, beklenen {{expected}}). Lütfen yeniden indirin.",
+      "import_not_importable": "Bu model elle içe aktarılamaz.",
+      "import_failed": "İçe aktarma başarısız oldu."
+    },
+    "importDropSubFile": "İndirdiğiniz dosyaları seçin. Adlarını olduğu gibi bırakın.",
+    "importNoPath": "Seçilen dosyanın konumu okunamadı. Dosyayı dosya seçiciyle yeniden seçin.",
+    "importReason": {
+      "html": "beklenen içerik yerine HTML alındı (büyük olasılıkla 404 veya CDN hatası)",
+      "size": "boyut uyuşmuyor: ~{{expected}} bayt bekleniyordu, {{got}} bayt alındı",
+      "magic_wasm": "WASM sihirli sayısı eksik",
+      "magic_onnx": "protobuf öneki eksik",
+      "json": "içerik geçerli bir JSON değil",
+      "empty": "dosya boş",
+      "invalid": "geçersiz"
+    },
+    "importNeedAll": "{{count}} tanesi hâlâ eksik — modeli içe aktarmak için tüm dosyaları ekleyin."
   },
   "notes": {
     "stageAsr": "konuşma tanıma",
@@ -1312,13 +1371,14 @@
       "anyUseCase": "Tüm kullanım amaçları",
       "anyStyle": "Tüm stiller"
     },
+    "noneChosen": "Ses seçilmedi",
+    "defaultVoice": "Varsayılan ses",
     "recordNoSelectedMic": "Select a physical microphone in Audio settings before recording.",
     "recordSilent": "No sound reached the recorder. Check the microphone and its input volume, then try again.",
     "recordingMicrophone": "Microphone · {{name}}",
     "microphoneLevel": "Microphone input level"
   },
   "echoNotice": {
-    "startupSpeakers": "Sistem sesi hoparlörlerden geliyor. Çevrimiçi toplantıda mikrofon karşı tarafın sesini de alabilir. Yankıyı önlemek için kulaklık kullanın.",
     "ttsEcho": "Hoparlörleriniz AED Translator'nin çevrilmiş sesini mikrofona geri besliyor.",
     "meetingEcho": "Hoparlörlerinizden gelen toplantı sesi mikrofona ulaşıyor.",
     "farEndEcho": "Bir katılımcının cihazı çevirinizi toplantıya yankı olarak geri gönderiyor.",
@@ -1328,7 +1388,8 @@
     "actionAskRemote": "O katılımcıdan kulaklık kullanmasını isteyin.",
     "actionPickApp": "Karşı tarafın ses kaynağı olarak sistem sesi yerine toplantı uygulamasını seçin.",
     "actionChangeInput": "Giriş aygıtı olarak fiziksel bir mikrofon seçin.",
-    "dismiss": "Kapat"
+    "dismiss": "Kapat",
+    "startupSpeakers": "Sistem sesi hoparlörlerden geliyor. Çevrimiçi toplantıda mikrofon karşı tarafın sesini de alabilir. Yankıyı önlemek için kulaklık kullanın."
   },
   "engineUi": {
     "autoValue": "Otomatik · {{name}}",
@@ -1464,7 +1525,7 @@
       "createAccount": "Kayıt Ol",
       "signedIn": "Giriş yapıldı. Devam edebilirsiniz.",
       "managedDesc": "E-posta adresinizle kayıt olun ve gelen kutunuzdan doğrulayın; doğrulanmış hesaplar deneme kredisi kazanır. Ardından bakiyenizi yüklersiniz ve yalnızca kullandığınız kadar ödersiniz.",
-      "offlineNotice": "Tanıma modeli kurulumdan sonra Ayarlar → Modeller ve depolama bölümünden indirilir. Çeviri Bing, konuşma Edge kullanır: indirilecek bir şey ve hesap yok; çevrilecek metin ve okunacak çeviri Microsoft’a gönderilir.",
+      "offlineNotice": "Tanıma modeli kurulumdan sonra Ayarlar → Yerel modeller ve depolama bölümünden indirilir. Çeviri Bing, konuşma Edge kullanır: indirilecek bir şey ve hesap yok; çevrilecek metin ve okunacak çeviri Microsoft’a gönderilir.",
       "pendingKey": "Anahtarı daha sonra Ayarlar → Hesaplar ve anahtarlar bölümünden ekleyebilirsiniz. Doğrulanana kadar başlatma kilitli kalır.",
       "pendingSignIn": "Daha sonra hesap düğmesinden giriş yapabilirsiniz. O zamana kadar Başlat kilitli kalır.",
       "ownKeyDesc": "Bu anahtar yalnızca bu cihazda saklanır ve uygulama sağlayıcıyı doğrudan buradan çağırır — Kizuna AI'ye asla ulaşmaz. Kullandığınız için sağlayıcıya ödeme yaparsınız.",
@@ -1611,6 +1672,8 @@
     "transcription_failed": "Konuşmanın bir kısmı yazıya dökülemedi: {{detail}}",
     "translation_failed": "Bir çeviri başarısız oldu: {{detail}}",
     "translation_unavailable": "Bu yön için çeviri modeli yok: konuşması yalnızca yazıya dökülür.",
+    "turn_detection_overloaded": "Konuşma sırası algılama bu cihazda yetişemiyor.",
+    "turn_detection_unavailable": "Konuşma sırası algılama başlatılamadı: {{detail}}",
     "local_models_missing": "Başlamak için lütfen Ayarlar'dan gerekli modelleri indirin.",
     "no_microphone": "Başlamak için bu mod için cihazları yapılandırın.",
     "silent_no_permission": "Seçilen kaynaktan henüz ses gelmedi. Kaynak oynatılıyor ve hiçbir şey çevrilmiyorsa Sistem Ayarları > Gizlilik ve Güvenlik > Yalnızca Sistem Sesi Kaydı (macOS) altında AED Translator'ye izin verin, ardından oturumu yeniden başlatın.",
@@ -1629,6 +1692,9 @@
     "org_insufficient_balance": "Kuruluşun sahibinden bakiye yüklemesini isteyin veya kendi bakiyenizi kullanın.",
     "org_insufficient_balance_owner": "{{organization}} bakiyesini yükleyin veya kendi bakiyenizi kullanın.",
     "org_insufficient_balance_owner_unnamed": "Kuruluşunuzun bakiyesini yükleyin veya kendi bakiyenizi kullanın.",
+    "org_budget_exhausted": "Bu oturumun kullanabileceği kuruluş bakiyesi tükendi. Kalan bakiye devam eden diğer oturumlar tarafından ayrılmış olabilir; onlar bittiğinde tekrar deneyin. Ayrıca kuruluşun sahibinden bakiye yüklemesini isteyebilir veya kendi bakiyenizi kullanabilirsiniz.",
+    "org_budget_exhausted_owner": "Bu oturumun kullanabileceği {{organization}} bakiyesi tükendi. Kalan bakiye devam eden diğer oturumlar tarafından ayrılmış olabilir; onlar bittiğinde tekrar deneyin. Ayrıca {{organization}} bakiyesini yükleyebilir veya kendi bakiyenizi kullanabilirsiniz.",
+    "org_budget_exhausted_owner_unnamed": "Bu oturumun kullanabileceği kuruluş bakiyesi tükendi. Kalan bakiye devam eden diğer oturumlar tarafından ayrılmış olabilir; onlar bittiğinde tekrar deneyin. Ayrıca kuruluşunuzun bakiyesini yükleyebilir veya kendi bakiyenizi kullanabilirsiniz.",
     "not_org_member": "Artık {{organization}} kuruluşunda değilsiniz.",
     "not_org_member_unnamed": "Artık kuruluşunuzda değilsiniz.",
     "org_wallet_frozen": "{{organization}} hesabı duraklatıldı. Sahibiyle iletişime geçin veya kendi bakiyenizi kullanın.",
@@ -1876,12 +1942,12 @@
       "lineup": "Diller ve düzen",
       "words": "Kelime listesi ve arka plan",
       "accounts": "Hesaplar ve anahtarlar",
-      "models": "Modeller ve depolama",
+      "models": "Yerel modeller ve depolama",
       "audio": "Ses",
       "display": "Görünüm",
       "history": "Geçmiş ve notlar",
-      "usage": "Token kotası",
-      "general": "Genel"
+      "general": "Genel",
+      "usage": "Token kotası"
     },
     "groups": {
       "session": "Oturum",
@@ -1898,8 +1964,8 @@
       "audio": "mikrofon, gürültü bastırma, yankı, hoparlör, kulaklık, izleme, doğrudan geçiş, sanal mikrofon, sistem sesi",
       "display": "yazı tipi, boyut, renk, sıkışık, altyazı, başlıklar, önizleme",
       "history": "geçmiş, notlar, klasör",
-      "usage": "kullanım, token, kota, bakiye",
-      "general": "arayüz dili, görünüm, tema, güncellemeler, günlükler, kurulum, yardım, sürüm"
+      "general": "arayüz dili, görünüm, tema, güncellemeler, günlükler, kurulum, yardım, sürüm",
+      "usage": "kullanım, token, kota, bakiye"
     },
     "accounts": {
       "addKey": "Anahtar ekle",
@@ -1917,6 +1983,8 @@
       "signedInBalance": "Giriş yapıldı; bakiye {{amount}}",
       "localModels": "Bu bilgisayarda çalışır; {{count}} model indirildi, toplam {{size}}",
       "localNone": "Bu bilgisayarda çalışır; henüz model indirilmedi",
+      "localNative": "Native motor, daha fazla tanıma modelini destekler ve daha iyi performans gösterir. Bu bilgisayarda çalışır; bulut anahtarı gerekmez",
+      "localWebgpu": "Tarayıcı uzantısıyla tek bir motoru paylaşır, bu yüzden o kadar hızlı değildir. Bu bilgisayarda çalışır; bulut anahtarı gerekmez",
       "soniox": {
         "save": "Kaydet ve bölgesini bul",
         "finding": "Bu anahtarın bölgesi bulunuyor…",

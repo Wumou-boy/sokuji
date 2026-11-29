@@ -231,7 +231,7 @@ function setupCaptionShare({
       title: 'AED Translator',
       backgroundColor: '#111111',
       autoHideMenuBar: true,
-      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
     });
     presentWindow.on('closed', () => { presentWindow = null; });
     presentUrl = url;

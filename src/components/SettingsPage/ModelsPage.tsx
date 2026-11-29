@@ -2,19 +2,20 @@
 //
 // The internal catalog covers Chinese, Japanese, and English. Already downloaded
 // models remain manageable so an upgrade keeps local storage and selections usable.
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   useModelDownloads, useModelStatuses, useDownloadErrors, useStorageUsedMb, useWebGPUAvailable, useDeviceFeatures, useModelStore,
 } from '../../stores/modelStore';
 import { useSmartTurnStore, SMART_TURN_TOTAL_BYTES } from '../../stores/smartTurnStore';
-import { useNativeModelStore } from '../../stores/nativeModelStore';
+import { useNativeModelStore, useNativeModelStatuses, useNativeModelSizes } from '../../stores/nativeModelStore';
+import { useSettingsNavigationTarget } from '../../stores/settingsStore';
 import { isElectron } from '../../utils/environment';
 import { useSegmentationStore, PACK_MODELS, PACK_TOTAL_BYTES } from '../../stores/segmentationStore';
 import { useProviderStore } from '../../stores/providerStore';
 import { stageProviderIn, storedLocalStages, useLineUpStore, useStoredLocalStages } from '../../stores/lineUpStore';
 import { RUN_STAGES } from '../../lib/lineup/types';
-import { MODEL_MANIFEST, deviceReady, getManifestEntry, type ModelManifestEntry } from '../../lib/local-inference/modelManifest';
+import { MODEL_MANIFEST, deviceReady, getManifestEntry, getModelSizeMb, type ModelManifestEntry } from '../../lib/local-inference/modelManifest';
 import { resolveWasmDirection } from '../../lib/local-inference/selection/resolveWithStages';
 import { directionKey, splitDirection, type DirectionResult, type Stage } from '../../lib/local-inference/selection/types';
 import { formatBytes } from '../../lib/local-inference/formatBytes';
@@ -26,7 +27,9 @@ import { presentProviders } from '../../providers/registry';
 import { SMART_TURN_MODEL_ID } from '../../lib/turn/smartTurn';
 import { computeDeleteNotes } from '../Settings/engine/deleteNotes';
 import { ModelImportModal } from '../Settings/sections/ModelImportModal';
+import { providerNameKey } from '../../providers/nameKey';
 import { ModelCard } from '../Settings/shared/ModelCard';
+import { NativeModelsGroup } from './NativeModelsGroup';
 import type { LocalInferenceSettings } from '../../providers/localInference/settings';
 import type { LanguagePair } from '../../lib/run/types';
 
@@ -41,7 +44,7 @@ const TAGS: Record<Stage, [string, string]> = {
 };
 
 const LAPTOP_CPU_MODELS = new Set([
-  'sensevoice-int8',
+  'sensevoice-nano-int8',
   'opus-mt-en-zh', 'opus-mt-zh-en', 'opus-mt-en-jap', 'opus-mt-jap-en',
   'piper-en-lessac-low', 'piper-zh-huayan-medium', 'piper-plus-css10-ja-6lang',
 ]);
@@ -80,9 +83,9 @@ function Confirm({ question, notes = [], onYes, onNo, locked }: { question: stri
   );
 }
 
-function Group({ title, hint, children }: { title: string; hint: string; children: ReactNode }) {
+function Group({ title, hint, children, id }: { title: string; hint: string; children: ReactNode; id?: string }) {
   return (
-    <section className="models-group" aria-label={title}>
+    <section className="models-group" aria-label={title} id={id}>
       <h3 className="models-group__title">{title}</h3>
       <p className="models-group__hint">{hint}</p>
       <div className="models-group__list">{children}</div>
@@ -113,6 +116,29 @@ export function ModelsPage({ locked, settings, pair }: { locked: boolean; settin
   const [imported, setImported] = useState<voiceStorage.StoredVoice[]>([]);
   const [looks, setLooks] = useState(0);
 
+  // Two engines, two libraries (#578): on the desktop, where the native engine can be offered, the page shows one at a
+  // time under tabs, the native one first. Everywhere else it is the one list it always was.
+  const nativeOffered = useMemo(() => isElectron() && presentProviders().some((p) => p.id === 'local_native'), []);
+  const [tab, setTab] = useState<'native' | 'webgpu'>('native');
+  const tabs = useRef<HTMLDivElement>(null);
+  const navTarget = useSettingsNavigationTarget();
+  const chosen = useRef(false);
+  // A navigation target lands in its engine's library: the anchor must be on the page when the settings page looks for it.
+  // It counts as a choice: the fallback below (no native engine here) does not move the page off the library asked for.
+  useEffect(() => {
+    if (!navTarget) return;
+    if (navTarget.startsWith('native-models-')) { chosen.current = true; setTab('native'); }
+    else if (navTarget.startsWith('models-')) { chosen.current = true; setTab('webgpu'); }
+  }, [navTarget]);
+  const chooseTab = (next: 'native' | 'webgpu') => {
+    chosen.current = true;
+    setTab(next);
+    // The new list starts at its top, not where the other one was scrolled to.
+    tabs.current?.scrollIntoView?.({ block: 'start' });
+  };
+  const nativeStatuses = useNativeModelStatuses();
+  const nativeSizes = useNativeModelSizes();
+
   // What is on disk outside the model store: the dictionary and the imported voices; looked at again after a change.
   useEffect(() => {
     let live = true;
@@ -126,6 +152,11 @@ export function ModelsPage({ locked, settings, pair }: { locked: boolean; settin
   // here with what it takes. Read afresh on opening the page: whether it is there, and its size on disk.
   const desktop = isElectron();
   const engineStatus = useNativeModelStore((s) => s.bundleStatus);
+  // Opens on the native engine, unless this computer has none to offer (no engine for its platform): then the one
+  // library it can use, unless the person already chose.
+  useEffect(() => {
+    if (nativeOffered && engineStatus === 'unsupported' && !chosen.current) setTab('webgpu');
+  }, [nativeOffered, engineStatus]);
   const engineVersion = useNativeModelStore((s) => s.bundleVersion);
   const engineBytes = useNativeModelStore((s) => s.bundleUsage);
   useEffect(() => {
@@ -207,7 +238,11 @@ export function ModelsPage({ locked, settings, pair }: { locked: boolean; settin
   const dictName = t('models.readingsDictionary', 'Readings dictionary (Japanese)');
 
   const sessionDownloaded = MODEL_MANIFEST.filter((m) => SESSION_TYPES.has(m.type) && !m.isCloudModel && statuses[m.id] === 'downloaded').length;
-  const count = sessionDownloaded + Number(turnPhase === 'ready') + Number(packPhase === 'ready') + Number(dictStored === true) + imported.length;
+  // What each engine's library holds, for its tab and for the page's one summary.
+  const webgpuBytes = MODEL_MANIFEST.reduce((n, m) => n + (SESSION_TYPES.has(m.type) && !m.isCloudModel && statuses[m.id] === 'downloaded' ? getModelSizeMb(m, features) * MB : 0), 0);
+  const nativeReady = nativeOffered ? Object.keys(nativeStatuses).filter((id) => nativeStatuses[id] === 'ready') : [];
+  const nativeBytes = nativeReady.reduce((n, id) => n + (nativeSizes[id] ?? 0), 0);
+  const count = sessionDownloaded + nativeReady.length + Number(turnPhase === 'ready') + Number(packPhase === 'ready') + Number(dictStored === true) + imported.length;
   const anything = count > 0;
 
   const local = useMemo(() => presentProviders().find((p) => p.id === 'local_inference'), []);
@@ -224,6 +259,11 @@ export function ModelsPage({ locked, settings, pair }: { locked: boolean; settin
 
   const clearAll = async () => {
     setAsking(null);
+    // The native engine's models too: the summary counts them, and the question is "delete all models". Every quant of
+    // each (no repo named: a speech card shares its repo, and a named quant would leave the others); the engine's own
+    // files stay, they are not models.
+    const native = useNativeModelStore.getState();
+    await Promise.all(nativeReady.map((id) => native.deleteModel(id)));
     await useModelStore.getState().deleteAllModels();
     // The clear wipes the whole model storage, the helper models' included: their own stores are told.
     await useSegmentationStore.getState().refresh();
@@ -231,31 +271,16 @@ export function ModelsPage({ locked, settings, pair }: { locked: boolean; settin
     setLooks((n) => n + 1);
   };
 
-  return (
-    <div className="models-page">
-      <div className="models-page__summary">
-        <span>{anything
-          ? t('models.page.summary', '{{count}} downloaded, {{size}} in all', { count, size: formatBytes(storageMb * MB) })
-          : t('models.storageEmpty', 'No models downloaded yet.')}</span>
-        <span className="models-page__links">
-          {anything && (
-            <button type="button" className="models-page__link" disabled={locked} onClick={() => setAsking('clear-all')}>{t('models.clearAll', 'Clear all')}</button>
-          )}
-        </span>
-      </div>
-      {asking === 'clear-all' && (
-        <div className="models-page__confirm">
-          <Confirm question={t('models.confirmClearAll', 'Delete all models?')} locked={locked}
-            notes={[t('engineUi.clearAllKeepsPicks', 'Your selections are remembered and return when models are downloaded again.')]}
-            onNo={() => setAsking(null)} onYes={() => void clearAll()} />
-        </div>
-      )}
-      <Group title={t('models.page.sessionTitle', 'Models for the session (the “This device” service)')}
-        hint={t('models.page.aedLocalHint', 'CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese translation, use a WebGPU model or a company endpoint.')}>
+  const webgpuGroup = (
+    <>
+      <Group title={nativeOffered ? t('models.page.webgpuTitle', 'WASM/WebGPU engine') : t('models.page.sessionTitle', 'Models for the session (the “This device” service)')}
+        hint={nativeOffered
+          ? t('models.page.webgpuHintNamed', 'Runs in the app’s own window and uses the GPU when there is one. Stages set to “{{provider}}” in “Languages and line-up” use the models downloaded here.',
+            { provider: t(providerNameKey('local_inference'), 'This device (WASM/WebGPU)') })
+          : t('models.page.aedLocalHint', 'CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese translation, use a WebGPU model or a company endpoint.')}>
         {stageGroups.map(({ stage, shown, installed }) => {
           const title = t(TAGS[stage][0], TAGS[stage][1]);
           return (
-            // Anchored for an engine slot's "Browse library…" (B-20): the page scrolls here and lights the group.
             <div key={stage} className="models-stage" role="group" aria-label={title} id={`models-${stage}-section`}>
               <h4 className="models-stage__title">{title}</h4>
               <div className="models-stage__shown">{shown.map((m) => sessionRow(m))}</div>
@@ -269,14 +294,96 @@ export function ModelsPage({ locked, settings, pair }: { locked: boolean; settin
           );
         })}
       </Group>
-
       <Group title={t('models.page.pgxGuideTitle', 'PGX-class WebGPU picks')}
         hint={t('models.page.pgxGuideHint', 'Built-in WebGPU picks sized for PGX’s GB10 GPU and 128 GB unified-memory profile. Recommendations use the hardware specification; downloading requires WebGPU, and the model variant follows this device’s features.')}>
         {[...PGX_WEBGPU_MODELS].map((id) => MODEL_MANIFEST.find((m) => m.id === id)).filter((m): m is ModelManifestEntry => Boolean(m))
           .map((m) => sessionRow(m, t('models.page.pgxWebGpuTag', 'PGX profile pick · WebGPU')))}
       </Group>
+    </>
+  );
 
-      <Group title={t('models.page.helpersTitle', 'Helper models')} hint={t('models.page.helpersHint', 'Small models that belong to no one stage.')}>
+  const engineGroup = engineShown && (() => {
+    const name = t('engine.ready', 'Engine {{version}}', { version: engineVersion ?? '' }).trim();
+    const size = formatBytes(engineBytes);
+    const question = t('models.page.engineConfirm', 'Remove the on-device engine?');
+    return (
+      <Group title={t('models.page.engineTitle', 'On-device engine')}
+        hint={nativeOffered
+          ? t('models.page.engineHintNative', 'The engine the native models run on.')
+          : t('models.page.engineHint', 'The desktop engine earlier versions downloaded to run models on this computer. The “This device” service no longer uses it; remove it to free the space.')}>
+        <ModelRow tag={t('models.page.tag.engine', 'Desktop')} name={name}
+          meta={<span>{t('engine.onDisk', '{{size}} on disk', { size })}</span>}
+          confirm={asking === 'engine' && (
+            <Confirm question={question} locked={locked} notes={[t('models.page.engineFrees', 'Frees {{size}}.', { size })]}
+              onNo={() => setAsking(null)} onYes={() => { setAsking(null); void useNativeModelStore.getState().removeBundle(); }} />
+          )}>
+          <button type="button" className="model-row__btn" disabled={locked || engineStatus === 'installing'}
+            aria-label={`${t('models.page.remove', 'Remove')}: ${name}`} onClick={() => setAsking('engine')}>
+            {t('models.page.remove', 'Remove')}
+          </button>
+        </ModelRow>
+      </Group>
+    );
+  })();
+
+  const tabLabel = (name: string, n: number, bytes: number) => (
+    <>
+      <span className="models-tabs__name">{name}</span>
+      <span className="models-tabs__meta">{n > 0 ? t('models.page.tabMeta', '{{count}} downloaded, {{size}}', { count: n, size: formatBytes(bytes) }) : t('models.page.tabNone', 'None downloaded')}</span>
+    </>
+  );
+
+  return (
+    <div className="models-page">
+      <div className="models-page__summary">
+        <span>{anything
+          ? t('models.page.summary', '{{count}} downloaded, {{size}} in all', { count, size: formatBytes(storageMb * MB + nativeBytes) })
+          : t('models.storageEmpty', 'No models downloaded yet.')}</span>
+        <span className="models-page__links">
+          {nativeOffered && (
+            <button type="button" className="models-page__link"
+              onClick={() => document.getElementById('models-helpers-section')?.scrollIntoView?.({ block: 'start' })}>
+              {t('models.page.toHelpers', 'Helper models')}
+            </button>
+          )}
+          {anything && (
+            <button type="button" className="models-page__link" disabled={locked} onClick={() => setAsking('clear-all')}>{t('models.clearAll', 'Clear all')}</button>
+          )}
+        </span>
+      </div>
+      {asking === 'clear-all' && (
+        <div className="models-page__confirm">
+          <Confirm question={t('models.confirmClearAll', 'Delete all models?')} locked={locked}
+            notes={[t('engineUi.clearAllKeepsPicks', 'Your selections are remembered and return when models are downloaded again.')]}
+            onNo={() => setAsking(null)} onYes={() => void clearAll()} />
+        </div>
+      )}
+      {nativeOffered ? (
+        <>
+          <div className="models-tabs" role="tablist" ref={tabs} aria-label={t('models.page.tabs', 'Engine')}>
+            <button type="button" role="tab" id="models-tab-native" aria-selected={tab === 'native'} aria-controls="models-panel"
+              className={`models-tabs__tab${tab === 'native' ? ' models-tabs__tab--on' : ''}`} onClick={() => chooseTab('native')}>
+              {tabLabel(t('models.page.nativeTab', 'Native engine'), nativeReady.length, nativeBytes)}
+            </button>
+            <button type="button" role="tab" id="models-tab-webgpu" aria-selected={tab === 'webgpu'} aria-controls="models-panel"
+              className={`models-tabs__tab${tab === 'webgpu' ? ' models-tabs__tab--on' : ''}`} onClick={() => chooseTab('webgpu')}>
+              {tabLabel(t('models.page.webgpuTab', 'WASM/WebGPU engine'), sessionDownloaded, webgpuBytes)}
+            </button>
+          </div>
+          <div role="tabpanel" id="models-panel" aria-labelledby={`models-tab-${tab}`}>
+            {tab === 'native' ? (
+              <>
+                <Group title={t('models.page.nativeTab', 'Native engine')} hint={t('models.page.nativeHint', 'Ships with the app and runs on this computer.')}>
+                  <NativeModelsGroup locked={locked} />
+                </Group>
+                {engineGroup}
+              </>
+            ) : webgpuGroup}
+          </div>
+        </>
+      ) : webgpuGroup}
+
+      <Group id="models-helpers-section" title={t('models.page.helpersTitle', 'Helper models')} hint={t('models.page.helpersHint', 'Small models that belong to no one stage.')}>
         {turnEntry && (
           <ModelRow tag={t('models.page.tag.turn', 'Turn end')} name={turnEntry.name}
             meta={<><span>{t('models.page.turnMeta', 'Tells when you have finished speaking; turned on in the speech mode options')}</span><span>{formatBytes(SMART_TURN_TOTAL_BYTES)}</span></>}
@@ -329,27 +436,7 @@ export function ModelsPage({ locked, settings, pair }: { locked: boolean; settin
         </Group>
       )}
 
-      {engineShown && (() => {
-        const name = t('engine.ready', 'Engine {{version}}', { version: engineVersion ?? '' }).trim();
-        const size = formatBytes(engineBytes);
-        const question = t('models.page.engineConfirm', 'Remove the on-device engine?');
-        return (
-          <Group title={t('models.page.engineTitle', 'On-device engine')}
-            hint={t('models.page.engineHint', 'The desktop engine earlier versions downloaded to run models on this computer. The “This device” service no longer uses it; remove it to free the space.')}>
-            <ModelRow tag={t('models.page.tag.engine', 'Desktop')} name={name}
-              meta={<span>{t('engine.onDisk', '{{size}} on disk', { size })}</span>}
-              confirm={asking === 'engine' && (
-                <Confirm question={question} locked={locked} notes={[t('models.page.engineFrees', 'Frees {{size}}.', { size })]}
-                  onNo={() => setAsking(null)} onYes={() => { setAsking(null); void useNativeModelStore.getState().removeBundle(); }} />
-              )}>
-              <button type="button" className="model-row__btn" disabled={locked || engineStatus === 'installing'}
-                aria-label={`${t('models.page.remove', 'Remove')}: ${name}`} onClick={() => setAsking('engine')}>
-                {t('models.page.remove', 'Remove')}
-              </button>
-            </ModelRow>
-          </Group>
-        );
-      })()}
+      {!nativeOffered && engineGroup}
 
       {importTarget && (
         <ModelImportModal isOpen modelId={importTarget.id} modelName={importTarget.name}

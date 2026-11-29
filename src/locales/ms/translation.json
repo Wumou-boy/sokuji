@@ -12,14 +12,14 @@
     "signIn": "Log Masuk",
     "signUp": "Daftar",
     "signInRequired": "<signInLink>Log masuk atau daftar</signInLink> untuk menggunakan Kizuna AI — tiada kunci API diperlukan.",
-    "checking": "Menyemak...",
     "dismiss": "Ketepikan",
     "none": "Tiada",
     "retry": "Cuba lagi",
     "topUp": "Tambah nilai",
     "translatedInto": "diterjemahkan ke",
     "translatedFrom": "diterjemahkan daripada",
-    "translatedBothWays": "diterjemahkan dua hala"
+    "translatedBothWays": "diterjemahkan dua hala",
+    "checking": "Menyemak..."
   },
   "settings": {
     "title": "Tetapan",
@@ -115,8 +115,8 @@
     "helpEmailTooltip": "Laporkan pepijat atau dapatkan bantuan",
     "diagnosticLogs": "Log diagnostik",
     "diagnosticLogsTooltip": "Merekod perkara yang dilakukan oleh aplikasi supaya anda boleh melampirkannya pada laporan pepijat. Dimatikan secara lalai. Apabila dihidupkan, butang “Log” muncul di bar tajuk, dan tetapan kekal hidup selepas dimulakan semula.",
-    "localSpeakerRecognition": "Local speaker recognition",
-    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
+    "shareUsageData": "Kongsi data penggunaan",
+    "shareUsageDataLine": "Bantu kami menambah baik AED Translator: merekod halaman dan ciri yang anda gunakan, tidak pernah mesej atau kandungan lain.",
     "appearance": "Penampilan",
     "appearanceTooltip": "Rupa aplikasi. “Sistem” menggunakan tetapan cerah atau gelap sistem pengendalian.",
     "appearanceMode": {
@@ -174,6 +174,7 @@
     "vadMinSilenceDurationTooltip": "Tempoh senyap minimum untuk memisahkan segmen pertuturan. Nilai lebih pendek memisahkan ayat lebih cepat, nilai lebih panjang menunggu jeda yang lebih semula jadi.",
     "vadMaxSpeechDuration": "Tempoh Pertuturan Maksimum",
     "vadMaxSpeechDurationTooltip": "Tempoh terpanjang satu segmen pertuturan sebelum dipecahkan. Sesetengah model memecah lebih awal, pada segmen terpanjang yang ditranskripsi dengan betul.",
+    "turnDetectionLimitNote": "Model ini memecahkan ujaran yang lebih panjang daripada {{seconds}} s.",
     "vadPreSpeechPadDuration": "Penimbal Sebelum Pertuturan",
     "vadPreSpeechPadDurationTooltip": "Menyimpan audio sejurus sebelum pertuturan dikesan, supaya bunyi pertama ayat tidak terpotong. Nilai yang lebih besar turut menghantar lebih banyak hingar sebelum anda bercakap kepada pengecaman.",
     "smartTurn": "Pintar",
@@ -353,6 +354,8 @@
     "voiceIHear": "Suara yang saya dengar",
     "voiceIHearSame": "Sama dengan suara yang didengar pihak lain, jadi {{voice}} membaca sebagai gantinya.",
     "voiceCustom": "Suara tersuai",
+    "localSpeakerRecognition": "Local speaker recognition",
+    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
     "translateDetectParticipantLanguage": "Kesan bahasa Cina, Jepun dan Inggeris pihak satu lagi secara automatik",
     "translateDetectParticipantLanguageHelp": "Jika bahasa pihak satu lagi ialah bahasa Cina, Jepun atau Inggeris, bahasa setiap sari kata dikenal pasti daripada teks asal. Bahasa sasaran terjemahan kekal seperti yang dipilih.",
     "incomingLanguage": "Incoming language",
@@ -583,7 +586,7 @@
       "voiceGroupClone": "Pengklonan suara",
       "voiceSummaryCloneMine": "Suara anda sendiri (diklon)",
       "voiceSummaryCloneTheirs": "Suara pihak lain sendiri (diklon)",
-      "keyRegion": "Wilayah kunci: {{region}}",
+      "keyRegion": "Wilayah kunci: {{region}} · {{availability}}",
       "screenContext": "Konteks skrin",
       "screenContextTooltip": "Membolehkan model melihat satu tetingkap, tab atau skrin yang anda pilih, supaya nama dan istilah padanya dikenali dan diterjemahkan seperti yang tertulis. Segala-galanya dalam kawasan itu dihantar sebagai gambar ke perkhidmatan Qwen Alibaba Cloud, di rantau sesi ini; Kizuna AI tidak pernah menerimanya. Selagi dihidupkan, ia menambah caj untuk setiap saat pertuturan — pada bil Alibaba Cloud anda jika menggunakan kunci sendiri, atau mengikut halaman harga akaun anda dengan akaun Kizuna AI; dalam mod Kedua-duanya, sesi setiap arah dicaj.",
       "screenContextPicked": "Model akan melihat: {{name}}",
@@ -617,6 +620,7 @@
     },
     "local_inference": {
       "name": "Peranti ini",
+      "nameWithNative": "Peranti ini (WASM/WebGPU)",
       "description": "Berfungsi selepas model dimuat turun ke komputer ini; kali pertama perlu memuat turun beberapa GB.",
       "modelAsr": "ASR",
       "modelTranslation": "MT",
@@ -624,7 +628,7 @@
       "note": "Percuma · luar talian"
     },
     "local_native": {
-      "name": "Percuma (Native)",
+      "name": "Peranti ini (Native)",
       "description": "Pengecaman pertuturan percuma (ASR) + Terjemahan + Sintesis pertuturan (TTS)"
     },
     "unknown": {
@@ -975,7 +979,7 @@
     "hwMemory": "Memori",
     "hwSize": "Saiz",
     "hwRepo": "Repo",
-    "computeDevice": "Peranti pengiraan",
+    "computeDevice": "Pecutan perkakasan",
     "computeDeviceTooltip": "Peranti yang menjalankan model pertuturan. Auto memilih peranti terpantas yang tersedia (GPU jika ada); CPU berfungsi di mana-mana tetapi lebih perlahan untuk model besar; GPU menggunakan Vulkan pada Windows dan Linux, serta Metal pada Apple silicon.",
     "computeDeviceTooltipTranslation": "Peranti yang menjalankan model terjemahan. Auto memilih peranti terpantas yang tersedia (GPU jika ada); CPU berfungsi di mana-mana tetapi lebih perlahan untuk model besar; GPU menggunakan Vulkan pada Windows dan Linux, serta Metal pada Apple silicon.",
     "computeDeviceTooltipTts": "Peranti yang menjalankan model sintesis pertuturan. Auto memilih peranti terpantas yang tersedia (GPU jika ada); CPU berfungsi di mana-mana tetapi lebih perlahan untuk model besar; GPU menggunakan Vulkan pada Windows dan Linux, serta Metal pada Apple silicon.",
@@ -1043,6 +1047,21 @@
       "remove": "Alih keluar",
       "engineConfirm": "Alih keluar enjin setempat?",
       "engineFrees": "Mengosongkan {{size}}.",
+      "nativeTab": "Enjin natif",
+      "webgpuTab": "Enjin WASM/WebGPU",
+      "webgpuTitle": "Enjin WASM/WebGPU",
+      "nativeHint": "Disertakan bersama aplikasi dan dijalankan pada komputer ini.",
+      "engineHintNative": "Enjin tempat model natif dijalankan.",
+      "tabMeta": "{{count}} dimuat turun, {{size}}",
+      "tabNone": "Tiada yang dimuat turun",
+      "tabs": "Enjin",
+      "toHelpers": "Model pembantu",
+      "downloadedChoose": "Dimuat turun. Pilih dalam “Bahasa dan susunan” untuk menggunakannya dalam sesi.",
+      "goChoose": "Pilih",
+      "dismiss": "Ketepikan",
+      "webgpuHintNamed": "Dijalankan dalam tetingkap aplikasi itu sendiri dan menggunakan GPU jika ada. Peringkat yang ditetapkan kepada “{{provider}}” dalam “Bahasa dan susunan” menggunakan model yang dimuat turun di sini.",
+      "otherDirection": "Memaparkan model untuk {{from}} → {{to}}, arah asal anda datang.",
+      "showDirection": "Papar {{from}} → {{to}}",
       "aedLocalHint": "CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese, use WebGPU or a company endpoint.",
       "laptopCpu": "Laptop · CPU",
       "laptopGpu": "Laptop · WebGPU required",
@@ -1059,7 +1078,47 @@
       "pgxHyMeta": "Translation candidate for llama.cpp. Existing results are local RTX 5080 replay and synthetic stream proxies, not PGX measurements.",
       "pgxSenseMeta": "Speech recognition candidate. Existing results are local benchmark runs, not PGX measurements; this is not exposed by the text endpoint.",
       "pgxConfigure": "Configure OpenAI-compatible endpoint"
-    }
+    },
+    "streaming": "Penstriman",
+    "faster": "Lebih pantas",
+    "gradeNone": "Ketepatan dalam {{language}} tidak diukur",
+    "speedNone": "Kelajuan tidak diukur",
+    "gradeHelp": {
+      "title": "Ketepatan dalam {{language}}: {{grade}}",
+      "measured": "Kadar ralat yang diukur: {{error}}%",
+      "below": "di bawah {{to}}%",
+      "band": "{{from}}–{{to}}%",
+      "above": "{{from}}% atau lebih",
+      "subGrades": "A, B dan C masing-masing dibahagikan kepada tiga: {{plus}} ialah {{a}}–{{b}}%, {{plain}} {{b}}–{{c}}%, {{minus}} {{c}}–{{d}}%.",
+      "method": "Kadar ralat ialah bahagian pertuturan yang tersilap dikenali oleh model pada rakaman ujian FLEURS, diukur pada versi Q8_0 model itu. Suara, mikrofon dan bunyi bising anda sendiri akan mengubah keputusan."
+    },
+    "speedHelp": {
+      "title": "Kelajuan: {{level}} daripada {{max}}",
+      "measured": "Diukur: {{seconds}} s untuk memproses rakaman 30 saat",
+      "within": "dalam {{seconds}} s",
+      "over": "melebihi {{seconds}} s",
+      "method": "Masa yang diambil oleh model untuk memproses rakaman 30 saat pada komputer ujian katalog (komputer riba AMD Ryzen 4750U, menggunakan GPU-nya). Komputer anda mungkin lebih pantas atau lebih perlahan."
+    },
+    "importError": {
+      "import_missing": "Fail ini tiada: {{names}}. Muat turun fail tersebut dan import semula.",
+      "import_not_gguf": "{{name}} bukan fail model GGUF.",
+      "import_unreadable": "{{name}} tidak dapat dibaca, atau kosong.",
+      "import_mismatch": "{{name}} bukan fail yang diterbitkan (sha256nya bermula dengan {{got}}, sepatutnya {{expected}}). Muat turun semula.",
+      "import_not_importable": "Model ini tidak boleh diimport secara manual.",
+      "import_failed": "Import gagal."
+    },
+    "importDropSubFile": "Pilih fail yang telah dimuat turun. Kekalkan nama fail seperti sedia ada.",
+    "importNoPath": "Lokasi fail yang dipilih tidak dapat dibaca. Pilih fail itu semula menggunakan pemilih fail.",
+    "importReason": {
+      "html": "HTML diterima dan bukannya kandungan yang dijangka (kemungkinan ralat 404 atau CDN)",
+      "size": "saiz tidak sepadan: dijangka ~{{expected}} bait, diterima {{got}} bait",
+      "magic_wasm": "nombor ajaib WASM tiada",
+      "magic_onnx": "awalan protobuf tiada",
+      "json": "kandungan bukan JSON yang sah",
+      "empty": "fail kosong",
+      "invalid": "tidak sah"
+    },
+    "importNeedAll": "{{count}} masih tiada — tambah semua fail untuk mengimport model."
   },
   "notes": {
     "stageAsr": "pengecaman suara",
@@ -1312,13 +1371,14 @@
       "anyUseCase": "Semua kegunaan",
       "anyStyle": "Semua gaya"
     },
+    "noneChosen": "Tiada suara dipilih",
+    "defaultVoice": "Suara lalai",
     "recordNoSelectedMic": "Select a physical microphone in Audio settings before recording.",
     "recordSilent": "No sound reached the recorder. Check the microphone and its input volume, then try again.",
     "recordingMicrophone": "Microphone · {{name}}",
     "microphoneLevel": "Microphone input level"
   },
   "echoNotice": {
-    "startupSpeakers": "Bunyi sistem dimainkan melalui pembesar suara. Semasa mesyuarat dalam talian, mikrofon mungkin menangkap suara pihak lain. Gunakan fon kepala untuk mengelakkan gema.",
     "ttsEcho": "Pembesar suara anda memulangkan suara terjemahan AED Translator ke mikrofon.",
     "meetingEcho": "Audio mesyuarat daripada pembesar suara anda sampai ke mikrofon.",
     "farEndEcho": "Peranti seorang peserta menggemakan terjemahan anda kembali ke mesyuarat.",
@@ -1328,7 +1388,8 @@
     "actionAskRemote": "Minta peserta itu menggunakan fon kepala.",
     "actionPickApp": "Pilih aplikasi mesyuarat sebagai sumber audio pihak lain dan bukannya audio sistem.",
     "actionChangeInput": "Pilih mikrofon fizikal sebagai peranti input.",
-    "dismiss": "Tutup"
+    "dismiss": "Tutup",
+    "startupSpeakers": "Bunyi sistem dimainkan melalui pembesar suara. Semasa mesyuarat dalam talian, mikrofon mungkin menangkap suara pihak lain. Gunakan fon kepala untuk mengelakkan gema."
   },
   "engineUi": {
     "autoValue": "Automatik · {{name}}",
@@ -1464,7 +1525,7 @@
       "createAccount": "Cipta akaun",
       "signedIn": "Log masuk berjaya. Anda boleh teruskan.",
       "managedDesc": "Daftar menggunakan alamat e-mel anda dan sahkannya melalui peti masuk anda; akaun yang disahkan mendapat kredit percubaan. Selepas itu, anda tambah nilai baki anda dan hanya membayar untuk apa yang anda gunakan.",
-      "offlineNotice": "Model pengecaman dimuat turun selepas persediaan, daripada Tetapan → Model dan storan. Terjemahan menggunakan Bing dan pertuturan menggunakan Edge: tiada apa untuk dimuat turun dan tanpa akaun; teks untuk diterjemah dan terjemahan untuk dibacakan dihantar kepada Microsoft.",
+      "offlineNotice": "Model pengecaman dimuat turun selepas persediaan, daripada Tetapan → Model setempat dan storan. Terjemahan menggunakan Bing dan pertuturan menggunakan Edge: tiada apa untuk dimuat turun dan tanpa akaun; teks untuk diterjemah dan terjemahan untuk dibacakan dihantar kepada Microsoft.",
       "pendingKey": "Anda boleh menambah kunci kemudian dalam Tetapan → Akaun dan kunci. Mula kekal dikunci sehingga kunci disahkan.",
       "pendingSignIn": "Anda boleh log masuk kemudian daripada butang Akaun. Mula kekal dikunci sehingga itu.",
       "ownKeyDesc": "Kunci ini disimpan pada peranti ini sahaja, dan aplikasi menghubungi penyedia terus dari sini — ia tidak pernah sampai ke Kizuna AI. Anda membayar penyedia untuk apa yang anda gunakan.",
@@ -1611,6 +1672,8 @@
     "transcription_failed": "Sebahagian pertuturan tidak dapat ditranskripkan: {{detail}}",
     "translation_failed": "Satu terjemahan gagal: {{detail}}",
     "translation_unavailable": "Tiada model terjemahan untuk arah ini: pertuturannya hanya ditranskripkan.",
+    "turn_detection_overloaded": "Pengesanan giliran bercakap tidak dapat mengikuti kelajuan pada peranti ini.",
+    "turn_detection_unavailable": "Pengesanan giliran bercakap tidak dapat dimulakan: {{detail}}",
     "local_models_missing": "Sila muat turun model yang diperlukan dalam Tetapan untuk bermula.",
     "no_microphone": "Konfigurasikan peranti untuk mod ini bagi bermula.",
     "silent_no_permission": "Belum ada audio diterima daripada sumber yang dipilih. Jika ia sedang dimainkan tetapi tiada apa yang diterjemahkan, benarkan AED Translator di System Settings > Privacy & Security > System Audio Recording Only (macOS), kemudian mulakan sesi semula.",
@@ -1629,6 +1692,9 @@
     "org_insufficient_balance": "Minta pemilik organisasi menambah nilai, atau gunakan baki peribadi anda.",
     "org_insufficient_balance_owner": "Tambah nilai {{organization}}, atau gunakan baki peribadi anda.",
     "org_insufficient_balance_owner_unnamed": "Tambah nilai organisasi anda, atau gunakan baki peribadi anda.",
+    "org_budget_exhausted": "Baki organisasi yang boleh digunakan oleh sesi ini telah habis. Baki selebihnya mungkin ditahan oleh sesi lain yang sedang berjalan; cuba lagi apabila sesi itu tamat. Anda juga boleh meminta pemilik organisasi menambah nilai, atau menggunakan baki peribadi anda.",
+    "org_budget_exhausted_owner": "Baki {{organization}} yang boleh digunakan oleh sesi ini telah habis. Baki selebihnya mungkin ditahan oleh sesi lain yang sedang berjalan; cuba lagi apabila sesi itu tamat. Anda juga boleh menambah nilai {{organization}}, atau menggunakan baki peribadi anda.",
+    "org_budget_exhausted_owner_unnamed": "Baki organisasi yang boleh digunakan oleh sesi ini telah habis. Baki selebihnya mungkin ditahan oleh sesi lain yang sedang berjalan; cuba lagi apabila sesi itu tamat. Anda juga boleh menambah nilai organisasi anda, atau menggunakan baki peribadi anda.",
     "not_org_member": "Anda bukan lagi ahli {{organization}}.",
     "not_org_member_unnamed": "Anda bukan lagi ahli organisasi anda.",
     "org_wallet_frozen": "Akaun {{organization}} digantung. Hubungi pemiliknya, atau gunakan baki peribadi anda.",
@@ -1876,12 +1942,12 @@
       "lineup": "Bahasa dan susunan",
       "words": "Senarai perkataan dan latar",
       "accounts": "Akaun dan kunci",
-      "models": "Model dan storan",
+      "models": "Model setempat dan storan",
       "audio": "Audio",
       "display": "Paparan",
       "history": "Sejarah dan nota",
-      "usage": "Kuota token",
-      "general": "Umum"
+      "general": "Umum",
+      "usage": "Kuota token"
     },
     "groups": {
       "session": "Sesi",
@@ -1898,8 +1964,8 @@
       "audio": "mikrofon, penindasan hingar, gema, pembesar suara, fon kepala, pantau, passthrough, mikrofon maya, audio sistem",
       "display": "fon, saiz, warna, padat, sari kata, kapsyen, pratonton",
       "history": "sejarah, nota, folder",
-      "usage": "penggunaan, token, kuota, baki",
-      "general": "bahasa antara muka, rupa, tema, kemas kini, log, persediaan, bantuan, versi"
+      "general": "bahasa antara muka, rupa, tema, kemas kini, log, persediaan, bantuan, versi",
+      "usage": "penggunaan, token, kuota, baki"
     },
     "accounts": {
       "addKey": "Tambah kunci",
@@ -1917,6 +1983,8 @@
       "signedInBalance": "Telah log masuk; baki {{amount}}",
       "localModels": "Berjalan pada komputer ini; {{count}} model dimuat turun, jumlah {{size}}",
       "localNone": "Berjalan pada komputer ini; belum ada model dimuat turun",
+      "localNative": "Enjin natif, menyokong lebih banyak model pengecaman dan berprestasi lebih baik. Dijalankan pada komputer ini; tiada kunci awan diperlukan",
+      "localWebgpu": "Berkongsi satu enjin dengan sambungan pelayar, jadi tidak sepantas itu. Dijalankan pada komputer ini; tiada kunci awan diperlukan",
       "soniox": {
         "save": "Simpan dan cari rantaunya",
         "finding": "Mencari rantau kunci ini…",

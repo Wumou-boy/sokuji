@@ -2,7 +2,9 @@
 
 AED Translator is an internal Windows translation tool based on [Sokuji](https://github.com/kizuna-ai-lab/sokuji). The upstream project and this derivative are licensed under [AGPL-3.0](LICENSE).
 
-AED Translator is distributed as a Windows ZIP. To install a new build, extract the package and launch `AED Translator.exe`.
+AED Translator V0.3.7 is based on Sokuji v0.52.0. To update on Windows, close AED, extract the new ZIP and launch `AED Translator.exe`. Settings and meeting history use the same Windows profile across versions. The desktop app does not check for application, driver or meeting-notes template updates in the background.
+
+The Windows package includes the native CPU/Vulkan engine. Model weights can be downloaded or imported in Settings. When building from source, run `npm run fetch:native` to fetch the pinned native runtime before packaging.
 
 ## Upstream project documentation
 

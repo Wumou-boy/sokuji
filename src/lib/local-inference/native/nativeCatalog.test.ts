@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { voiceCapability, requiresVoiceClip, resolveNativeTts, resolveNativeTranslation, requiredNativeModels, nativeAsrCards, nativeTranslationCards, nativeTtsCards, supportsLanguage, compatibleNativeAsr, incompatibleNativeAsr, nativeAsrIncompatibleCards, nativeAsrForLanguage, tierLabel, hardwareGated, gpuTierAvailable, formatRtf, formatTps, estimateNativeMemoryByDevice, formatMemMb, actualNativeMemoryByDevice, resolvedTierState, statusReposFor, pinsFromSelections, defaultTtsVoice, curatedBuiltinVoices, infoToCard, frameworkLabel, accelApiLabel, buildBackendTooltipRows, supportsCustomPrompt } from './nativeCatalog';
+import { voiceCapability, requiresVoiceClip, resolveNativeTts, resolveNativeTranslation, requiredNativeModels, nativeAsrCards, nativeTranslationCards, nativeTtsCards, supportsLanguage, compatibleNativeAsr, incompatibleNativeAsr, nativeAsrIncompatibleCards, nativeAsrForLanguage, tierLabel, hardwareGated, gpuTierAvailable, formatRtf, formatTps, estimateNativeMemoryByDevice, formatMemMb, actualNativeMemoryByDevice, resolvedTierState, statusReposFor, pinsFromSelections, defaultTtsVoice, curatedBuiltinVoices, infoToCard, frameworkLabel, accelApiLabel, buildBackendTooltipRows, supportsCustomPrompt, isAedNativeModel } from './nativeCatalog';
 import type { NativeModelInfo, NativeVoiceInfo } from './nativeProtocol';
 
 const V = (name: string, language: string | undefined, curated: boolean, def = false): NativeVoiceInfo =>
@@ -57,6 +57,16 @@ const TTS_CAT: Record<string, NativeModelInfo> = {
 };
 
 describe('nativeCatalog', () => {
+  it('keeps the AED native shelf to laptop or PGX-sized catalog entries without hard-coding language', () => {
+    const asr = (id: string, languages: string[], sizeBytes: number, deviceMemBytes?: number) =>
+      M(id, 'asr', languages, 0, false, { sizeBytes, deviceMemBytes });
+    expect(isAedNativeModel(asr('sense-voice', ['zh', 'en', 'ja', 'yue'], 900_000_000))).toBe(true);
+    expect(isAedNativeModel(asr('cantonese-only', ['yue'], 200_000_000))).toBe(true);
+    expect(isAedNativeModel(asr('large-laptop', ['multi'], 1_500_000_000))).toBe(false);
+    expect(isAedNativeModel(asr('pgx-asr', ['multi'], 3_500_000_000, 128 * 1_073_741_824))).toBe(true);
+    expect(isAedNativeModel(M('unknown-size', 'asr', ['multi'], 0))).toBe(false);
+  });
+
   it('nativeTranslationCards: multilingual always, opus only for the matching pair', () => {
     const zhEn = nativeTranslationCards('zh', 'en', TR_CAT).map((c) => c.selectId);
     expect(zhEn).toEqual(['qwen2.5-0.5b', 'qwen3-0.6b', 'opus-mt-zh-en']);

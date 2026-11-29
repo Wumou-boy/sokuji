@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { NativeModelClient } from '../lib/local-inference/native/NativeModelClient';
-import type { NativeModelState, NativeModelInfo, NativeVoiceInfo, VariantInfo, HardwareInfoResultMsg, NativeDeviceProfile } from '../lib/local-inference/native/nativeProtocol';
+import type { NativeModelState, ModelFileInfo, NativeModelInfo, NativeVoiceInfo, VariantInfo, HardwareInfoResultMsg, NativeDeviceProfile } from '../lib/local-inference/native/nativeProtocol';
 import {
   statusReposFor,
   nativeAsrCards, nativeTranslationCards, nativeTtsCards,
@@ -10,8 +10,8 @@ import {
 import { isElectron } from '../utils/environment';
 import { resolveDirection } from '../lib/local-inference/selection/resolveStage';
 import { nativeCandidates } from '../lib/local-inference/selection/candidates.native';
-import { directionKey, emptyDirection, type DirectionResult, type ResolutionNote, type Selections, type Stage } from '../lib/local-inference/selection/types';
-import { reportWarning, describeCause } from '../lib/diagnostics/report';
+import { directionKey, type DirectionResult, type ResolutionNote, type Selections } from '../lib/local-inference/selection/types';
+import { reportWarning } from '../lib/diagnostics/report';
 import useLogStore from './logStore';
 
 export type NativeModelStatus = NativeModelState | 'downloading';
@@ -59,6 +59,8 @@ interface NativeModelStore {
   progress: Record<string, { downloaded: number; total: number }>;
   sizes: Record<string, number>;
   errors: Record<string, string>;
+  /** A refusal the engine coded (an import it turned down): lets the card say it in the interface's language. */
+  errorInfo: Record<string, { code: string; params: Record<string, string> }>;
   /** Per-machine model catalog from the sidecar (languages, recommended, tier availability). */
   catalog: Record<string, NativeModelInfo>;
   /** Sidecar lifecycle. Drives every native UI surface that depends on the catalog. */
@@ -121,11 +123,22 @@ interface NativeModelStore {
    *  so every refresh() caller (gate, ProviderSection) is automatically variant-aware. */
   statusRepos: Record<string, string>;
   setStatusRepos: (repos: Record<string, string>) => void;
+  /**
+   * The direction ("src→tgt") a slot's "Browse library…" opened the native library for, or null for the session's own
+   * (the pair's forward direction): the other direction's recognition, translation and speech models are not the same.
+   */
+  libraryDirection: string | null;
+  setLibraryDirection: (direction: string | null) => void;
   /** Query the sidecar for the cache status of these models (no-op if sidecar down). */
   refresh: (models: string[], repos?: Record<string, string>) => Promise<void>;
   /** Download one model, streaming progress into the store. `repo` selects a chosen
    *  variant's repo (the sidecar fetches it instead of the model's default repo). */
   download: (model: string, repo?: string) => Promise<void>;
+  /** Import files the person downloaded themselves, streaming progress into the store like a download; a refused file
+   *  lands as the model's error, in the engine's words. */
+  importFiles: (model: string, paths: string[], repo?: string) => Promise<void>;
+  /** The files a model is made of and where each is published (for downloading by hand). */
+  modelFiles: (model: string, repo?: string) => Promise<ModelFileInfo[]>;
   /** Ask the sidecar to stop an in-flight download (takes effect at a file boundary). */
   cancelDownload: (model: string) => Promise<void>;
   /** Delete one model from the sidecar cache (flips its status to absent). */
@@ -145,8 +158,8 @@ interface NativeModelStore {
    *     channel is simply skipped at connect time.
    * Returns ready + a reason, and `notes` (both directions, blocking or not)
    * for the UI to render instead of the generic `localNative*`-family
-   * strings. resolve() output IS the answer — there is nothing left to write
-   * back to settings on the caller's behalf. Mirrors the WASM
+   * strings. resolve() output IS the answer, and nothing is written back — not
+   * even a dead id: the caller owns its settings (#578 ruling 6). Mirrors the WASM
    * useModelStore.ensureSelectionReady in shape (peers, not a shared layer).
    * `read` is a thunk, called only once the sidecar is warm — see
    * NativeReadinessInput for why a snapshot would be wrong.
@@ -164,16 +177,6 @@ interface NativeModelStore {
    * manifest.
    */
   resolve: (src: string, tgt: string, selections: Selections) => DirectionResult;
-  /**
-   * The one write the resolver can cause: an id the catalog no longer knows
-   * can never resolve again, so keeping it only produces a note the user
-   * cannot act on. Garbage collection, not write-back. Reaches settingsStore
-   * via a dynamic import — same settingsStore-import path this file already
-   * uses (catalogStatusRepos / revalidateNativeProvider) — so a settings-store
-   * failure at this point degrades to "nothing pruned" rather than throwing.
-   * Mirrors modelStore.ts's `applyPrunes`, against the `localNative` slice.
-   */
-  applyPrunes: (prunes: Array<{ direction: string; stage: Stage }>) => Promise<void>;
   /** Every note the last {@link ensureSelectionReady} call produced (speaker +
    *  participant directions), for the UI to render in place of the generic
    *  `localNative*`-family strings. Plan 2 owns the rendering; this store
@@ -199,7 +202,6 @@ interface NativeModelStore {
 // Singleton management connection (separate from session-stage clients).
 const client = new NativeModelClient();
 
-// Re-run provider validation so the Start button gates with the cache state.
 /**
  * Catalog-derived statusRepos defaults: each multi-variant card's CHOSEN
  * (pinned ?? recommended) quant repo. Populated the moment the catalog lands,
@@ -250,26 +252,21 @@ export function deriveVariantRepos(cards: NativeModelInfo[], pins: Record<string
   return statusReposFor(Object.keys(vd), vd, effectivePins);
 }
 
+/**
+ * Catalog-wide pins: Local Native's own settings (#578 ruling 6), across every
+ * direction the user has touched — this runs before any direction is current.
+ * Reached through a dynamic import, as the old slice was: the provider store
+ * loads the registry, which imports this store. No entry yet, no pins.
+ */
 async function catalogStatusRepos(list: NativeModelInfo[]): Promise<Record<string, string>> {
   let pins: Record<string, string> = {};
   try {
-    const { useSettingsStore } = await import('./settingsStore');
-    const selections = useSettingsStore.getState().localNative.selections;
-    // Catalog-wide (not scoped to one pair yet — this runs before any direction
-    // is necessarily "current"), so collect pins across every direction the
-    // user has ever touched, not just the speaker/participant pair.
+    const { useProviderStore } = await import('./providerStore');
+    const settings = useProviderStore.getState().entries.local_native?.settings as { selections?: Selections } | undefined;
+    const selections = settings?.selections ?? {};
     pins = pinsFromSelections(selections, Object.keys(selections));
-  } catch { /* settings store unavailable — fall back to recommendations */ }
+  } catch { /* provider store unavailable — fall back to recommendations */ }
   return deriveVariantRepos(list, pins);
-}
-
-async function revalidateNativeProvider(): Promise<void> {
-  try {
-    const { useSettingsStore } = await import('./settingsStore');
-    if (useSettingsStore.getState().provider === 'local_native') {
-      await useSettingsStore.getState().validateApiKey();
-    }
-  } catch { /* best-effort */ }
 }
 
 // Direct main-process IPC for the self-contained bundle flow. The bundle is
@@ -303,6 +300,7 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
   progress: {},
   sizes: {},
   errors: {},
+  errorInfo: {},
   catalog: {},
   sidecarStatus: 'idle',
   engineInfo: null,
@@ -310,6 +308,7 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
   profileGeneration: null,
   reportedUnsupportedOps: new Set(),
   statusRepos: {},
+  libraryDirection: null,
   lastResolutionNotes: [],
   asrLoading: false,
   asrResolved: null,
@@ -334,6 +333,7 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
     try {
       const r = await bundleInvoke('sidecar-bundle:status');
       if (!r?.ok) return;
+      if (get().bundleStatus === 'installing') return; // an install started while this status was asked
       const base = r.sku === null ? 'unsupported' : (r.state as 'absent' | 'mismatch' | 'ready');
       // Staged bytes from an interrupted download surface as 'paused' (spec S7)
       // so the card offers Resume instead of a from-scratch Download.
@@ -374,8 +374,6 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
           bundleStatus: 'ready', bundleSku: r.sku ?? null, bundleVersion: r.version ?? null,
           bundlePhase: null, bundleStagedBytes: 0,
         });
-        // Unlock the provider gate + warm the freshly installed sidecar.
-        void revalidateNativeProvider();
       } else if (r?.cancelled) {
         set({
           bundleStatus: 'paused', bundlePhase: null,
@@ -408,7 +406,6 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
         set({ sidecarStatus: 'idle', catalog: {}, statuses: {}, engineInfo: null, deviceProfiles: null, profileGeneration: null });
         await get().refreshBundle();
         await get().refreshBundleUsage();
-        void revalidateNativeProvider();
       }
     } catch { /* best-effort */ }
   },
@@ -458,7 +455,9 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
     // stale bundle — 'mismatch' surfaces as unavailable + the card's update CTA.
     set({ sidecarStatus: 'starting' });
     await get().refreshBundle();
-    if (get().bundleStatus === 'mismatch') {
+    // A bundle still installing is not booted half-written. The install's end changes bundleStatus, which Local
+    // Native's readiness watch keys on (nativeReadinessKey), so the next check boots the finished engine.
+    if (get().bundleStatus === 'mismatch' || get().bundleStatus === 'installing') {
       set({ sidecarStatus: 'unavailable', engineInfo: null, deviceProfiles: null, profileGeneration: null });
       return;
     }
@@ -548,21 +547,26 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
 
   retrySidecar: async () => {
     set({ sidecarStatus: 'idle', engineInfo: null, deviceProfiles: null, profileGeneration: null });
+    // The provider's readiness watch sees the lifecycle move and re-checks (#578 ruling 6).
     await get().ensureCatalog();
-    // validateApiKey owns settingsStore's validationMessage / isApiKeyValid
-    // (the Start-button gate and the provider banner); nothing else re-runs it
-    // after a manual retry, so a successful boot would leave a stale
-    // "unavailable" message and a locked Start button without this.
-    await revalidateNativeProvider();
   },
 
   setStatusRepos: (repos) => set({ statusRepos: repos }),
+  setLibraryDirection: (direction) => set({ libraryDirection: direction }),
 
   refresh: async (models, repos) => {
     if (!models.length) return;
     try {
       const result = await client.status(models, repos ?? get().statusRepos);
-      set((s) => ({ statuses: { ...s.statuses, ...result } }));
+      // A running download keeps its status: the sidecar answers 'absent' until
+      // its files are complete, and the download sets the final one (#578).
+      set((s) => {
+        const statuses = { ...s.statuses };
+        for (const [model, status] of Object.entries(result)) {
+          if (s.statuses[model] !== 'downloading') statuses[model] = status;
+        }
+        return { statuses };
+      });
     } catch {
       // sidecar not available — leave statuses untouched
     }
@@ -574,6 +578,8 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
       statuses: { ...s.statuses, [model]: 'downloading' },
       progress: { ...s.progress, [model]: { downloaded: 0, total: 0 } },
       errors: { ...s.errors, [model]: '' },
+      // An earlier import's coded refusal goes too: a download that fails shows its own cause.
+      errorInfo: Object.fromEntries(Object.entries(s.errorInfo).filter(([k]) => k !== model)),
     }));
     try {
       const status = await client.download(model, (p) =>
@@ -583,7 +589,6 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
         statuses: { ...s.statuses, [model]: status === 'ready' ? 'ready' : 'absent' },
         errors: { ...s.errors, [model]: '' },
       }));
-      if (status === 'ready') await revalidateNativeProvider();
     } catch (err) {
       set((s) => ({
         statuses: { ...s.statuses, [model]: 'absent' },
@@ -591,6 +596,29 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
       }));
     }
   },
+
+  importFiles: async (model, paths, repo) => {
+    set((s) => ({
+      statuses: { ...s.statuses, [model]: 'downloading' },
+      progress: { ...s.progress, [model]: { downloaded: 0, total: 0 } },
+      errors: { ...s.errors, [model]: '' },
+      errorInfo: Object.fromEntries(Object.entries(s.errorInfo).filter(([k]) => k !== model)),
+    }));
+    try {
+      const status = await client.importFiles(model, paths, (p) =>
+        set((s) => ({ progress: { ...s.progress, [model]: { downloaded: p.downloaded, total: p.total } } })), repo);
+      set((s) => ({ statuses: { ...s.statuses, [model]: status === 'ready' ? 'ready' : 'absent' }, errors: { ...s.errors, [model]: '' } }));
+    } catch (err) {
+      const coded = err as { code?: string; params?: Record<string, string> };
+      set((s) => ({
+        statuses: { ...s.statuses, [model]: 'absent' },
+        errors: { ...s.errors, [model]: err instanceof Error ? err.message : String(err) },
+        errorInfo: coded.code ? { ...s.errorInfo, [model]: { code: coded.code, params: coded.params ?? {} } } : s.errorInfo,
+      }));
+    }
+  },
+
+  modelFiles: (model, repo) => client.files(model, repo),
 
   cancelDownload: async (model) => {
     // Fire the signal; the in-flight download() resolves 'cancelled' and flips the
@@ -610,7 +638,6 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
       // sidecar refused/unavailable — keep the best-effort 'absent' (the model is
       // hidden either way; readiness re-checks against the real cache on next refresh).
     }
-    await revalidateNativeProvider();
   },
 
   isReady: (models) => models.length > 0 && models.every((m) => get().statuses[m] === 'ready'),
@@ -623,7 +650,8 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
       const bundle = get().bundleStatus;
       const reason: NativeReadinessReason =
         bundle === 'mismatch' ? 'engine-mismatch'
-        : (bundle === 'absent' || bundle === 'paused') ? 'engine-absent'
+        // Installing reads as not installed yet: the engine card shows the download, and Start waits for it.
+        : (bundle === 'absent' || bundle === 'paused' || bundle === 'installing') ? 'engine-absent'
         : status === 'unavailable' ? 'unavailable'
         : 'starting';
       return { ready: false, reason, notes: [] };
@@ -631,35 +659,12 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
     // Settings are read HERE, not at the call site: the warmup above can take
     // seconds on a cold start, during which the user may change the pair or
     // toggle text-only. The pre-facade gate read them at this same point.
-    const { selection, textOnly } = read();
+    const { selection, selections, mode: audioMode, textOnly, needs = { asr: true, translation: true } } = read();
     const catalog = get().catalog;
-    // Selections are reached via a dynamic import — same path
-    // catalogStatusRepos/revalidateNativeProvider already use in this file —
-    // rather than a static one, to avoid a circular static import with
-    // settingsStore.ts (which already dynamically imports this module).
-    // Unavailable settings store degrades to "nothing explicit", i.e. every
-    // stage resolves purely from the catalog.
-    let selections: Selections = {};
-    try {
-      const { useSettingsStore } = await import('./settingsStore');
-      selections = useSettingsStore.getState().localNative.selections;
-    } catch (err) {
-      // settings store unavailable — resolve with no explicit selections.
-      // Logged so a broken import graph doesn't silently masquerade as "no
-      // selections yet".
-      reportWarning('NativeModelStore', `ensureSelectionReady: settings store unavailable, resolving with no explicit selections: ${describeCause(err)}`, { cause: err });
-    }
     const speakerDir = directionKey(selection.sourceLanguage, selection.targetLanguage);
     const participantDir = directionKey(selection.targetLanguage, selection.sourceLanguage);
-    // The mandatory leg follows the audio mode (see the ready verdict below);
-    // read it up front so pin priority and the status refresh judge the SAME
-    // leg the gate does. Picker position, not lockedMode — see the verdict's
-    // own comment.
-    let audioMode: 'speaker' | 'participant' | 'both' = 'speaker';
-    try {
-      const { default: useAudioStore } = await import('./audioStore');
-      audioMode = useAudioStore.getState().mode;
-    } catch { /* default: speaker */ }
+    // The mandatory leg follows the caller's mode (see the ready verdict
+    // below): pin priority and the status refresh judge the SAME leg the gate does.
     const mandatoryFirst = audioMode === 'participant'
       ? [participantDir, speakerDir] : [speakerDir, participantDir];
     // Pins now live on the (direction, stage) that chose them — collect only
@@ -694,16 +699,11 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
 
     // Resolve BOTH the speaker (src→tgt) and participant (tgt→src) directions
     // against the sidecar catalog + the live download statuses just refreshed
-    // above, then garbage-collect every id either resolution found dead (an id
-    // the catalog no longer knows about at all) in one combined write.
+    // above. A dead id only produces a note: nothing is written back (#578 ruling 6).
     const rawSpeaker = get().resolve(selection.sourceLanguage, selection.targetLanguage, selections);
     const speaker = textOnly ? stripTts(rawSpeaker) : rawSpeaker;
     const rawParticipant = get().resolve(selection.targetLanguage, selection.sourceLanguage, selections);
     const participant = textOnly ? stripTts(rawParticipant) : rawParticipant;
-    const prunes = [...speaker.prunes, ...participant.prunes];
-    if (prunes.length > 0) {
-      await get().applyPrunes(prunes);
-    }
 
     // requiredNativeModels/the SECOND refresh below need the SPEAKER direction's
     // resolved ids directly — resolve() already folds explicit-vs-auto,
@@ -748,10 +748,13 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
     // Audio mode was read up front (pins/refresh use it too); the picker
     // position is what Start will use — lockedMode only differs mid-session,
     // when Start is moot.
+    // A stage the caller's start would not load never blocks (#578 ruling 20).
     const mandatory = mandatoryLeg;
-    const ready = Boolean(mandatory.asr && mandatory.translation);
+    const asrMissing = needs.asr && !mandatory.asr;
+    const translationMissing = needs.translation && !mandatory.translation;
+    const ready = !asrMissing && !translationMissing;
     const reason: NativeReadinessReason = ready ? 'ready'
-      : !mandatory.asr ? 'asr-incompatible'
+      : asrMissing ? 'asr-incompatible'
       : 'translation-incompatible';
     const notes = [...speaker.notes, ...participant.notes];
     // Skip the write when nothing changes: a fresh [] reference on every call
@@ -766,31 +769,7 @@ export const useNativeModelStore = create<NativeModelStore>((set, get) => ({
 
   resolve: (src, tgt, selections) => {
     const { catalog, statuses } = get();
-    return resolveDirection(directionKey(src, tgt), selections, nativeCandidates({ catalog, statuses }));
-  },
-
-  applyPrunes: async (prunes) => {
-    if (prunes.length === 0) return;
-    try {
-      const { useSettingsStore } = await import('./settingsStore');
-      const store = useSettingsStore.getState();
-      const next = { ...store.localNative.selections };
-      for (const { direction, stage } of prunes) {
-        const dir = next[direction] ?? emptyDirection();
-        next[direction] = { ...dir, [stage]: { modelId: '' } };
-      }
-      // A direction with nothing explicit left carries no information.
-      for (const key of Object.keys(next)) {
-        const d = next[key];
-        if (!d.asr.modelId && !d.translation.modelId && !d.tts.modelId) delete next[key];
-      }
-      await store.updateLocalNative({ selections: next });
-    } catch (err) {
-      // settings store unavailable — nothing to prune. Logged (not silently
-      // swallowed) since a prune failure means a dead id survives in storage
-      // and keeps producing a note the user cannot act on.
-      reportWarning('NativeModelStore', `applyPrunes: settings store unavailable, prune skipped: ${describeCause(err)}`, { cause: err });
-    }
+    return resolveDirection(directionKey(src, tgt), selections, nativeCandidates({ catalog, statuses, selections }));
   },
 
   setAsrLoading: (v) => set({ asrLoading: v }),
@@ -838,6 +817,7 @@ export const useNativeModelStatuses = () => useNativeModelStore((s) => s.statuse
 export const useNativeModelProgress = () => useNativeModelStore((s) => s.progress);
 export const useNativeModelSizes = () => useNativeModelStore((s) => s.sizes);
 export const useNativeModelErrors = () => useNativeModelStore((s) => s.errors);
+export const useNativeModelErrorInfo = () => useNativeModelStore((s) => s.errorInfo);
 export const useNativeCatalog = () => useNativeModelStore((s) => s.catalog);
 export const useNativeLastResolutionNotes = () => useNativeModelStore((s) => s.lastResolutionNotes);
 export const useNativeAsrLoading = () => useNativeModelStore((s) => s.asrLoading);

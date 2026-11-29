@@ -6,7 +6,7 @@
 // the measured notes scripts (kept outside this repository). Only the language name is filled in.
 // A change to any text is a new version of its family, which every notes version stores. Version 2 (stage 5): each
 // prompt ends with what the data's `names` (the word list's spellings) are. Which copy is used — the built-in one or a
-// newer one from the backend — is `promptSource`'s to say; a caller that makes several calls takes one set first.
+// newer one already in the profile — is `promptSource`'s to say; a caller that makes several calls takes one set first.
 import type { WordEntry } from '../words/list';
 import { activePrompts, BUILT_IN_PROMPTS, type LivePrompts, type NotesPrompts } from './promptSource';
 

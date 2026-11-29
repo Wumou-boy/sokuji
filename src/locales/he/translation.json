@@ -12,14 +12,14 @@
     "signIn": "התחבר",
     "signUp": "הרשמה",
     "signInRequired": "<signInLink>התחבר או הירשם</signInLink> כדי להשתמש ב-Kizuna AI — ללא צורך במפתח API.",
-    "checking": "בודק...",
     "dismiss": "התעלם",
     "none": "ללא",
     "retry": "נסה שוב",
     "topUp": "טעינת יתרה",
     "translatedInto": "שפת היעד",
     "translatedFrom": "שפת המקור",
-    "translatedBothWays": "תרגום דו־כיווני"
+    "translatedBothWays": "תרגום דו־כיווני",
+    "checking": "בודק..."
   },
   "settings": {
     "title": "הגדרות",
@@ -115,8 +115,8 @@
     "helpEmailTooltip": "דווח על באגים או קבל עזרה",
     "diagnosticLogs": "יומני אבחון",
     "diagnosticLogsTooltip": "מתעד את פעולת האפליקציה כדי שתוכלו לצרף אותו לדיווח על באג. כבוי כברירת מחדל. כשהוא מופעל, מופיע בשורת הכותרת כפתור „יומנים”, וההגדרה נשארת פעילה גם אחרי הפעלה מחדש.",
-    "localSpeakerRecognition": "Local speaker recognition",
-    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
+    "shareUsageData": "שיתוף נתוני שימוש",
+    "shareUsageDataLine": "עזרו לנו לשפר את AED Translator: מתועדים הדפים והתכונות שבהם אתם משתמשים, לעולם לא הודעות או תוכן אחר.",
     "appearance": "מראה",
     "appearanceTooltip": "איך האפליקציה נראית. „מערכת” משתמש בהגדרת הבהיר או הכהה של מערכת ההפעלה.",
     "appearanceMode": {
@@ -174,6 +174,7 @@
     "vadMinSilenceDurationTooltip": "שקט מינימלי לחלוקת מקטעי דיבור. ערכים קצרים מחלקים משפטים מהר יותר, ערכים ארוכים ממתינים להפסקות טבעיות יותר.",
     "vadMaxSpeechDuration": "משך דיבור מרבי",
     "vadMaxSpeechDurationTooltip": "משך הזמן המרבי שקטע דיבור בודד יכול להימשך לפני שהוא מפוצל. חלק מהמודלים מפצלים מוקדם יותר, בקטע הארוך ביותר שהם מתמללים נכון.",
+    "turnDetectionLimitNote": "המודל הזה מפצל קטעי דיבור ארוכים מ-{{seconds}} שניות.",
     "vadPreSpeechPadDuration": "מרווח לפני דיבור",
     "vadPreSpeechPadDurationTooltip": "שומר גם את השמע שקודם לזיהוי הדיבור, כדי שהצליל הראשון של המשפט לא ייחתך. ערכים גבוהים יותר מעבירים לזיהוי גם יותר רעש שלפני תחילת הדיבור.",
     "smartTurn": "חכם",
@@ -353,6 +354,8 @@
     "voiceIHear": "הקול שאני שומע",
     "voiceIHearSame": "זהה לקול שהצד השני שומע, ולכן {{voice}} יקריא במקומו.",
     "voiceCustom": "קול מותאם אישית",
+    "localSpeakerRecognition": "Local speaker recognition",
+    "localSpeakerRecognitionHint": "Runs locally when Qwen automatic turns are used in online meetings or Face to Face.",
     "translateDetectParticipantLanguage": "זיהוי אוטומטי של סינית, יפנית ואנגלית אצל הצד השני",
     "translateDetectParticipantLanguageHelp": "כאשר שפת הצד השני היא סינית, יפנית או אנגלית, שפת כל כתובית מזוהה מתוך המקור. שפת היעד לתרגום נשארת כפי שנבחרה.",
     "incomingLanguage": "Incoming language",
@@ -583,7 +586,7 @@
       "voiceGroupClone": "שכפול קול",
       "voiceSummaryCloneMine": "הקול שלך (משוכפל)",
       "voiceSummaryCloneTheirs": "הקול של הצד השני עצמו (משוכפל)",
-      "keyRegion": "אזור המפתח: {{region}}",
+      "keyRegion": "אזור המפתח: {{region}} · {{availability}}",
       "screenContext": "הקשר מסך",
       "screenContextTooltip": "מאפשר למודל לראות חלון, לשונית או מסך אחד לפי בחירתך, כך ששמות ומונחים שמופיעים בהם יזוהו ויתורגמו כפי שהם כתובים. כל מה שנמצא בתוך האזור הזה נשלח כתמונות לשירות Qwen של Alibaba Cloud, באזור של ההפעלה הזו; Kizuna AI לעולם אינה מקבלת אותן. כל עוד זה פועל, זה מוסיף לחיוב על כל שנייה של דיבור — בחשבונית של Alibaba Cloud עם מפתח משלך, או לפי דף התמחור של החשבון שלך עם חשבון Kizuna AI; במצב שניהם מחויבת ההפעלה של כל כיוון.",
       "screenContextPicked": "המודל יראה: {{name}}",
@@ -617,6 +620,7 @@
     },
     "local_inference": {
       "name": "מכשיר זה",
+      "nameWithNative": "מכשיר זה (WASM/WebGPU)",
       "description": "פועל אחרי שהמודלים הורדו למחשב הזה; בפעם הראשונה צריך להוריד כמה ג׳יגה-בייט.",
       "modelAsr": "ASR",
       "modelTranslation": "MT",
@@ -624,7 +628,7 @@
       "note": "חינם · ללא חיבור"
     },
     "local_native": {
-      "name": "חינמי (Native)",
+      "name": "מכשיר זה (Native)",
       "description": "זיהוי דיבור חינמי (ASR) + תרגום + סינתזת דיבור (TTS)"
     },
     "unknown": {
@@ -975,7 +979,7 @@
     "hwMemory": "זיכרון",
     "hwSize": "גודל",
     "hwRepo": "מאגר",
-    "computeDevice": "התקן חישוב",
+    "computeDevice": "האצת חומרה",
     "computeDeviceTooltip": "איזה התקן מריץ את מודל הדיבור. אוטומטי בוחר את ההתקן המהיר ביותר הזמין (GPU כשקיים); CPU עובד בכל מקום אך איטי יותר עבור מודלים גדולים; GPU משתמש ב-Vulkan ב-Windows וב-Linux וב-Metal בשבבי Apple silicon.",
     "computeDeviceTooltipTranslation": "איזה התקן מריץ את מודל התרגום. אוטומטי בוחר את ההתקן המהיר ביותר הזמין (GPU כשקיים); CPU עובד בכל מקום אך איטי יותר עבור מודלים גדולים; GPU משתמש ב-Vulkan ב-Windows וב-Linux וב-Metal בשבבי Apple silicon.",
     "computeDeviceTooltipTts": "איזה התקן מריץ את מודל סינתזת הדיבור. אוטומטי בוחר את ההתקן המהיר ביותר הזמין (GPU כשקיים); CPU עובד בכל מקום אך איטי יותר עבור מודלים גדולים; GPU משתמש ב-Vulkan ב-Windows וב-Linux וב-Metal בשבבי Apple silicon.",
@@ -1043,6 +1047,21 @@
       "remove": "הסרה",
       "engineConfirm": "להסיר את המנוע המקומי?",
       "engineFrees": "יפונו {{size}}.",
+      "nativeTab": "מנוע מקורי",
+      "webgpuTab": "מנוע WASM/WebGPU",
+      "webgpuTitle": "מנוע WASM/WebGPU",
+      "nativeHint": "מגיע עם האפליקציה ופועל במחשב הזה.",
+      "engineHintNative": "המנוע שעליו פועלים המודלים המקוריים.",
+      "tabMeta": "{{count}} הורדו, {{size}}",
+      "tabNone": "לא הורד דבר",
+      "tabs": "מנוע",
+      "toHelpers": "מודלים עוזרים",
+      "downloadedChoose": "הורד. יש לבחור אותו ב“שפות והרכב” כדי להשתמש בו בסשן.",
+      "goChoose": "בחירה",
+      "dismiss": "התעלם",
+      "webgpuHintNamed": "פועל בחלון של האפליקציה עצמה ומשתמש ב-GPU כשיש כזה. שלבים שהוגדרו ל“{{provider}}” ב“שפות והרכב” משתמשים במודלים שהורדו כאן.",
+      "otherDirection": "מוצגים המודלים עבור {{from}} → {{to}}, הכיוון שממנו הגעת.",
+      "showDirection": "הצג {{from}} → {{to}}",
       "aedLocalHint": "CPU models cover Chinese ↔ English and Japanese ↔ English. For direct Chinese ↔ Japanese, use WebGPU or a company endpoint.",
       "laptopCpu": "Laptop · CPU",
       "laptopGpu": "Laptop · WebGPU required",
@@ -1059,7 +1078,47 @@
       "pgxHyMeta": "Translation candidate for llama.cpp. Existing results are local RTX 5080 replay and synthetic stream proxies, not PGX measurements.",
       "pgxSenseMeta": "Speech recognition candidate. Existing results are local benchmark runs, not PGX measurements; this is not exposed by the text endpoint.",
       "pgxConfigure": "Configure OpenAI-compatible endpoint"
-    }
+    },
+    "streaming": "סטרימינג",
+    "faster": "מהיר יותר",
+    "gradeNone": "הדיוק עבור {{language}} לא נמדד",
+    "speedNone": "המהירות לא נמדדה",
+    "gradeHelp": {
+      "title": "דיוק עבור {{language}}: {{grade}}",
+      "measured": "שיעור השגיאות שנמדד: {{error}}%",
+      "below": "מתחת ל-{{to}}%",
+      "band": "{{from}}–{{to}}%",
+      "above": "{{from}}% ומעלה",
+      "subGrades": "כל אחד מהציונים A, B ו-C מחולק לשלושה: {{plus}} הוא {{a}}–{{b}}%, {{plain}} הוא {{b}}–{{c}}%, {{minus}} הוא {{c}}–{{d}}%.",
+      "method": "שיעור השגיאות הוא חלק הדיבור שהמודל טועה בו בהקלטות הבדיקה של FLEURS, כפי שנמדד בגרסת Q8_0 שלו. הקול שלך, המיקרופון והרעש ישנו את התוצאה."
+    },
+    "speedHelp": {
+      "title": "מהירות: {{level}} מתוך {{max}}",
+      "measured": "נמדד: {{seconds}} שנ׳ לעיבוד ההקלטה של 30 שניות",
+      "within": "תוך {{seconds}} שנ׳",
+      "over": "מעל {{seconds}} שנ׳",
+      "method": "הזמן שלוקח למודל לעבד הקלטה של 30 שניות במחשב הבדיקה של הקטלוג (מחשב נייד AMD Ryzen 4750U, תוך שימוש ב-GPU שלו). ייתכן שהמחשב שלך מהיר או איטי יותר."
+    },
+    "importError": {
+      "import_missing": "הקבצים הבאים חסרים: {{names}}. הורידו אותם וייבאו שוב.",
+      "import_not_gguf": "{{name}} אינו קובץ מודל GGUF.",
+      "import_unreadable": "לא ניתן לקרוא את {{name}}, או שהוא ריק.",
+      "import_mismatch": "{{name}} אינו הקובץ שפורסם (ה-sha256 שלו מתחיל ב-{{got}}, ואילו הצפוי הוא {{expected}}). הורידו אותו שוב.",
+      "import_not_importable": "לא ניתן לייבא את המודל הזה ידנית.",
+      "import_failed": "הייבוא נכשל."
+    },
+    "importDropSubFile": "בחר את הקבצים שהורדו. השאר את שמותיהם כפי שהם.",
+    "importNoPath": "לא ניתן היה לקרוא את מיקומו של קובץ שנבחר. בחר שוב את הקובץ באמצעות בורר הקבצים.",
+    "importReason": {
+      "html": "התקבל HTML במקום התוכן הצפוי (כנראה שגיאת 404 או CDN)",
+      "size": "הגודל אינו תואם: צפוי ~{{expected}} בייטים, התקבלו {{got}} בייטים",
+      "magic_wasm": "מספר הקסם של WASM חסר",
+      "magic_onnx": "תחילית protobuf חסרה",
+      "json": "התוכן אינו JSON תקין",
+      "empty": "הקובץ ריק",
+      "invalid": "לא תקין"
+    },
+    "importNeedAll": "{{count}} עדיין חסרים — הוסף את כל הקבצים כדי לייבא את המודל."
   },
   "notes": {
     "stageAsr": "זיהוי דיבור",
@@ -1312,13 +1371,14 @@
       "anyUseCase": "כל שימוש",
       "anyStyle": "כל סגנון"
     },
+    "noneChosen": "לא נבחר קול",
+    "defaultVoice": "קול ברירת מחדל",
     "recordNoSelectedMic": "Select a physical microphone in Audio settings before recording.",
     "recordSilent": "No sound reached the recorder. Check the microphone and its input volume, then try again.",
     "recordingMicrophone": "Microphone · {{name}}",
     "microphoneLevel": "Microphone input level"
   },
   "echoNotice": {
-    "startupSpeakers": "השמע מושמע ברמקולים. בפגישה מקוונת המיקרופון עלול לקלוט גם את הצד השני. מומלץ להשתמש באוזניות כדי למנוע הד.",
     "ttsEcho": "הרמקולים שלך מחזירים את הדיבור המתורגם של AED Translator אל המיקרופון.",
     "meetingEcho": "שמע הפגישה מהרמקולים מגיע אל המיקרופון.",
     "farEndEcho": "מכשיר של משתתף מהדהד את התרגום שלך בחזרה לפגישה.",
@@ -1328,7 +1388,8 @@
     "actionAskRemote": "בקשו מאותו משתתף להשתמש באוזניות.",
     "actionPickApp": "בחרו את יישום הפגישה כמקור השמע של הצד השני במקום שמע המערכת.",
     "actionChangeInput": "בחרו מיקרופון פיזי כהתקן קלט.",
-    "dismiss": "סגירה"
+    "dismiss": "סגירה",
+    "startupSpeakers": "השמע מושמע ברמקולים. בפגישה מקוונת המיקרופון עלול לקלוט גם את הצד השני. מומלץ להשתמש באוזניות כדי למנוע הד."
   },
   "engineUi": {
     "autoValue": "אוטומטי · {{name}}",
@@ -1464,7 +1525,7 @@
       "createAccount": "הרשמה",
       "signedIn": "מחובר. אפשר להמשיך.",
       "managedDesc": "הירשם עם כתובת האימייל שלך ואמת אותה מתיבת הדואר הנכנס; חשבונות מאומתים מקבלים יתרת ניסיון. לאחר מכן תטעין את היתרה שלך ותשלם רק על מה שתשתמש בו.",
-      "offlineNotice": "מודל הזיהוי יורד אחרי ההגדרה, מתוך הגדרות ← מודלים ואחסון. התרגום משתמש ב-Bing והדיבור ב-Edge: אין מה להוריד ואין צורך בחשבון; הטקסט לתרגום והתרגום להקראה נשלחים ל-Microsoft.",
+      "offlineNotice": "מודל הזיהוי יורד אחרי ההגדרה, מתוך הגדרות ← מודלים מקומיים ואחסון. התרגום משתמש ב-Bing והדיבור ב-Edge: אין מה להוריד ואין צורך בחשבון; הטקסט לתרגום והתרגום להקראה נשלחים ל-Microsoft.",
       "pendingKey": "אפשר להוסיף את המפתח בהמשך בהגדרות ← חשבונות ומפתחות. ההתחלה נשארת נעולה עד שהוא מאומת.",
       "pendingSignIn": "אפשר להתחבר מאוחר יותר דרך כפתור החשבון. \"התחל\" יישאר נעול עד אז.",
       "ownKeyDesc": "המפתח הזה נשמר רק על המכשיר הזה, והאפליקציה פונה לספק ישירות מכאן — הוא לעולם לא מגיע ל-Kizuna AI. אתה משלם לספק על מה שאתה משתמש בו.",
@@ -1611,6 +1672,8 @@
     "transcription_failed": "חלק מהדיבור לא ניתן היה לתמלל: {{detail}}",
     "translation_failed": "תרגום אחד נכשל: {{detail}}",
     "translation_unavailable": "אין מודל תרגום לכיוון הזה: הדיבור שלו מתומלל בלבד.",
+    "turn_detection_overloaded": "זיהוי תורות הדיבור לא מצליח לעמוד בקצב במכשיר הזה.",
+    "turn_detection_unavailable": "לא ניתן היה להפעיל את זיהוי תורות הדיבור: {{detail}}",
     "local_models_missing": "אנא הורד את המודלים הנדרשים בהגדרות כדי להתחיל.",
     "no_microphone": "הגדר התקנים עבור מצב זה כדי להתחיל.",
     "silent_no_permission": "עדיין לא הגיע שמע מהמקור שנבחר. אם הוא מנגן ושום דבר לא מתורגם, אפשרו ל‑AED Translator תחת הגדרות המערכת > פרטיות ואבטחה > הקלטת שמע מערכת בלבד (macOS), ואז התחילו את ההפעלה מחדש.",
@@ -1629,6 +1692,9 @@
     "org_insufficient_balance": "בקש מבעל הארגון להטעין יתרה, או השתמש ביתרה האישית שלך.",
     "org_insufficient_balance_owner": "הטען יתרה עבור {{organization}} או השתמש ביתרה האישית שלך.",
     "org_insufficient_balance_owner_unnamed": "הטען יתרה עבור הארגון שלך או השתמש ביתרה האישית שלך.",
+    "org_budget_exhausted": "יתרת הארגון שההפעלה הזו יכולה להשתמש בה אזלה. ייתכן שהיתרה הנותרת מוחזקת על ידי הפעלות אחרות שמתבצעות כעת; נסה שוב כשהן יסתיימו. אפשר גם לבקש מבעל הארגון להטעין יתרה, או להשתמש ביתרה האישית שלך.",
+    "org_budget_exhausted_owner": "יתרת {{organization}} שההפעלה הזו יכולה להשתמש בה אזלה. ייתכן שהיתרה הנותרת מוחזקת על ידי הפעלות אחרות שמתבצעות כעת; נסה שוב כשהן יסתיימו. אפשר גם להטעין יתרה עבור {{organization}}, או להשתמש ביתרה האישית שלך.",
+    "org_budget_exhausted_owner_unnamed": "יתרת הארגון שההפעלה הזו יכולה להשתמש בה אזלה. ייתכן שהיתרה הנותרת מוחזקת על ידי הפעלות אחרות שמתבצעות כעת; נסה שוב כשהן יסתיימו. אפשר גם להטעין יתרה עבור הארגון שלך, או להשתמש ביתרה האישית שלך.",
     "not_org_member": "אינך עוד חבר בארגון {{organization}}.",
     "not_org_member_unnamed": "אינך עוד חבר בארגון שלך.",
     "org_wallet_frozen": "החשבון של {{organization}} מושהה. פנה לבעלים שלו או השתמש ביתרה האישית שלך.",
@@ -1876,12 +1942,12 @@
       "lineup": "שפות והרכב",
       "words": "רשימת מילים ורקע",
       "accounts": "חשבונות ומפתחות",
-      "models": "מודלים ואחסון",
+      "models": "מודלים מקומיים ואחסון",
       "audio": "שמע",
       "display": "תצוגה",
       "history": "היסטוריה והערות",
-      "usage": "מכסת אסימונים",
-      "general": "כללי"
+      "general": "כללי",
+      "usage": "מכסת אסימונים"
     },
     "groups": {
       "session": "סשן",
@@ -1898,8 +1964,8 @@
       "audio": "מיקרופון, דיכוי רעשים, הד, רמקול, אוזניות, ניטור, העברה ישירה, מיקרופון וירטואלי, שמע מערכת",
       "display": "גופן, גודל, צבע, דחוס, כתוביות, כיתובים, תצוגה מקדימה",
       "history": "היסטוריה, הערות, תיקייה",
-      "usage": "שימוש, אסימונים, מכסה, יתרה",
-      "general": "שפת הממשק, מראה, ערכת נושא, עדכונים, יומנים, הגדרה ראשונית, עזרה, גרסה"
+      "general": "שפת הממשק, מראה, ערכת נושא, עדכונים, יומנים, הגדרה ראשונית, עזרה, גרסה",
+      "usage": "שימוש, אסימונים, מכסה, יתרה"
     },
     "accounts": {
       "addKey": "הוספת מפתח",
@@ -1917,6 +1983,8 @@
       "signedInBalance": "מחובר; יתרה {{amount}}",
       "localModels": "פועל במחשב הזה; הורדו {{count}} מודלים, {{size}} בסך הכול",
       "localNone": "פועל במחשב הזה; עדיין לא הורדו מודלים",
+      "localNative": "מנוע מקורי, תומך ביותר מודלי זיהוי ומספק ביצועים טובים יותר. פועל במחשב הזה; אין צורך במפתח ענן",
+      "localWebgpu": "חולק מנוע אחד עם תוספת הדפדפן, ולכן אינו מהיר כל כך. פועל במחשב הזה; אין צורך במפתח ענן",
       "soniox": {
         "save": "שמירה ומציאת האזור",
         "finding": "מחפשים את האזור של המפתח…",
