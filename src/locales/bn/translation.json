@@ -19,7 +19,8 @@
     "translatedInto": "অনুবাদের লক্ষ্য ভাষা",
     "translatedFrom": "অনুবাদের উৎস ভাষা",
     "translatedBothWays": "উভয় দিকে অনুবাদ",
-    "checking": "পরীক্ষা করা হচ্ছে..."
+    "checking": "পরীক্ষা করা হচ্ছে...",
+    "localPlaybackUnavailable": "বর্তমান অডিও রুটে স্থানীয় প্লেব্যাক উপলভ্য নয়।"
   },
   "settings": {
     "title": "সেটিংস",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "অপর পক্ষের চীনা, জাপানি ও ইংরেজি স্বয়ংক্রিয়ভাবে শনাক্ত করুন",
     "translateDetectParticipantLanguageHelp": "অপর পক্ষের ভাষা চীনা, জাপানি বা ইংরেজি হলে মূল বক্তব্য থেকে প্রতিটি ক্যাপশনের ভাষা শনাক্ত করুন। অনুবাদের লক্ষ্য ভাষা নির্বাচিত ভাষাই থাকবে।",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelFile": "অফলাইন স্পিকার মডেল ফাইল",
+    "speakerModelReady": "যাচাই করা হয়েছে এবং এই কম্পিউটারে উপলভ্য।",
+    "speakerModelInvalid": "এই ফাইলটি সমর্থিত CAM++ মডেলের সঙ্গে মেলে না।",
+    "speakerModelError": "এই কম্পিউটারে মডেলটি পড়া বা সংরক্ষণ করা যায়নি।",
+    "speakerModelImport": "ONNX ফাইল আমদানি করুন"
   },
   "simpleSettings": {
     "autoAuthenticated": "আপনার অ্যাকাউন্টের মাধ্যমে স্বয়ংক্রিয়ভাবে প্রমাণীকৃত",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "এন্ডপয়েন্ট: Alibaba Bailian (বেইজিং শেয়ার্ড) · চীনের মূল ভূখণ্ডে উপলভ্য",
+      "connectionQwenBeijing": "QwenCloud · বেইজিং (চীনের মূল ভূখণ্ড)",
+      "connectionQwenInternational": "QwenCloud · সিঙ্গাপুর (আন্তর্জাতিক)"
     },
     "local_inference": {
       "name": "এই ডিভাইস",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "singleMicSetup": "একটি মাইক্রোফোন ব্যবহার করুন এবং দুটি বা তিনটি সাবটাইটেল ভাষা বেছে নিন।",
+    "openSubtitles": "সামনাসামনি সাবটাইটেল খুলুন",
+    "confirmModeSwitch": "বর্তমান সেশন শেষ করে মোড বদলাবেন?",
+    "sharedServiceUnsupported": "সামনাসামনি সাবটাইটেল ব্যবহার করতে Settings-এ Qwen LiveTranslate বা OpenAI Realtime Translate বেছে নিন।",
+    "openTranslationSettings": "অনুবাদ সেটিংস",
+    "sharedMicrophoneOff": "শোনা শুরু করতে Audio settings-এ একটি সক্রিয় মাইক্রোফোন বেছে নিন।",
+    "openMicrophoneSettings": "মাইক্রোফোন সেটিংস",
+    "recordingFailed": "মাইক্রোফোনের সম্পূর্ণ রেকর্ডিং সংরক্ষণ করা যায়নি।",
+    "recordingNotice": "শোনা শুরু করলে মাইক্রোফোনের রেকর্ডিং ও সাবটাইটেল এই কম্পিউটারের History-তে সংরক্ষিত হয়।",
+    "historyPartial": "কিছু ক্যাপশন সংরক্ষণ করা যায়নি। সেশন শেষ না হওয়া পর্যন্ত লাইভ সাবটাইটেল দেখা যাবে।",
+    "historyNotKept": "সংরক্ষণ করার মতো কোনো ক্যাপশন বা রেকর্ডিং নেই।"
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "মডেল পরিচালনা",
       "internalModel": "কোম্পানির নেটওয়ার্ক ও PGX-এর টেক্সট মডেল",
       "bailianModel": "Alibaba Cloud Model Studio · রিয়েল-টাইম অনুবাদ",
-      "internalModelHint": "‘ভাষা ও লাইন-আপ’ বিভাগে মডেলের নাম বেছে নিন বা লিখুন।"
+      "internalModelHint": "‘ভাষা ও লাইন-আপ’ বিভাগে মডেলের নাম বেছে নিন বা লিখুন।",
+      "endpointDomestic": "চীনের মূল ভূখণ্ডে উপলভ্য",
+      "endpointInternational": "আন্তর্জাতিকভাবে উপলভ্য (শুধু প্রদানকারীর সমর্থিত অঞ্চলে)",
+      "endpointDependsOnUrl": "উপলভ্যতা এন্ডপয়েন্ট URL-এর ওপর নির্ভর করে।",
+      "qwenRegionDetected": "কী যাচাই করার সময় QwenCloud-এর অঞ্চল শনাক্ত করা হয়।"
     },
     "lineup": {
       "title": "লাইন-আপ",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "API বেস URL",
     "notesCompatibleUrlInvalid": "একটি HTTPS URL, অথবা localhost/ব্যক্তিগত HTTP URL লিখুন।",
     "notesCompatibleKeyLine": "ঐচ্ছিক। এই এন্ডপয়েন্টের জন্য একটি কী ব্যবহার করুন।",
-    "notesExplainCompatible": "কনফিগার করা এন্ডপয়েন্টে ট্রান্সক্রিপ্টের লেখা, বাক্যের নম্বর, বক্তার লেবেল এবং শব্দতালিকার বানান পাঠানো হয়। লাইভ আপডেটে এ পর্যন্ত লেখা নোটও থাকে।"
+    "notesExplainCompatible": "কনফিগার করা এন্ডপয়েন্টে ট্রান্সক্রিপ্টের লেখা, বাক্যের নম্বর, বক্তার লেবেল এবং শব্দতালিকার বানান পাঠানো হয়। লাইভ আপডেটে এ পর্যন্ত লেখা নোটও থাকে।",
+    "notesChooseBailian": "Accounts and keys-এ একটি শেয়ার্ড Bailian এন্ডপয়েন্ট বা কোম্পানির ওয়ার্কস্পেস বেছে নিন।",
+    "notesWorkspaceApi": "কোম্পানির ওয়ার্কস্পেস API",
+    "notesSharedApi": "শেয়ার্ড Bailian এন্ডপয়েন্ট · সাধারণ API কী"
   },
   "notesQuit": {
     "named": "“{{title}}”-এর নোট লেখা হচ্ছে। তবুও বন্ধ করবেন? এগুলো বাতিল হিসেবে চিহ্নিত হবে।",

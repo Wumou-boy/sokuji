@@ -192,9 +192,9 @@ export const NOTICE_ALIASES: Readonly<Record<string, string>> = {
   // The start gate's balance floor (ruling 6): the old gate's sentence, with the balance.
   balance_below_floor: 'mainPanel.insufficientBalance',
   // A managed provider while the sign-in still loads at launch (choice 10): a generic word every locale has.
-  sign_in_pending: 'update.checking',
+  sign_in_pending: 'common.checking',
   // The wallet (ruling 5): still loading at launch, no failure words; failed to load, the old gate's sentence (`oldGate:254-261`).
-  quota_pending: 'update.checking',
+  quota_pending: 'common.checking',
   quota_unknown: 'tokenUsage.unableToLoadQuota',
   // A leg's speech failed (Stage 2 Soniox, choice 9): the sentences name no vendor.
   tts_segment_lost: 'mainPanel.sonioxTtsSegmentLost',

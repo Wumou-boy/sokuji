@@ -19,7 +19,8 @@
     "translatedInto": "переклад на",
     "translatedFrom": "переклад з",
     "translatedBothWays": "переклад в обидва боки",
-    "checking": "Перевірка..."
+    "checking": "Перевірка...",
+    "localPlaybackUnavailable": "За поточної маршрутизації звуку локальне відтворення недоступне."
   },
   "settings": {
     "title": "Налаштування",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "Автоматично визначати китайську, японську й англійську співрозмовника",
     "translateDetectParticipantLanguageHelp": "Якщо співрозмовник говорить китайською, японською або англійською, мова кожного субтитру визначається з оригіналу. Вибрана цільова мова перекладу не змінюється.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelError": "Не вдалося прочитати або зберегти модель на цьому комп’ютері.",
+    "speakerModelFile": "Локальна модель розпізнавання мовців",
+    "speakerModelImport": "Імпортувати файл ONNX",
+    "speakerModelInvalid": "Цей файл не відповідає підтримуваній моделі CAM++.",
+    "speakerModelReady": "Модель перевірено, вона доступна на цьому комп’ютері."
   },
   "simpleSettings": {
     "autoAuthenticated": "Автоматично автентифіковано через ваш обліковий запис",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "Точка доступу: Alibaba Bailian (Пекін, спільна) · Доступна в материковому Китаї",
+      "connectionQwenBeijing": "QwenCloud · Пекін (материковий Китай)",
+      "connectionQwenInternational": "QwenCloud · Сінгапур (міжнародний)"
     },
     "local_inference": {
       "name": "Цей пристрій",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "Завершити поточний сеанс і змінити режим?",
+    "historyNotKept": "Немає субтитрів або записів для збереження.",
+    "historyPartial": "Деякі субтитри не вдалося зберегти. Субтитри наживо залишаються доступними до кінця сеансу.",
+    "openMicrophoneSettings": "Налаштування мікрофона",
+    "openSubtitles": "Відкрити субтитри для очної розмови",
+    "openTranslationSettings": "Налаштування перекладу",
+    "recordingFailed": "Не вдалося зберегти весь запис із мікрофона.",
+    "recordingNotice": "Коли ви починаєте прослуховування, запис із мікрофона й субтитри зберігаються в історії на цьому комп’ютері.",
+    "sharedMicrophoneOff": "Щоб розпочати прослуховування, виберіть активний мікрофон у налаштуваннях звуку.",
+    "sharedServiceUnsupported": "Щоб користуватися субтитрами під час очної розмови, виберіть у налаштуваннях Qwen LiveTranslate або OpenAI Realtime Translate.",
+    "singleMicSetup": "Використовуйте один мікрофон і виберіть дві або три мови субтитрів."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "Керувати моделями",
       "internalModel": "Текстові моделі корпоративної мережі та PGX",
       "bailianModel": "Alibaba Cloud Model Studio · переклад у реальному часі",
-      "internalModelHint": "Виберіть або введіть назву моделі в розділі «Мови та склад»."
+      "internalModelHint": "Виберіть або введіть назву моделі в розділі «Мови та склад».",
+      "endpointDependsOnUrl": "Доступність залежить від URL точки доступу.",
+      "endpointDomestic": "Доступно в материковому Китаї",
+      "endpointInternational": "Міжнародний доступ (лише в регіонах, які підтримує постачальник)",
+      "qwenRegionDetected": "Регіон ключа QwenCloud визначається під час перевірки ключа."
     },
     "lineup": {
       "title": "Склад",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "Базова URL-адреса API",
     "notesCompatibleUrlInvalid": "Введіть HTTPS-адресу або HTTP-адресу localhost/приватної мережі.",
     "notesCompatibleKeyLine": "Необов’язково. Використовуйте ключ для цієї кінцевої точки.",
-    "notesExplainCompatible": "Налаштована кінцева точка отримує текст транскрипції, номери речень, мітки мовців і написання слів зі списку. Оновлення наживо також містять поточні нотатки."
+    "notesExplainCompatible": "Налаштована кінцева точка отримує текст транскрипції, номери речень, мітки мовців і написання слів зі списку. Оновлення наживо також містять поточні нотатки.",
+    "notesChooseBailian": "У розділі «Облікові записи та ключі» виберіть спільну точку доступу Bailian або робочий простір компанії.",
+    "notesSharedApi": "Спільна точка доступу Bailian · стандартний ключ API",
+    "notesWorkspaceApi": "API робочого простору компанії"
   },
   "notesQuit": {
     "named": "Пишуться нотатки для «{{title}}». Усе одно вийти? Їх буде позначено як скасовані.",

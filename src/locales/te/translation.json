@@ -19,7 +19,8 @@
     "translatedInto": "అనువాద లక్ష్య భాష",
     "translatedFrom": "అనువాద మూల భాష",
     "translatedBothWays": "రెండు వైపులా అనువాదం",
-    "checking": "తనిఖీ చేస్తోంది..."
+    "checking": "తనిఖీ చేస్తోంది...",
+    "localPlaybackUnavailable": "ప్రస్తుత ఆడియో మార్గంలో స్థానిక ప్లేబ్యాక్ అందుబాటులో లేదు."
   },
   "settings": {
     "title": "సెట్టింగ్స్",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "ఎదుటివారి చైనీస్, జపనీస్, ఇంగ్లీష్‌ను స్వయంచాలకంగా గుర్తించండి",
     "translateDetectParticipantLanguageHelp": "ఎదుటివారి భాష చైనీస్, జపనీస్ లేదా ఇంగ్లీష్ అయితే, ప్రతి శీర్షిక భాషను అసలు మాటల నుంచి గుర్తిస్తుంది. అనువాద లక్ష్య భాష ఎంచుకున్నదే ఉంటుంది.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelFile": "ఆఫ్‌లైన్ స్పీకర్ మోడల్ ఫైల్",
+    "speakerModelReady": "ధృవీకరించబడింది; ఈ కంప్యూటర్‌లో అందుబాటులో ఉంది.",
+    "speakerModelInvalid": "ఈ ఫైల్ మద్దతు ఉన్న CAM++ మోడల్‌కు సరిపోలడం లేదు.",
+    "speakerModelError": "ఈ కంప్యూటర్‌లో మోడల్‌ను చదవడం లేదా సేవ్ చేయడం సాధ్యపడలేదు.",
+    "speakerModelImport": "ONNX ఫైల్‌ను దిగుమతి చేయండి"
   },
   "simpleSettings": {
     "autoAuthenticated": "మీ ఖాతా ద్వారా స్వయంచాలకంగా ప్రామాణీకరించబడింది",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "ఎండ్‌పాయింట్: Alibaba Bailian (బీజింగ్ షేర్డ్) · చైనా ప్రధాన భూభాగంలో అందుబాటులో ఉంది",
+      "connectionQwenBeijing": "QwenCloud · బీజింగ్ (చైనా ప్రధాన భూభాగం)",
+      "connectionQwenInternational": "QwenCloud · సింగపూర్ (అంతర్జాతీయ)"
     },
     "local_inference": {
       "name": "ఈ పరికరం",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "singleMicSetup": "ఒక మైక్రోఫోన్‌ను ఉపయోగించి, రెండు లేదా మూడు ఉపశీర్షిక భాషలను ఎంచుకోండి.",
+    "openSubtitles": "ముఖాముఖి ఉపశీర్షికలను తెరవండి",
+    "confirmModeSwitch": "ప్రస్తుత సెషన్‌ను ముగించి మోడ్‌ను మార్చాలా?",
+    "sharedServiceUnsupported": "ముఖాముఖి ఉపశీర్షికలను ఉపయోగించడానికి Settings‌లో Qwen LiveTranslate లేదా OpenAI Realtime Translate‌ను ఎంచుకోండి.",
+    "openTranslationSettings": "అనువాద సెట్టింగ్‌లు",
+    "sharedMicrophoneOff": "వినడం ప్రారంభించడానికి Audio settings‌లో క్రియాశీల మైక్రోఫోన్‌ను ఎంచుకోండి.",
+    "openMicrophoneSettings": "మైక్రోఫోన్ సెట్టింగ్‌లు",
+    "recordingFailed": "మైక్రోఫోన్ రికార్డింగ్‌ను పూర్తిగా సేవ్ చేయడం సాధ్యపడలేదు.",
+    "recordingNotice": "వినడం ప్రారంభించినప్పుడు, మైక్రోఫోన్ రికార్డింగ్ మరియు ఉపశీర్షికలు ఈ కంప్యూటర్‌లోని History‌లో సేవ్ అవుతాయి.",
+    "historyPartial": "కొన్ని క్యాప్షన్‌లను సేవ్ చేయడం సాధ్యపడలేదు. ఈ సెషన్ ముగిసే వరకు ప్రత్యక్ష ఉపశీర్షికలు అందుబాటులో ఉంటాయి.",
+    "historyNotKept": "సేవ్ చేయడానికి క్యాప్షన్‌లు లేదా రికార్డింగ్ ఏవీ లేవు."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "మోడల్‌లను నిర్వహించండి",
       "internalModel": "కంపెనీ నెట్‌వర్క్ మరియు PGX టెక్స్ట్ మోడళ్లు",
       "bailianModel": "Alibaba Cloud Model Studio · రియల్-టైమ్ అనువాదం",
-      "internalModelHint": "“భాషలు, లైన్-అప్” విభాగంలో మోడల్ పేరును ఎంచుకోండి లేదా నమోదు చేయండి."
+      "internalModelHint": "“భాషలు, లైన్-అప్” విభాగంలో మోడల్ పేరును ఎంచుకోండి లేదా నమోదు చేయండి.",
+      "endpointDomestic": "చైనా ప్రధాన భూభాగంలో అందుబాటులో ఉంది",
+      "endpointInternational": "అంతర్జాతీయ లభ్యత (ప్రొవైడర్ మద్దతు ఉన్న ప్రాంతాల్లో మాత్రమే)",
+      "endpointDependsOnUrl": "లభ్యత ఎండ్‌పాయింట్ URL‌పై ఆధారపడి ఉంటుంది.",
+      "qwenRegionDetected": "కీని తనిఖీ చేసినప్పుడు QwenCloud కీ ప్రాంతం గుర్తించబడుతుంది."
     },
     "lineup": {
       "title": "లైన్-అప్",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "API బేస్ URL",
     "notesCompatibleUrlInvalid": "HTTPS URL లేదా localhost/ప్రైవేట్ నెట్‌వర్క్ HTTP URL నమోదు చేయండి.",
     "notesCompatibleKeyLine": "ఐచ్ఛికం. ఈ ఎండ్‌పాయింట్‌కు కీ వాడండి.",
-    "notesExplainCompatible": "కాన్ఫిగర్ చేసిన ఎండ్‌పాయింట్ ట్రాన్స్‌క్రిప్ట్ టెక్స్ట్, వాక్య సంఖ్యలు, స్పీకర్ లేబుళ్లు, పదాల జాబితా స్పెల్లింగ్‌లను అందుకుంటుంది. లైవ్ అప్‌డేట్‌లలో అప్పటివరకు ఉన్న నోట్స్ కూడా ఉంటాయి."
+    "notesExplainCompatible": "కాన్ఫిగర్ చేసిన ఎండ్‌పాయింట్ ట్రాన్స్‌క్రిప్ట్ టెక్స్ట్, వాక్య సంఖ్యలు, స్పీకర్ లేబుళ్లు, పదాల జాబితా స్పెల్లింగ్‌లను అందుకుంటుంది. లైవ్ అప్‌డేట్‌లలో అప్పటివరకు ఉన్న నోట్స్ కూడా ఉంటాయి.",
+    "notesChooseBailian": "Accounts and keys‌లో షేర్డ్ Bailian ఎండ్‌పాయింట్ లేదా కంపెనీ వర్క్‌స్పేస్‌ను ఎంచుకోండి.",
+    "notesWorkspaceApi": "కంపెనీ వర్క్‌స్పేస్ API",
+    "notesSharedApi": "షేర్డ్ Bailian ఎండ్‌పాయింట్ · ప్రామాణిక API కీ"
   },
   "notesQuit": {
     "named": "“{{title}}” కోసం గమనికలు రాస్తోంది. అయినా నిష్క్రమించాలా? అవి రద్దయినవిగా గుర్తించబడతాయి.",

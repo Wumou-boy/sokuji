@@ -19,7 +19,8 @@
     "translatedInto": "översatt till",
     "translatedFrom": "översatt från",
     "translatedBothWays": "översatt åt båda hållen",
-    "checking": "Söker..."
+    "checking": "Söker...",
+    "localPlaybackUnavailable": "Det går inte att spela upp ljud lokalt via den valda ljudutgången."
   },
   "settings": {
     "title": "Inställningar",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "Identifiera automatiskt motpartens kinesiska, japanska och engelska",
     "translateDetectParticipantLanguageHelp": "Om motpartens språk är kinesiska, japanska eller engelska identifieras varje undertextspråk från originalet. Det valda målspråket för översättningen förblir oförändrat.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelError": "Det gick inte att läsa eller spara modellen på den här datorn.",
+    "speakerModelFile": "Lokal modell för talaridentifiering",
+    "speakerModelImport": "Importera ONNX-fil",
+    "speakerModelInvalid": "Filen motsvarar inte den CAM++-modell som stöds.",
+    "speakerModelReady": "Verifierad och tillgänglig på den här datorn."
   },
   "simpleSettings": {
     "autoAuthenticated": "Automatiskt autentiserad via ditt konto",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "Slutpunkt: Alibaba Bailian (Peking, delad) · Tillgänglig i Fastlandskina",
+      "connectionQwenBeijing": "QwenCloud · Peking (Fastlandskina)",
+      "connectionQwenInternational": "QwenCloud · Singapore (internationellt)"
     },
     "local_inference": {
       "name": "Den här enheten",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "Avsluta den pågående sessionen och byta läge?",
+    "historyNotKept": "Det finns inga undertexter eller inspelningar att spara.",
+    "historyPartial": "Vissa undertexter kunde inte sparas. Livetextningen är fortfarande tillgänglig tills sessionen avslutas.",
+    "openMicrophoneSettings": "Mikrofoninställningar",
+    "openSubtitles": "Öppna undertexter för samtal på plats",
+    "openTranslationSettings": "Översättningsinställningar",
+    "recordingFailed": "Hela mikrofoninspelningen kunde inte sparas.",
+    "recordingNotice": "När du börjar lyssna sparas mikrofoninspelningen och undertexterna i historiken på den här datorn.",
+    "sharedMicrophoneOff": "Välj en aktiv mikrofon i ljudinställningarna för att börja lyssna.",
+    "sharedServiceUnsupported": "Välj Qwen LiveTranslate eller OpenAI Realtime Translate i inställningarna för att få undertexter vid samtal på plats.",
+    "singleMicSetup": "Använd en mikrofon och välj två eller tre språk för undertexterna."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "Hantera modeller",
       "internalModel": "Textmodeller för företagsnätverket och PGX",
       "bailianModel": "Alibaba Cloud Model Studio · översättning i realtid",
-      "internalModelHint": "Välj eller skriv in modellnamnet under ”Språk och uppsättning”."
+      "internalModelHint": "Välj eller skriv in modellnamnet under ”Språk och uppsättning”.",
+      "endpointDependsOnUrl": "Tillgängligheten beror på slutpunktens URL.",
+      "endpointDomestic": "Tillgänglig i Fastlandskina",
+      "endpointInternational": "Tillgänglig internationellt (endast i regioner som leverantören stöder)",
+      "qwenRegionDetected": "QwenCloud-nyckelns region identifieras när du kontrollerar nyckeln."
     },
     "lineup": {
       "title": "Uppsättning",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "API-bas-URL",
     "notesCompatibleUrlInvalid": "Ange en HTTPS-URL eller en HTTP-URL för localhost/privat nätverk.",
     "notesCompatibleKeyLine": "Valfritt. Använd en nyckel för den här slutpunkten.",
-    "notesExplainCompatible": "Den konfigurerade slutpunkten tar emot transkriptionstext, meningsnummer, talaretiketter och stavningar från ordlistan. Liveuppdateringar innehåller även anteckningarna hittills."
+    "notesExplainCompatible": "Den konfigurerade slutpunkten tar emot transkriptionstext, meningsnummer, talaretiketter och stavningar från ordlistan. Liveuppdateringar innehåller även anteckningarna hittills.",
+    "notesChooseBailian": "Välj en delad Bailian-slutpunkt eller företagets arbetsyta under Konton och nycklar.",
+    "notesSharedApi": "Delad Bailian-slutpunkt · standardnyckel för API",
+    "notesWorkspaceApi": "API för företagets arbetsyta"
   },
   "notesQuit": {
     "named": "Anteckningar skrivs för ”{{title}}”. Avsluta ändå? De markeras som avbrutna.",

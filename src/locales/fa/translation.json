@@ -19,7 +19,8 @@
     "translatedInto": "ترجمه به",
     "translatedFrom": "ترجمه از",
     "translatedBothWays": "ترجمهٔ دوطرفه",
-    "checking": "در حال بررسی..."
+    "checking": "در حال بررسی...",
+    "localPlaybackUnavailable": "پخش محلی در مسیر صوتی فعلی در دسترس نیست."
   },
   "settings": {
     "title": "تنظیمات",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "تشخیص خودکار چینی، ژاپنی و انگلیسی طرف مقابل",
     "translateDetectParticipantLanguageHelp": "اگر زبان طرف مقابل چینی، ژاپنی یا انگلیسی باشد، زبان هر زیرنویس از متن اصلی تشخیص داده می‌شود. زبان مقصد ترجمه همان زبان انتخاب‌شده می‌ماند.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelFile": "فایل مدل گویندهٔ آفلاین",
+    "speakerModelReady": "تأیید شده و در این رایانه در دسترس است.",
+    "speakerModelInvalid": "این فایل با مدل پشتیبانی‌شدهٔ CAM++ مطابقت ندارد.",
+    "speakerModelError": "خواندن یا ذخیرهٔ مدل در این رایانه ممکن نشد.",
+    "speakerModelImport": "وارد کردن فایل ONNX"
   },
   "simpleSettings": {
     "autoAuthenticated": "به طور خودکار از طریق حساب کاربری شما احراز هویت شده",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "نقطهٔ پایانی: Alibaba Bailian (اشتراکی پکن) · در سرزمین اصلی چین در دسترس",
+      "connectionQwenBeijing": "QwenCloud · پکن (سرزمین اصلی چین)",
+      "connectionQwenInternational": "QwenCloud · سنگاپور (بین‌المللی)"
     },
     "local_inference": {
       "name": "این دستگاه",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "singleMicSetup": "از یک میکروفون استفاده کنید و دو یا سه زبان زیرنویس را انتخاب کنید.",
+    "openSubtitles": "باز کردن زیرنویس رو‌در‌رو",
+    "confirmModeSwitch": "جلسهٔ فعلی پایان یابد و حالت عوض شود؟",
+    "sharedServiceUnsupported": "برای استفاده از زیرنویس رو‌در‌رو، در تنظیمات Qwen LiveTranslate یا OpenAI Realtime Translate را انتخاب کنید.",
+    "openTranslationSettings": "تنظیمات ترجمه",
+    "sharedMicrophoneOff": "برای شروع شنیدن، در تنظیمات صدا یک میکروفون فعال انتخاب کنید.",
+    "openMicrophoneSettings": "تنظیمات میکروفون",
+    "recordingFailed": "ضبط میکروفون به‌طور کامل ذخیره نشد.",
+    "recordingNotice": "با شروع شنیدن، ضبط میکروفون و زیرنویس‌ها در تاریخچهٔ این رایانه ذخیره می‌شوند.",
+    "historyPartial": "ذخیرهٔ بعضی از زیرنویس‌ها ممکن نشد. زیرنویس زنده تا پایان این جلسه در دسترس می‌ماند.",
+    "historyNotKept": "زیرنویس یا ضبطی برای ذخیره وجود ندارد."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "مدیریت مدل‌ها",
       "internalModel": "مدل‌های متنی شبکهٔ شرکت و PGX",
       "bailianModel": "Alibaba Cloud Model Studio · ترجمهٔ بلادرنگ",
-      "internalModelHint": "نام مدل را در بخش «زبان‌ها و ترکیب» انتخاب یا وارد کنید."
+      "internalModelHint": "نام مدل را در بخش «زبان‌ها و ترکیب» انتخاب یا وارد کنید.",
+      "endpointDomestic": "در سرزمین اصلی چین در دسترس است",
+      "endpointInternational": "دسترسی بین‌المللی (فقط در مناطق پشتیبانی‌شدهٔ ارائه‌دهنده)",
+      "endpointDependsOnUrl": "دسترسی به نشانی URL نقطهٔ پایانی بستگی دارد.",
+      "qwenRegionDetected": "منطقهٔ کلید QwenCloud هنگام بررسی کلید تشخیص داده می‌شود."
     },
     "lineup": {
       "title": "ترکیب",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "نشانی پایهٔ API",
     "notesCompatibleUrlInvalid": "یک نشانی HTTPS یا نشانی HTTP محلی/خصوصی وارد کنید.",
     "notesCompatibleKeyLine": "اختیاری. برای این نقطهٔ پایانی از یک کلید استفاده کنید.",
-    "notesExplainCompatible": "نقطهٔ پایانی پیکربندی‌شده متن رونوشت، شمارهٔ جمله‌ها، برچسب گویندگان و املای واژه‌های فهرست را دریافت می‌کند. به‌روزرسانی‌های زنده همچنین یادداشت‌های نوشته‌شده تا آن لحظه را شامل می‌شوند."
+    "notesExplainCompatible": "نقطهٔ پایانی پیکربندی‌شده متن رونوشت، شمارهٔ جمله‌ها، برچسب گویندگان و املای واژه‌های فهرست را دریافت می‌کند. به‌روزرسانی‌های زنده همچنین یادداشت‌های نوشته‌شده تا آن لحظه را شامل می‌شوند.",
+    "notesChooseBailian": "در بخش حساب‌ها و کلیدها، یک نقطهٔ پایانی اشتراکی Bailian یا فضای کاری شرکت را انتخاب کنید.",
+    "notesWorkspaceApi": "API فضای کاری شرکت",
+    "notesSharedApi": "نقطهٔ پایانی اشتراکی Bailian · کلید API استاندارد"
   },
   "notesQuit": {
     "named": "یادداشت‌های «{{title}}» در حال نوشته شدن است. باز هم خارج می‌شوید؟ لغوشده علامت می‌خورند.",

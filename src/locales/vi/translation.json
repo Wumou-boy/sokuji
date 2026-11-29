@@ -19,7 +19,8 @@
     "translatedInto": "dịch sang",
     "translatedFrom": "dịch từ",
     "translatedBothWays": "dịch hai chiều",
-    "checking": "Đang kiểm tra..."
+    "checking": "Đang kiểm tra...",
+    "localPlaybackUnavailable": "Không thể phát cục bộ theo tuyến âm thanh hiện tại."
   },
   "settings": {
     "title": "Cài đặt",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "Tự động nhận diện tiếng Trung, tiếng Nhật và tiếng Anh của người đối thoại",
     "translateDetectParticipantLanguageHelp": "Nếu người đối thoại dùng tiếng Trung, tiếng Nhật hoặc tiếng Anh, ngôn ngữ của từng phụ đề sẽ được nhận diện từ bản gốc. Ngôn ngữ đích đã chọn vẫn được giữ nguyên.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelError": "Không thể đọc hoặc lưu mô hình trên máy tính này.",
+    "speakerModelFile": "Mô hình giọng nói offline",
+    "speakerModelImport": "Nhập tệp ONNX",
+    "speakerModelInvalid": "Tệp này không phải mô hình CAM++ được hỗ trợ.",
+    "speakerModelReady": "Đã xác minh và dùng được trên máy tính này."
   },
   "simpleSettings": {
     "autoAuthenticated": "Tự động xác thực qua tài khoản của bạn",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "Endpoint: Alibaba Bailian (dùng chung tại Bắc Kinh) · Có tại Trung Quốc đại lục",
+      "connectionQwenBeijing": "QwenCloud · Bắc Kinh (Trung Quốc đại lục)",
+      "connectionQwenInternational": "QwenCloud · Singapore (quốc tế)"
     },
     "local_inference": {
       "name": "Thiết bị này",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "Kết thúc phiên hiện tại và chuyển chế độ?",
+    "historyNotKept": "Không có phụ đề hoặc bản ghi nào được lưu.",
+    "historyPartial": "Không thể lưu một số phụ đề. Phụ đề trực tiếp vẫn dùng được cho đến khi phiên này kết thúc.",
+    "openMicrophoneSettings": "Cài đặt micrô",
+    "openSubtitles": "Mở phụ đề đối thoại trực tiếp",
+    "openTranslationSettings": "Cài đặt dịch",
+    "recordingFailed": "Không thể lưu đầy đủ bản ghi âm từ micrô.",
+    "recordingNotice": "Khi bạn bắt đầu nghe, bản ghi âm từ micrô và phụ đề sẽ được lưu vào Lịch sử trên máy tính này.",
+    "sharedMicrophoneOff": "Chọn micrô đang hoạt động trong Cài đặt âm thanh để bắt đầu nghe.",
+    "sharedServiceUnsupported": "Chọn Qwen LiveTranslate hoặc OpenAI Realtime Translate trong Cài đặt để dùng phụ đề đối thoại trực tiếp.",
+    "singleMicSetup": "Dùng một micrô và chọn hai hoặc ba ngôn ngữ phụ đề."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "Quản lý mô hình",
       "internalModel": "Mô hình văn bản của mạng nội bộ công ty và PGX",
       "bailianModel": "Alibaba Cloud Model Studio · dịch theo thời gian thực",
-      "internalModelHint": "Chọn hoặc nhập tên mô hình trong mục “Ngôn ngữ và cách phối hợp”."
+      "internalModelHint": "Chọn hoặc nhập tên mô hình trong mục “Ngôn ngữ và cách phối hợp”.",
+      "endpointDependsOnUrl": "Tính khả dụng tùy thuộc vào URL endpoint.",
+      "endpointDomestic": "Có tại Trung Quốc đại lục",
+      "endpointInternational": "Có ở quốc tế (chỉ tại các khu vực được nhà cung cấp hỗ trợ)",
+      "qwenRegionDetected": "Khu vực của khóa QwenCloud được xác định khi bạn kiểm tra khóa."
     },
     "lineup": {
       "title": "Cách phối hợp",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "URL cơ sở API",
     "notesCompatibleUrlInvalid": "Nhập URL HTTPS hoặc URL HTTP của localhost/mạng riêng.",
     "notesCompatibleKeyLine": "Không bắt buộc. Dùng khóa cho endpoint này.",
-    "notesExplainCompatible": "Endpoint đã cấu hình nhận văn bản bản chép lời, số câu, nhãn người nói và cách viết trong danh sách từ. Bản cập nhật trực tiếp cũng gồm các ghi chú hiện có."
+    "notesExplainCompatible": "Endpoint đã cấu hình nhận văn bản bản chép lời, số câu, nhãn người nói và cách viết trong danh sách từ. Bản cập nhật trực tiếp cũng gồm các ghi chú hiện có.",
+    "notesChooseBailian": "Chọn endpoint Bailian dùng chung hoặc workspace công ty trong Tài khoản và khóa.",
+    "notesSharedApi": "Endpoint Bailian dùng chung · khóa API tiêu chuẩn",
+    "notesWorkspaceApi": "API workspace công ty"
   },
   "notesQuit": {
     "named": "Đang viết ghi chú cho “{{title}}”. Vẫn thoát? Ghi chú sẽ được đánh dấu là đã hủy.",

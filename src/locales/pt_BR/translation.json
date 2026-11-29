@@ -19,7 +19,8 @@
     "translatedInto": "traduzido para",
     "translatedFrom": "traduzido de",
     "translatedBothWays": "traduzido nos dois sentidos",
-    "checking": "Verificando..."
+    "checking": "Verificando...",
+    "localPlaybackUnavailable": "A saída de áudio atual não permite a reprodução local."
   },
   "settings": {
     "title": "Configurações",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "Detectar automaticamente chinês, japonês e inglês da outra pessoa",
     "translateDetectParticipantLanguageHelp": "Se o idioma da outra pessoa for chinês, japonês ou inglês, o idioma de cada legenda será identificado a partir do original. O idioma de destino da tradução continua sendo o selecionado.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelError": "Não foi possível ler ou salvar o modelo neste computador.",
+    "speakerModelFile": "Modelo offline de identificação de falantes",
+    "speakerModelImport": "Importar arquivo ONNX",
+    "speakerModelInvalid": "Este arquivo não corresponde ao modelo CAM++ compatível.",
+    "speakerModelReady": "Verificado e disponível neste computador."
   },
   "simpleSettings": {
     "autoAuthenticated": "Autenticado automaticamente através da sua conta",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "Endpoint: Alibaba Bailian (Pequim, compartilhado) · Disponível na China continental",
+      "connectionQwenBeijing": "QwenCloud · Pequim (China continental)",
+      "connectionQwenInternational": "QwenCloud · Singapura (internacional)"
     },
     "local_inference": {
       "name": "Este dispositivo",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "Encerrar a sessão atual e mudar de modo?",
+    "historyNotKept": "Não há legendas nem gravações para salvar.",
+    "historyPartial": "Não foi possível salvar algumas legendas. As legendas ao vivo continuam disponíveis até o fim da sessão.",
+    "openMicrophoneSettings": "Configurações do microfone",
+    "openSubtitles": "Abrir legendas do modo presencial",
+    "openTranslationSettings": "Configurações de tradução",
+    "recordingFailed": "Não foi possível salvar toda a gravação do microfone.",
+    "recordingNotice": "Ao iniciar a escuta, a gravação do microfone e as legendas são salvas no histórico deste computador.",
+    "sharedMicrophoneOff": "Selecione um microfone ativo nas configurações de áudio para iniciar a escuta.",
+    "sharedServiceUnsupported": "Escolha Qwen LiveTranslate ou OpenAI Realtime Translate nas configurações para usar legendas no modo presencial.",
+    "singleMicSetup": "Use um único microfone e escolha dois ou três idiomas para as legendas."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "Gerenciar modelos",
       "internalModel": "Modelos de texto da rede corporativa e do PGX",
       "bailianModel": "Alibaba Cloud Model Studio · tradução em tempo real",
-      "internalModelHint": "Escolha ou digite o nome do modelo em “Idiomas e composição”."
+      "internalModelHint": "Escolha ou digite o nome do modelo em “Idiomas e composição”.",
+      "endpointDependsOnUrl": "A disponibilidade depende da URL do endpoint.",
+      "endpointDomestic": "Disponível na China continental",
+      "endpointInternational": "Disponível internacionalmente (somente nas regiões atendidas pelo provedor)",
+      "qwenRegionDetected": "A região da chave do QwenCloud é detectada durante a verificação da chave."
     },
     "lineup": {
       "title": "Composição",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "URL base da API",
     "notesCompatibleUrlInvalid": "Informe uma URL HTTPS ou uma URL HTTP de localhost/rede privada.",
     "notesCompatibleKeyLine": "Opcional. Use uma chave para este endpoint.",
-    "notesExplainCompatible": "O endpoint configurado recebe o texto da transcrição, os números das frases, os rótulos dos participantes e as grafias da lista de palavras. As atualizações ao vivo também incluem as notas até então."
+    "notesExplainCompatible": "O endpoint configurado recebe o texto da transcrição, os números das frases, os rótulos dos participantes e as grafias da lista de palavras. As atualizações ao vivo também incluem as notas até então.",
+    "notesChooseBailian": "Em “Contas e chaves”, selecione um endpoint compartilhado do Bailian ou o espaço de trabalho da empresa.",
+    "notesSharedApi": "Endpoint compartilhado do Bailian · chave de API padrão",
+    "notesWorkspaceApi": "API do espaço de trabalho da empresa"
   },
   "notesQuit": {
     "named": "As notas de “{{title}}” estão sendo escritas. Sair mesmo assim? Elas serão marcadas como canceladas.",

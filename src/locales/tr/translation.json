@@ -19,7 +19,8 @@
     "translatedInto": "çeviri hedefi",
     "translatedFrom": "çeviri kaynağı",
     "translatedBothWays": "iki yönlü çeviri",
-    "checking": "Kontrol ediliyor..."
+    "checking": "Kontrol ediliyor...",
+    "localPlaybackUnavailable": "Geçerli ses yolunda yerel oynatma kullanılamıyor."
   },
   "settings": {
     "title": "Ayarlar",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "Karşı tarafın Çince, Japonca ve İngilizcesini otomatik algıla",
     "translateDetectParticipantLanguageHelp": "Karşı tarafın dili Çince, Japonca veya İngilizce olduğunda her altyazının dili orijinal metinden belirlenir. Seçilen çeviri hedefi aynı kalır.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelFile": "Çevrimdışı konuşmacı modeli dosyası",
+    "speakerModelReady": "Doğrulandı ve bu bilgisayarda kullanılabilir.",
+    "speakerModelInvalid": "Bu dosya desteklenen CAM++ modeliyle eşleşmiyor.",
+    "speakerModelError": "Model bu bilgisayarda okunamadı veya kaydedilemedi.",
+    "speakerModelImport": "ONNX dosyasını içe aktar"
   },
   "simpleSettings": {
     "autoAuthenticated": "Hesabınız üzerinden otomatik olarak doğrulandı",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "Uç nokta: Alibaba Bailian (Pekin ortak) · Çin ana karasında kullanılabilir",
+      "connectionQwenBeijing": "QwenCloud · Pekin (Çin ana karası)",
+      "connectionQwenInternational": "QwenCloud · Singapur (uluslararası)"
     },
     "local_inference": {
       "name": "Bu cihaz",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "singleMicSetup": "Tek mikrofon kullanın ve iki veya üç altyazı dili seçin.",
+    "openSubtitles": "Yüz yüze altyazıları aç",
+    "confirmModeSwitch": "Geçerli oturum sonlandırılıp mod değiştirilsin mi?",
+    "sharedServiceUnsupported": "Yüz yüze altyazıları kullanmak için Ayarlar’da Qwen LiveTranslate veya OpenAI Realtime Translate’i seçin.",
+    "openTranslationSettings": "Çeviri ayarları",
+    "sharedMicrophoneOff": "Dinlemeyi başlatmak için Ses ayarlarından etkin bir mikrofon seçin.",
+    "openMicrophoneSettings": "Mikrofon ayarları",
+    "recordingFailed": "Mikrofon kaydının tamamı kaydedilemedi.",
+    "recordingNotice": "Dinlemeyi başlattığınızda mikrofon kaydı ve altyazılar bu bilgisayardaki Geçmiş’e kaydedilir.",
+    "historyPartial": "Bazı altyazılar kaydedilemedi. Canlı altyazılar bu oturum sona erene kadar kullanılabilir.",
+    "historyNotKept": "Kaydedilecek altyazı veya kayıt yok."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "Modelleri yönet",
       "internalModel": "Şirket ağı ve PGX metin modelleri",
       "bailianModel": "Alibaba Cloud Model Studio · gerçek zamanlı çeviri",
-      "internalModelHint": "“Diller ve düzen” bölümünde model adını seçin veya girin."
+      "internalModelHint": "“Diller ve düzen” bölümünde model adını seçin veya girin.",
+      "endpointDomestic": "Çin ana karasında kullanılabilir",
+      "endpointInternational": "Uluslararası kullanılabilirlik (yalnızca sağlayıcının desteklediği bölgelerde)",
+      "endpointDependsOnUrl": "Kullanılabilirlik uç nokta URL’sine bağlıdır.",
+      "qwenRegionDetected": "QwenCloud anahtarının bölgesi, anahtar denetlenirken algılanır."
     },
     "lineup": {
       "title": "Düzen",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "API temel URL’si",
     "notesCompatibleUrlInvalid": "Bir HTTPS URL’si veya localhost/özel ağ HTTP URL’si girin.",
     "notesCompatibleKeyLine": "İsteğe bağlı. Bu uç nokta için bir anahtar kullanın.",
-    "notesExplainCompatible": "Yapılandırılan uç nokta döküm metnini, cümle numaralarını, konuşmacı etiketlerini ve sözcük listesindeki yazımları alır. Canlı güncellemeler o ana kadarki notları da içerir."
+    "notesExplainCompatible": "Yapılandırılan uç nokta döküm metnini, cümle numaralarını, konuşmacı etiketlerini ve sözcük listesindeki yazımları alır. Canlı güncellemeler o ana kadarki notları da içerir.",
+    "notesChooseBailian": "Hesaplar ve anahtarlar bölümünden ortak bir Bailian uç noktası veya şirket çalışma alanı seçin.",
+    "notesWorkspaceApi": "Şirket çalışma alanı API’si",
+    "notesSharedApi": "Ortak Bailian uç noktası · standart API anahtarı"
   },
   "notesQuit": {
     "named": "“{{title}}” için notlar yazılıyor. Yine de çıkılsın mı? İptal edildi olarak işaretlenecek.",

@@ -19,7 +19,8 @@
     "translatedInto": "மொழிபெயர்ப்பு இலக்கு மொழி",
     "translatedFrom": "மொழிபெயர்ப்பு மூல மொழி",
     "translatedBothWays": "இருவழி மொழிபெயர்ப்பு",
-    "checking": "சரிபார்க்கிறது..."
+    "checking": "சரிபார்க்கிறது...",
+    "localPlaybackUnavailable": "தற்போதைய ஒலி வழியில் உள்ளக இயக்கம் கிடைக்கவில்லை."
   },
   "settings": {
     "title": "அமைப்புகள்",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "மறுபுறம் பேசுபவரின் சீனம், ஜப்பானியம், ஆங்கிலம் ஆகியவற்றைத் தானாகக் கண்டறி",
     "translateDetectParticipantLanguageHelp": "மறுபுறம் பேசுபவரின் மொழி சீனம், ஜப்பானியம் அல்லது ஆங்கிலமாக இருந்தால், ஒவ்வொரு வசன வரியின் மொழியையும் மூல உரையிலிருந்து கண்டறியும். தேர்ந்தெடுத்த மொழிபெயர்ப்பு இலக்கு மாறாது.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelFile": "ஆஃப்லைன் பேச்சாளர் மாதிரிக் கோப்பு",
+    "speakerModelReady": "சரிபார்க்கப்பட்டு இந்தக் கணினியில் கிடைக்கிறது.",
+    "speakerModelInvalid": "இந்தக் கோப்பு ஆதரிக்கப்படும் CAM++ மாதிரியுடன் பொருந்தவில்லை.",
+    "speakerModelError": "இந்தக் கணினியில் மாதிரியைப் படிக்கவோ சேமிக்கவோ முடியவில்லை.",
+    "speakerModelImport": "ONNX கோப்பை இறக்குமதி செய்"
   },
   "simpleSettings": {
     "autoAuthenticated": "உங்கள் கணக்கு மூலம் தானாக அங்கீகரிக்கப்பட்டது",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "முனைப்புள்ளி: Alibaba Bailian (பெய்ஜிங் பகிர்வு) · சீனப் பெருநிலத்தில் கிடைக்கும்",
+      "connectionQwenBeijing": "QwenCloud · பெய்ஜிங் (சீனப் பெருநிலம்)",
+      "connectionQwenInternational": "QwenCloud · சிங்கப்பூர் (சர்வதேசம்)"
     },
     "local_inference": {
       "name": "இந்தச் சாதனம்",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "singleMicSetup": "ஒரு மைக்ரோஃபோனைப் பயன்படுத்தி, இரண்டு அல்லது மூன்று வசன மொழிகளைத் தேர்ந்தெடுக்கவும்.",
+    "openSubtitles": "நேருக்கு நேர் வசனங்களைத் திற",
+    "confirmModeSwitch": "தற்போதைய அமர்வை முடித்து பயன்முறையை மாற்றவா?",
+    "sharedServiceUnsupported": "நேருக்கு நேர் வசனங்களைப் பயன்படுத்த, Settings-இல் Qwen LiveTranslate அல்லது OpenAI Realtime Translate-ஐத் தேர்ந்தெடுக்கவும்.",
+    "openTranslationSettings": "மொழிபெயர்ப்பு அமைப்புகள்",
+    "sharedMicrophoneOff": "கேட்கத் தொடங்க, Audio settings-இல் செயலிலுள்ள மைக்ரோஃபோனைத் தேர்ந்தெடுக்கவும்.",
+    "openMicrophoneSettings": "மைக்ரோஃபோன் அமைப்புகள்",
+    "recordingFailed": "மைக்ரோஃபோன் பதிவை முழுமையாகச் சேமிக்க முடியவில்லை.",
+    "recordingNotice": "கேட்கத் தொடங்கும்போது, மைக்ரோஃபோன் பதிவும் வசனங்களும் இந்தக் கணினியின் History-யில் சேமிக்கப்படும்.",
+    "historyPartial": "சில வசனங்களைச் சேமிக்க முடியவில்லை. இந்த அமர்வு முடியும் வரை நேரலை வசனங்கள் கிடைக்கும்.",
+    "historyNotKept": "சேமிக்க வசனங்களோ பதிவோ இல்லை."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "மாதிரிகளை நிர்வகி",
       "internalModel": "நிறுவன வலையமைப்பு மற்றும் PGX உரை மாதிரிகள்",
       "bailianModel": "Alibaba Cloud Model Studio · நிகழ்நேர மொழிபெயர்ப்பு",
-      "internalModelHint": "“மொழிகளும் வரிசையும்” பகுதியில் மாதிரியின் பெயரைத் தேர்ந்தெடுக்கவும் அல்லது உள்ளிடவும்."
+      "internalModelHint": "“மொழிகளும் வரிசையும்” பகுதியில் மாதிரியின் பெயரைத் தேர்ந்தெடுக்கவும் அல்லது உள்ளிடவும்.",
+      "endpointDomestic": "சீனப் பெருநிலத்தில் கிடைக்கும்",
+      "endpointInternational": "சர்வதேசக் கிடைப்புத்தன்மை (சேவை வழங்குநர் ஆதரிக்கும் பகுதிகளில் மட்டும்)",
+      "endpointDependsOnUrl": "கிடைப்புத்தன்மை முனைப்புள்ளி URL-ஐப் பொறுத்தது.",
+      "qwenRegionDetected": "விசையைச் சரிபார்க்கும்போது QwenCloud விசையின் பகுதி கண்டறியப்படும்."
     },
     "lineup": {
       "title": "வரிசை",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "API அடிப்படை URL",
     "notesCompatibleUrlInvalid": "HTTPS URL அல்லது localhost/தனியார் நெட்வொர்க் HTTP URL உள்ளிடவும்.",
     "notesCompatibleKeyLine": "விருப்பத்தேர்வு. இந்த முடிவுப்புள்ளிக்கான விசையைப் பயன்படுத்தவும்.",
-    "notesExplainCompatible": "அமைக்கப்பட்ட முடிவுப்புள்ளி உரையெழுத்து, வாக்கிய எண்கள், பேச்சாளர் குறிச்சொற்கள் மற்றும் சொற்பட்டியல் எழுத்துருக்களைப் பெறும். நேரடி புதுப்பிப்புகளில் இதுவரையிலான குறிப்புகளும் சேரும்."
+    "notesExplainCompatible": "அமைக்கப்பட்ட முடிவுப்புள்ளி உரையெழுத்து, வாக்கிய எண்கள், பேச்சாளர் குறிச்சொற்கள் மற்றும் சொற்பட்டியல் எழுத்துருக்களைப் பெறும். நேரடி புதுப்பிப்புகளில் இதுவரையிலான குறிப்புகளும் சேரும்.",
+    "notesChooseBailian": "Accounts and keys-இல் பகிரப்பட்ட Bailian முனைப்புள்ளி அல்லது நிறுவனப் பணியிடத்தைத் தேர்ந்தெடுக்கவும்.",
+    "notesWorkspaceApi": "நிறுவனப் பணியிட API",
+    "notesSharedApi": "பகிரப்பட்ட Bailian முனைப்புள்ளி · வழக்கமான API விசை"
   },
   "notesQuit": {
     "named": "“{{title}}” க்கான குறிப்புகள் எழுதப்படுகின்றன. இருந்தாலும் வெளியேறவா? அவை ரத்தானவையாகக் குறிக்கப்படும்.",

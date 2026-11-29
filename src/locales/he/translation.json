@@ -19,7 +19,8 @@
     "translatedInto": "שפת היעד",
     "translatedFrom": "שפת המקור",
     "translatedBothWays": "תרגום דו־כיווני",
-    "checking": "בודק..."
+    "checking": "בודק...",
+    "localPlaybackUnavailable": "ההשמעה המקומית אינה זמינה בנתיב השמע הנוכחי."
   },
   "settings": {
     "title": "הגדרות",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "זיהוי אוטומטי של סינית, יפנית ואנגלית אצל הצד השני",
     "translateDetectParticipantLanguageHelp": "כאשר שפת הצד השני היא סינית, יפנית או אנגלית, שפת כל כתובית מזוהה מתוך המקור. שפת היעד לתרגום נשארת כפי שנבחרה.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelFile": "קובץ מודל דובר לא מקוון",
+    "speakerModelReady": "אומת וזמין במחשב הזה.",
+    "speakerModelInvalid": "הקובץ הזה אינו תואם למודל CAM++ הנתמך.",
+    "speakerModelError": "לא ניתן לקרוא או לשמור את המודל במחשב הזה.",
+    "speakerModelImport": "ייבוא קובץ ONNX"
   },
   "simpleSettings": {
     "autoAuthenticated": "אומת אוטומטית דרך החשבון שלך",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "נקודת קצה: Alibaba Bailian (משותפת בבייג׳ינג) · זמינה בסין היבשתית",
+      "connectionQwenBeijing": "QwenCloud · בייג׳ינג (סין היבשתית)",
+      "connectionQwenInternational": "QwenCloud · סינגפור (בינלאומי)"
     },
     "local_inference": {
       "name": "מכשיר זה",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "singleMicSetup": "השתמשו במיקרופון אחד ובחרו שתיים או שלוש שפות לכתוביות.",
+    "openSubtitles": "פתיחת כתוביות פנים אל פנים",
+    "confirmModeSwitch": "לסיים את ההפעלה הנוכחית ולעבור למצב אחר?",
+    "sharedServiceUnsupported": "כדי להשתמש בכתוביות פנים אל פנים, בחרו בהגדרות Qwen LiveTranslate או OpenAI Realtime Translate.",
+    "openTranslationSettings": "הגדרות תרגום",
+    "sharedMicrophoneOff": "כדי להתחיל להאזין, בחרו מיקרופון פעיל בהגדרות השמע.",
+    "openMicrophoneSettings": "הגדרות מיקרופון",
+    "recordingFailed": "לא ניתן היה לשמור את הקלטת המיקרופון במלואה.",
+    "recordingNotice": "כשתתחילו להאזין, הקלטת המיקרופון והכתוביות יישמרו בהיסטוריה במחשב הזה.",
+    "historyPartial": "לא ניתן היה לשמור חלק מהכתוביות. הכתוביות החיות יישארו זמינות עד לסיום ההפעלה.",
+    "historyNotKept": "אין כתוביות או הקלטה לשמירה."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "ניהול מודלים",
       "internalModel": "מודלי טקסט של רשת החברה ו-PGX",
       "bailianModel": "Alibaba Cloud Model Studio · תרגום בזמן אמת",
-      "internalModelHint": "בחרו או הזינו את שם המודל תחת „שפות והרכב”."
+      "internalModelHint": "בחרו או הזינו את שם המודל תחת „שפות והרכב”.",
+      "endpointDomestic": "זמינה בסין היבשתית",
+      "endpointInternational": "זמינות בינלאומית (רק באזורים הנתמכים על ידי הספק)",
+      "endpointDependsOnUrl": "הזמינות תלויה בכתובת ה־URL של נקודת הקצה.",
+      "qwenRegionDetected": "האזור של מפתח QwenCloud מזוהה בעת בדיקת המפתח."
     },
     "lineup": {
       "title": "הרכב",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "כתובת בסיס של API",
     "notesCompatibleUrlInvalid": "יש להזין כתובת HTTPS או כתובת HTTP מקומית/פרטית.",
     "notesCompatibleKeyLine": "לא חובה. אפשר להשתמש במפתח עבור נקודת הקצה הזו.",
-    "notesExplainCompatible": "נקודת הקצה שהוגדרה מקבלת את טקסט התמלול, מספרי המשפטים, תוויות הדוברים והכתיבים מרשימת המילים. העדכונים החיים כוללים גם את ההערות שנכתבו עד כה."
+    "notesExplainCompatible": "נקודת הקצה שהוגדרה מקבלת את טקסט התמלול, מספרי המשפטים, תוויות הדוברים והכתיבים מרשימת המילים. העדכונים החיים כוללים גם את ההערות שנכתבו עד כה.",
+    "notesChooseBailian": "בחרו נקודת קצה משותפת של Bailian או סביבת עבודה של החברה תחת חשבונות ומפתחות.",
+    "notesWorkspaceApi": "API של סביבת העבודה של החברה",
+    "notesSharedApi": "נקודת קצה משותפת של Bailian · מפתח API רגיל"
   },
   "notesQuit": {
     "named": "נכתבות הערות עבור „{{title}}”. לצאת בכל זאת? הן יסומנו כמבוטלות.",

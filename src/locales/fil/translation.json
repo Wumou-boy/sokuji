@@ -19,7 +19,8 @@
     "translatedInto": "isinalin sa",
     "translatedFrom": "isinalin mula sa",
     "translatedBothWays": "isinalin sa magkabilang direksyon",
-    "checking": "Sinusuri..."
+    "checking": "Sinusuri...",
+    "localPlaybackUnavailable": "Hindi magagamit ang lokal na playback sa kasalukuyang ruta ng audio."
   },
   "settings": {
     "title": "Mga Setting",
@@ -359,7 +360,12 @@
     "translateDetectParticipantLanguage": "Awtomatikong tukuyin ang Chinese, Japanese, at English ng kausap",
     "translateDetectParticipantLanguageHelp": "Kapag Chinese, Japanese, o English ang wika ng kausap, tukuyin mula sa orihinal ang wika ng bawat caption. Mananatili ang napiling target na wika ng salin.",
     "incomingLanguage": "Incoming language",
-    "languageAuto": "Auto detect"
+    "languageAuto": "Auto detect",
+    "speakerModelError": "Hindi mabasa o ma-save ang modelo sa computer na ito.",
+    "speakerModelFile": "Offline na modelo ng tagapagsalita",
+    "speakerModelImport": "Mag-import ng ONNX file",
+    "speakerModelInvalid": "Hindi tugma ang file na ito sa sinusuportahang modelo ng CAM++.",
+    "speakerModelReady": "Na-verify at available sa computer na ito."
   },
   "simpleSettings": {
     "autoAuthenticated": "Awtomatikong na-authenticate sa pamamagitan ng iyong account",
@@ -616,7 +622,10 @@
       "workspaceId": "Bailian workspace ID",
       "workspaceKeyNote": "Your company API key is stored separately from your personal Qwen key. Switching connections does not replace or delete the other key; changes apply to the next connection.",
       "workspaceDesktopOnly": "Dedicated workspace connections are available in the Windows desktop app only.",
-      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)"
+      "bailianWorkspaceEndpoint": "Endpoint: Alibaba Bailian (dedicated Beijing workspace)",
+      "bailianEndpoint": "Endpoint: Alibaba Bailian (shared sa Beijing) · Available sa mainland China",
+      "connectionQwenBeijing": "QwenCloud · Beijing (para sa mainland China)",
+      "connectionQwenInternational": "QwenCloud · Singapore (internasyonal)"
     },
     "local_inference": {
       "name": "Ang device na ito",
@@ -1869,7 +1878,18 @@
     "selectMic": "Select microphone",
     "thirdLanguage": "Third subtitle language",
     "speakerModelLoading": "Loading local speaker recognition…",
-    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session."
+    "speakerRecognitionUnavailable": "Local speaker recognition unavailable for this session.",
+    "confirmModeSwitch": "Tapusin ang kasalukuyang session at lumipat ng mode?",
+    "historyNotKept": "Walang subtitle o recording na ise-save.",
+    "historyPartial": "May ilang subtitle na hindi na-save. Mananatiling available ang mga live subtitle hanggang matapos ang session na ito.",
+    "openMicrophoneSettings": "Mga setting ng mikropono",
+    "openSubtitles": "Buksan ang mga subtitle ng harapang usapan",
+    "openTranslationSettings": "Mga setting ng pagsasalin",
+    "recordingFailed": "Hindi na-save nang buo ang recording ng mikropono.",
+    "recordingNotice": "Kapag nagsimula kang makinig, mase-save sa Kasaysayan sa computer na ito ang recording ng mikropono at mga subtitle.",
+    "sharedMicrophoneOff": "Pumili ng aktibong mikropono sa Mga Setting ng audio para magsimulang makinig.",
+    "sharedServiceUnsupported": "Piliin ang Qwen LiveTranslate o OpenAI Realtime Translate sa Mga Setting para magamit ang mga subtitle ng harapang usapan.",
+    "singleMicSetup": "Gumamit ng isang mikropono at pumili ng dalawa o tatlong wika para sa subtitle."
   },
   "screenContext": {
     "picker": {
@@ -2005,7 +2025,11 @@
       "manageModels": "Pamahalaan ang mga model",
       "internalModel": "Mga text model ng network ng kumpanya at PGX",
       "bailianModel": "Alibaba Cloud Model Studio · real-time na pagsasalin",
-      "internalModelHint": "Piliin o ilagay ang pangalan ng modelo sa ilalim ng “Mga wika at line-up”."
+      "internalModelHint": "Piliin o ilagay ang pangalan ng modelo sa ilalim ng “Mga wika at line-up”.",
+      "endpointDependsOnUrl": "Nakadepende ang availability sa URL ng endpoint.",
+      "endpointDomestic": "Available sa mainland China",
+      "endpointInternational": "Available sa ibang bansa (sa mga rehiyong sinusuportahan ng provider)",
+      "qwenRegionDetected": "Natutukoy ang rehiyon ng QwenCloud key kapag sinusuri ang key."
     },
     "lineup": {
       "title": "Line-up",
@@ -2503,7 +2527,10 @@
     "notesCompatibleBaseUrl": "Base URL ng API",
     "notesCompatibleUrlInvalid": "Maglagay ng HTTPS URL o localhost/pribadong HTTP URL.",
     "notesCompatibleKeyLine": "Opsyonal. Gumamit ng key para sa endpoint na ito.",
-    "notesExplainCompatible": "Matatanggap ng naka-configure na endpoint ang teksto ng transcript, mga numero ng pangungusap, label ng mga tagapagsalita, at baybay mula sa listahan ng mga salita. Kasama rin sa mga live na update ang mga tala hanggang sa kasalukuyan."
+    "notesExplainCompatible": "Matatanggap ng naka-configure na endpoint ang teksto ng transcript, mga numero ng pangungusap, label ng mga tagapagsalita, at baybay mula sa listahan ng mga salita. Kasama rin sa mga live na update ang mga tala hanggang sa kasalukuyan.",
+    "notesChooseBailian": "Pumili ng shared na Bailian endpoint o workspace ng kumpanya sa Mga account at key.",
+    "notesSharedApi": "Shared na Bailian endpoint · karaniwang API key",
+    "notesWorkspaceApi": "API ng workspace ng kumpanya"
   },
   "notesQuit": {
     "named": "Isinusulat ang mga tala para sa “{{title}}”. Isara pa rin? Mamarkahan itong kinansela.",

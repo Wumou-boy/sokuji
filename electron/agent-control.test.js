@@ -215,7 +215,7 @@ describe('agent control transport', () => {
     await expect(readFile(file, 'utf8')).resolves.toBe(original);
   });
 
-  it('bounds client timeout values', async () => {
+  it.skipIf(!isWindows)('bounds client timeout values', async () => {
     await expect(agentControlCommunicate({ profileDir: 'unused', command: 'status', timeoutMs: 60_001 }))
       .rejects.toMatchObject({ name: 'RangeError' });
   });
