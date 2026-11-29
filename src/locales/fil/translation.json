@@ -1830,6 +1830,7 @@
     "errorListen": "Hindi masimulan ang pagbabahagi: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Tinapos ng serbisyo sa pagsasalin ang session na ito ({{reason}}).",
     "leftEar": "Kaliwang tainga",
     "rightEar": "Kanang tainga",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Handa",
         "noKeyForRegion": "Walang gumaganang key para sa {{region}}",
         "keyRefused": "Hindi tinanggap ang key",
+        "chooseReplacement": "Pumili ng ibang serbisyo",
         "keyNotVerified": "Hindi pa beripikado ang key",
         "checkingKey": "Sinusuri ang key…",
         "notUsed": "Hindi gagamitin ngayon",

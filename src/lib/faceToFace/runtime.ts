@@ -70,6 +70,7 @@ const REPLAY_FRAMES = new Set([
   'input_audio_buffer.commit', 'input_audio_buffer.committed', 'response.text.delta', 'response.text.done', 'response.done',
   'conversation.item.input_audio_transcription.completed',
 ]);
+const FACE_TO_FACE_DRAIN_TIMEOUT_MS = 1_500;
 
 function faceToFaceMicrophoneError(settings = micSettings()): AdapterStartError | null {
   if (!settings.devicesLoaded()) {
@@ -307,11 +308,16 @@ export async function startFaceToFaceRuntime(
   let finishStarting!: () => void;
   const startingSettled = new Promise<void>((resolve) => { finishStarting = resolve; });
   const lifecycle = new AbortController();
+  const primaryLifecycle = new AbortController();
+  // Separate setup/mic, primary provider, and replay sockets so normal stop can
+  // release capture immediately while submitted caption work finishes.
+  const replayLifecycle = new AbortController();
   const audioBuffer = new QwenTurnAudioBuffer();
   let localDiarization: ReturnType<typeof startLocalDiarization> | undefined;
   const replays = new Map<FaceToFaceLanguage, ReturnType<typeof createQwenFaceReplay>>();
   let createReplay: ((target: FaceToFaceLanguage) => ReturnType<typeof createQwenFaceReplay>) | undefined;
   let openaiApiKey: string | undefined;
+  let remoteCloseNotice: string | null = null;
   const router = new FaceToFaceCaptions(runLanguages, async (itemId, turnSignal, onText, early, target, caption) => {
     turnSignal.throwIfAborted();
     run.replayedCaptions += 1;
@@ -371,8 +377,19 @@ export async function startFaceToFaceRuntime(
   });
 
   const dispose = async (normalEnd = false) => {
-    if (stopping) return stopping;
+    if (stopping) {
+      // A workspace switch or unmount can supersede a user-requested drain.
+      if (!normalEnd) {
+        remoteCloseNotice = null;
+        primaryLifecycle.abort();
+        replayLifecycle.abort();
+        router.stop();
+      }
+      return stopping;
+    }
     lifecycle.abort();
+    if (!normalEnd || run.stage !== 'listening') primaryLifecycle.abort();
+    if (!normalEnd) replayLifecycle.abort();
     inputPeakAt = -Infinity;
     useFaceToFaceStore.getState().setPhase('stopping');
     stopping = (async () => {
@@ -381,11 +398,20 @@ export async function startFaceToFaceRuntime(
       removePcm?.();
       removeEnd?.();
       localDiarization?.dispose();
+      const releasing = source?.stop();
+      if (normalEnd) {
+        await Promise.allSettled([releasing]);
+        await router.drain(FACE_TO_FACE_DRAIN_TIMEOUT_MS);
+        primaryLifecycle.abort();
+        await Promise.allSettled([session?.stop()]);
+      } else {
+        primaryLifecycle.abort();
+        await Promise.allSettled([session?.stop(), releasing]);
+      }
+      replayLifecycle.abort();
       router.stop();
       audioBuffer.dispose();
-      const closing = session?.stop();
-      const releasing = source?.stop();
-      await Promise.allSettled([closing, releasing, ...[...replays.values()].map((item) => item.stop())]);
+      await Promise.allSettled([...replays.values()].map((item) => item.stop()));
       signal.removeEventListener('abort', abortFromOwner);
       if (history) {
         const result = await history.close(realClock.now());
@@ -459,7 +485,18 @@ export async function startFaceToFaceRuntime(
         },
         audio: () => {},
         speechRanges: () => {},
-        closed: () => {},
+        closed: (event) => {
+          if (stopping) return;
+          const reason = event.reason.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120) || 'unknown reason';
+          const notice = `provider_closed:${reason}`;
+          remoteCloseNotice = notice;
+          run.failure = 'provider_closed';
+          void dispose(true).then(() => {
+            if (remoteCloseNotice === notice && useFaceToFaceStore.getState().mode === 'face-to-face') {
+              useFaceToFaceStore.getState().setPhase('error', notice);
+            }
+          });
+        },
         reconnecting: () => {},
         reconnected: () => { if (run.fixtureSpeakers) run.fixtureSpeakers.connections += 1; },
         failed: (e) => {
@@ -511,7 +548,7 @@ export async function startFaceToFaceRuntime(
         replayConfig.detectIncomingLanguage = false;
         replayConfig.skipSameLanguageText = false;
         createReplay = (target) => createQwenFaceReplay({
-          signal: lifecycle.signal,
+          signal: replayLifecycle.signal,
           targetLanguage: target,
           start: (events, signal, targetLanguage) => {
             const targetContext = targetLanguage ? { ...replayContext, direction: { ...replayContext.direction, target: targetLanguage } } : replayContext;
@@ -523,6 +560,7 @@ export async function startFaceToFaceRuntime(
             targetConfig.skipSameLanguageText = false;
             return startSession({ context: targetContext, config: targetConfig, credentials, clock: realClock, signal }, {
               ...events,
+              closed: () => {},
               frame: (event) => {
                 if (REPLAY_FRAMES.has(event.type)) run.replayFrames[event.type] = (run.replayFrames[event.type] ?? 0) + 1;
                 if (event.type === 'session.closed' || event.type === 'session.connection_lost') {
@@ -536,7 +574,7 @@ export async function startFaceToFaceRuntime(
         });
         const micError = sharedMicSettings ? faceToFaceMicrophoneError(sharedMicSettings) : null;
         if (micError) throw micError;
-        session = await startSession({ context, config, credentials, clock: realClock, signal: lifecycle.signal }, events);
+        session = await startSession({ context, config, credentials, clock: realClock, signal: primaryLifecycle.signal }, events);
       } else {
         const translateSettings = settings as TranslateSettings;
         const context: SessionContext = { direction: { source: primaryTarget, target: primaryTarget }, speech: false, turns: 'auto' };
@@ -550,7 +588,7 @@ export async function startFaceToFaceRuntime(
         if (!unit.start) throw new Error('OpenAI Translate cannot start a realtime audio session.');
         const micError = sharedMicSettings ? faceToFaceMicrophoneError(sharedMicSettings) : null;
         if (micError) throw micError;
-        session = await unit.start({ context, config, credentials, clock: realClock, signal: lifecycle.signal }, events);
+        session = await unit.start({ context, config, credentials, clock: realClock, signal: primaryLifecycle.signal }, events);
       }
       if (lifecycle.signal.aborted) throw new DOMException('Face-to-face session cancelled.', 'AbortError');
       run.stage = 'microphone';

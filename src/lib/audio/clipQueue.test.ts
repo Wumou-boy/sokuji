@@ -50,6 +50,7 @@ describe('ClipQueue', () => {
     queue.setPlaybackRate(2);
     for (const id of ['a', 'b', 'c', 'd']) queue.enqueue(id, pcm(20), 'utterance');
     expect(queue.pending).toBe(4);
+    clock.advance(0);
     expect(plays.map(p => p.pcm.length)).toEqual(Array(4).fill(240));
     advance(LEAD_S + 0.025);
     expect(queue.position()?.key).toBe('c');
@@ -76,17 +77,21 @@ describe('ClipQueue', () => {
 
   it('plays clips back to back in the order they were enqueued, the first one lead ahead of the clock', () => {
     const { timeline, plays } = fakeTimeline();
-    const queue = new ClipQueue(timeline);
+    const clock = createVirtualClock();
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
     queue.enqueue('a', pcm(200));
     queue.enqueue('b', pcm(100));
-    expect(plays.map((p) => p.at)).toEqual([LEAD_S, LEAD_S + 0.2]);
+    clock.advance(0);
+    expect(plays.map((p) => p.at)).toEqual([LEAD_S, LEAD_S + 0.1, LEAD_S + 0.2]);
     expect(queue.pending).toBe(2);
   });
 
   it('says which clip plays and how far into it, and null before it starts and once it has ended', () => {
     const { timeline, advance } = fakeTimeline();
-    const queue = new ClipQueue(timeline);
+    const clock = createVirtualClock();
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
     queue.enqueue('a', pcm(200));
+    clock.advance(0);
     expect(queue.position()).toBeNull();
     advance(LEAD_S + 0.05);
     expect(queue.position()?.key).toBe('a');
@@ -98,8 +103,10 @@ describe('ClipQueue', () => {
 
   it("reports the clip's whole duration, on the audio clock, independent of pcm length", () => {
     const { timeline, advance } = fakeTimeline();
-    const queue = new ClipQueue(timeline);
+    const clock = createVirtualClock();
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
     queue.enqueue('a', pcm(200));
+    clock.advance(0);
     advance(LEAD_S + 0.05);
     expect(queue.position()?.ms).toBeCloseTo(200, 6);
   });
@@ -140,19 +147,21 @@ describe('ClipQueue', () => {
 
   it('clear stops every clip, drops them, tells subscribers once, and the next clip starts fresh', () => {
     const { timeline, plays, advance } = fakeTimeline();
-    const queue = new ClipQueue(timeline);
+    const clock = createVirtualClock();
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
     queue.enqueue('a', pcm(500));
     queue.enqueue('b', pcm(500));
+    clock.advance(0);
     advance(LEAD_S + 0.1);
     const heard = vi.fn();
     queue.subscribe(heard);
     queue.clear();
-    expect(plays.every((p) => p.stopped)).toBe(true);
+    expect(plays.every((p) => p.done || p.stopped)).toBe(true);
     expect(queue.pending).toBe(0);
     expect(queue.position()).toBeNull();
     expect(heard).toHaveBeenCalledTimes(1);
     queue.enqueue('c', pcm(100));
-    expect(plays[2].at).toBeCloseTo(LEAD_S + 0.1 + LEAD_S, 9);
+    expect(plays[plays.length - 1].at).toBeCloseTo(LEAD_S + 0.1 + LEAD_S, 9);
   });
 
   it('ignores an empty clip', () => {
@@ -275,5 +284,63 @@ describe('ClipQueue', () => {
     queue.clear();
     expect(queue.clears).toBe(2);
     expect(heard).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    { durationMs: 10_000, packetMs: 20 }, { durationMs: 10_000, packetMs: 100 },
+    { durationMs: 30_000, packetMs: 20 }, { durationMs: 30_000, packetMs: 100 },
+  ])('retimes $durationMs ms of $packetMs ms packets without rendering the backlog in the rate-change task', ({ durationMs, packetMs }) => {
+    const { timeline, plays } = fakeTimeline();
+    const clock = createVirtualClock(0);
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
+    const count = durationMs / packetMs;
+    for (let i = 0; i < count; i++) queue.enqueue(String(i), pcm(packetMs), 'utterance');
+    const before = plays.length;
+
+    const started = performance.now();
+    queue.setPlaybackRate(0.5);
+    const elapsed = performance.now() - started;
+
+    expect(elapsed).toBeLessThan(100);
+    expect(plays.length).toBe(before);
+    expect(queue.pending).toBe(count);
+    clock.advance(0);
+    expect(plays.length - before).toBeLessThan(count);
+    expect(queue.pending).toBe(count);
+    queue.clear();
+  });
+
+  it('slices one 10 s input into ordered parts with a continuous caption clock across repeated rate changes', () => {
+    const { timeline, plays, advance } = fakeTimeline();
+    const clock = createVirtualClock();
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
+    queue.setPlaybackRate(0.5);
+    queue.enqueue('long', pcm(10_000), 'utterance');
+    expect(queue.pending).toBe(1);
+    clock.advance(0);
+    expect(plays.length).toBeGreaterThan(1);
+    expect(plays.every(play => play.pcm.length <= SAMPLE_RATE * 0.2)).toBe(true);
+    const firstSchedule = plays.filter(play => !play.stopped);
+    for (let i = 1; i < firstSchedule.length; i++) {
+      expect(firstSchedule[i].at).toBeCloseTo(firstSchedule[i - 1].at + firstSchedule[i - 1].pcm.length / SAMPLE_RATE, 9);
+    }
+    advance(0.25);
+    expect(queue.position()?.key).toBe('long');
+    expect(queue.position()?.t).toBeCloseTo(200, 3);
+    expect(queue.position()?.ms).toBeCloseTo(20_000, 3);
+
+    queue.setPlaybackRate(2);
+    clock.advance(0);
+    expect(queue.pending).toBe(1);
+    const liveSchedule = plays.filter(play => !play.stopped && !play.done).sort((a, b) => a.at - b.at);
+    for (let i = 1; i < liveSchedule.length; i++) {
+      expect(liveSchedule[i].at).toBeCloseTo(liveSchedule[i - 1].at + liveSchedule[i - 1].pcm.length / SAMPLE_RATE, 9);
+    }
+    advance(0.05);
+    expect(queue.position()?.key).toBe('long');
+    expect(queue.position()?.t).toBeCloseTo(250, 3);
+    expect(queue.position()?.ms).toBeCloseTo(5_300, 3);
+    queue.clear();
+    expect(queue.pending).toBe(0);
   });
 });

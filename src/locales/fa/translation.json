@@ -1830,6 +1830,7 @@
     "errorListen": "اشتراک‌گذاری شروع نشد: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "سرویس ترجمه این جلسه را پایان داد ({{reason}}).",
     "leftEar": "گوش چپ",
     "rightEar": "گوش راست",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "آماده",
         "noKeyForRegion": "کلید معتبری برای {{region}} نیست",
         "keyRefused": "کلید پذیرفته نشد",
+        "chooseReplacement": "انتخاب سرویس دیگر",
         "keyNotVerified": "کلید تأیید نشده",
         "checkingKey": "در حال بررسی کلید…",
         "notUsed": "این بار استفاده نمی‌شود",

@@ -1830,6 +1830,7 @@
     "errorListen": "Impossibile avviare la condivisione: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Il servizio di traduzione ha terminato questa sessione ({{reason}}).",
     "leftEar": "Orecchio sinistro",
     "rightEar": "Orecchio destro",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Pronto",
         "noKeyForRegion": "Nessuna chiave valida per {{region}}",
         "keyRefused": "Chiave rifiutata",
+        "chooseReplacement": "Scegli un altro servizio",
         "keyNotVerified": "Chiave non verificata",
         "checkingKey": "Verifica della chiave…",
         "notUsed": "Non usato questa volta",

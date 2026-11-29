@@ -1830,6 +1830,7 @@
     "errorListen": "Jakamista ei voitu aloittaa: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Käännöspalvelu päätti istunnon ({{reason}}).",
     "leftEar": "Vasen korva",
     "rightEar": "Oikea korva",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Valmis",
         "noKeyForRegion": "Ei toimivaa avainta alueelle {{region}}",
         "keyRefused": "Avainta ei hyväksytty",
+        "chooseReplacement": "Valitse toinen palvelu",
         "keyNotVerified": "Avainta ei tarkistettu",
         "checkingKey": "Tarkistetaan avainta…",
         "notUsed": "Ei käytössä tällä kertaa",

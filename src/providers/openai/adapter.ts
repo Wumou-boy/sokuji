@@ -43,6 +43,7 @@ import {
   type AdapterSession,
   type StartRequest,
 } from '../../lib/contract/adapter';
+import { trackOpenAiMeetingUsage } from '../../lib/usage/providerUsage';
 import { framePayload } from '../../lib/contract/framePayload';
 import { base64ToPcm } from '../../lib/contract/pcm64';
 import { describeCause } from '../../lib/diagnostics/describeCause';
@@ -125,6 +126,7 @@ class RealtimeLeg implements AdapterSession {
   private producing = false;
   /** In-band responses that ended `completed`: what the anchor counts (ruling 2; choice 11). */
   private completed = 0;
+  private readonly recordUsage = trackOpenAiMeetingUsage();
   /** The count the last anchor went up at; -1 before the first. */
   private anchoredAt = -1;
   /** The last frame parsed: `session.unreadable` on the ok → failing transition only (choice 15). */
@@ -349,7 +351,11 @@ class RealtimeLeg implements AdapterSession {
 
   private inputDone(e: ConversationItemInputAudioTranscriptionCompletedEvent): void {
     this.frame('in', e.type, { itemId: e.item_id ?? null, transcript: e.transcript ?? null });
-    if (this.phase === 'live' && typeof e.item_id === 'string') this.items.inputDone(e.item_id, typeof e.transcript === 'string' ? e.transcript : '');
+    if (this.phase !== 'live' || typeof e.item_id !== 'string') return;
+    if (e.usage?.type === 'tokens') {
+      this.recordUsage?.(`asr:${e.item_id}:${e.content_index ?? 0}`, this.request.config.transcription.model, e.usage);
+    }
+    this.items.inputDone(e.item_id, typeof e.transcript === 'string' ? e.transcript : '');
   }
 
   private inputFailed(e: ConversationItemInputAudioTranscriptionFailedEvent): void {
@@ -433,6 +439,7 @@ class RealtimeLeg implements AdapterSession {
     const outOfBand = isOutOfBand(r);
     this.frame('in', e.type, { responseId: id ?? null, status: r?.status ?? null, statusDetails: r?.status_details ?? null, outOfBand, usage: r?.usage ?? null });
     if (this.phase !== 'live' || typeof id !== 'string') return;
+    this.recordUsage?.(`response:${id}`, this.request.config.model, r?.usage);
     this.items.responseDone(id);
     if (outOfBand) return;
     if (this.producing) {

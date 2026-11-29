@@ -1830,6 +1830,7 @@
     "errorListen": "לא ניתן להתחיל לשתף: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "שירות התרגום סיים את המפגש הזה ({{reason}}).",
     "leftEar": "אוזן שמאל",
     "rightEar": "אוזן ימין",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "מוכן",
         "noKeyForRegion": "אין מפתח תקין עבור {{region}}",
         "keyRefused": "המפתח לא התקבל",
+        "chooseReplacement": "בחירה בשירות אחר",
         "keyNotVerified": "המפתח לא אומת",
         "checkingKey": "בודקים את המפתח…",
         "notUsed": "לא בשימוש הפעם",

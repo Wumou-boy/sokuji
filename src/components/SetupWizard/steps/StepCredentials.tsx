@@ -11,6 +11,7 @@ import { noticeText } from '../../../lib/view/noticeText';
 import { describeCause } from '../../../lib/diagnostics/describeCause';
 import { legsFor } from '../../../lib/session/appShape';
 import { getScenario } from '../../../lib/setup/scenarios';
+import { usesAedPickerPolicy } from '../../../lib/provider/aedServices';
 import { wizardProvider } from '../providerPaths';
 import { CredentialChoiceControl } from '../../providers/CredentialChoiceControl';
 import Button from '../../Settings/shared/Button';
@@ -44,7 +45,7 @@ const StepCredentials: React.FC<Props> = ({ draft, dispatch }) => {
       <section className="setup-step">
         <h2>{t('setup.steps.credentials.offlineTitle', 'Nothing to enter')}</h2>
         <StatusMessage variant="info">
-          <span className="setup-notice-line">{t('setup.credentials.offlineNotice', 'The recognition model is downloaded after setup, from Settings → Models and storage. Translation uses Bing and speech uses Edge: nothing to download and no account; the text to translate and the translation to speak are sent to Microsoft.')}</span>
+          <span className="setup-notice-line">{usesAedPickerPolicy() ? t('providers.local_inference.description') : t('setup.credentials.offlineNotice', 'The recognition model is downloaded after setup, from Settings → Models and storage. Translation uses Bing and speech uses Edge: nothing to download and no account; the text to translate and the translation to speak are sent to Microsoft.')}</span>
           <span className="setup-notice-line">{t('setup.credentials.offlineHardware', 'AED Translator runs well with a GPU and enough VRAM; on CPU alone it is noticeably slower.')}</span>
         </StatusMessage>
       </section>

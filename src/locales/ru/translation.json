@@ -1830,6 +1830,7 @@
     "errorListen": "Не удалось начать показ: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Сервис перевода завершил этот сеанс ({{reason}}).",
     "leftEar": "Левое ухо",
     "rightEar": "Правое ухо",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Готово",
         "noKeyForRegion": "Нет рабочего ключа для {{region}}",
         "keyRefused": "Ключ не принят",
+        "chooseReplacement": "Выбрать другой сервис",
         "keyNotVerified": "Ключ не проверен",
         "checkingKey": "Проверяем ключ…",
         "notUsed": "В этот раз не используется",

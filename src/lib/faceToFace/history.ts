@@ -8,10 +8,18 @@ import { faceToFaceSourceMatchesTarget } from './route';
 export type FaceToFaceHistoryStatus = 'saving' | 'saved' | 'partial' | 'disabled';
 
 /** History's sentence has one translation column. Keep every selected subtitle there with its language label. */
-export function faceToFaceTranslation(caption: FaceToFaceCaption): string | null {
-  const lines = Object.entries(caption.subtitles)
-    .filter(([language, text]) => Boolean(text) && !faceToFaceSourceMatchesTarget(caption.sourceLanguage, language))
-    .map(([language, text]) => `${languageLabel(language, language)}: ${text}`);
+export function faceToFaceTranslation(caption: FaceToFaceCaption, targets = Object.keys(caption.subtitles)): string | null {
+  const lines = targets
+    .filter((language) => !faceToFaceSourceMatchesTarget(caption.sourceLanguage, language))
+    .flatMap((language) => {
+      const text = caption.subtitles[language as keyof typeof caption.subtitles];
+      const label = languageLabel(language, language);
+      const lines = text ? [`${label}: ${text}`] : [];
+      if (caption.translationErrors?.[language as keyof typeof caption.translationErrors]) {
+        lines.push(`${label}: [Translation incomplete at session end]`);
+      }
+      return lines;
+    });
   return lines.length ? lines.join('\n') : null;
 }
 
@@ -20,6 +28,8 @@ interface StoredCaption {
   sentence: HistorySentenceInput;
   appended: boolean;
   dirty: boolean;
+  queued: boolean;
+  incomplete: boolean;
 }
 
 /** Writes the complete face-to-face transcript through the same local History API used by meeting sessions. */
@@ -28,6 +38,8 @@ export class FaceToFaceHistory {
   private nextNumber = 1;
   private transcriptId: number | null = null;
   private opened = false;
+  private speakerLegReady = false;
+  private participantLegReady = false;
   private closed = false;
   private openRequested = false;
   private hasPartialFailure = false;
@@ -72,6 +84,8 @@ export class FaceToFaceHistory {
         n,
         appended: false,
         dirty: true,
+        queued: false,
+        incomplete: Boolean(caption.translationError || Object.keys(caption.translationErrors ?? {}).length),
         sentence: {
           n,
           segmentId: caption.id,
@@ -84,7 +98,7 @@ export class FaceToFaceHistory {
           text: caption.source,
           language: caption.sourceLanguage ?? undefined,
           timeKind: Number.isFinite(caption.startAt) && Number.isFinite(caption.endAt) && caption.timeKind === 'given' ? 'given' : 'estimated',
-          translation: faceToFaceTranslation(caption) ?? undefined,
+          translation: faceToFaceTranslation(caption, this.targetLanguages()) ?? undefined,
         },
       };
       this.rows.set(caption.id, created);
@@ -97,13 +111,13 @@ export class FaceToFaceHistory {
         text: caption.source,
         language: caption.sourceLanguage ?? undefined,
         speaker: caption.speakerNumber === undefined ? 'unknown' : String(caption.speakerNumber),
-        translation: faceToFaceTranslation(caption) ?? undefined,
+        translation: faceToFaceTranslation(caption, this.targetLanguages()) ?? undefined,
       };
       entry.dirty = true;
+      entry.incomplete = Boolean(caption.translationError || Object.keys(caption.translationErrors ?? {}).length);
     }
     this.options.onStatus?.('saving');
-    const savedEntry = entry;
-    this.enqueue(() => this.flushRows(savedEntry));
+    this.enqueueCaption(entry);
   }
 
   async close(endedAt: number): Promise<{ kept: boolean; complete: boolean; transcriptId: number | null }> {
@@ -119,7 +133,7 @@ export class FaceToFaceHistory {
         if (current?.state === 'closed') return { kept: true };
         return this.port().closeRecord({ id: this.options.id, endedAt });
       });
-      const complete = result.kept && !this.hasPartialFailure && [...this.rows.values()].every((row) => row.appended && !row.dirty);
+      const complete = result.kept && !this.hasPartialFailure && [...this.rows.values()].every((row) => row.appended && !row.dirty && !row.incomplete);
       this.options.onStatus?.(complete ? 'saved' : result.kept ? 'partial' : 'disabled');
       return { ...result, complete, transcriptId: this.transcriptId };
     } catch {
@@ -129,6 +143,10 @@ export class FaceToFaceHistory {
   }
 
   private port(): HistoryPort { return this.options.port ?? historyPort(); }
+
+  private targetLanguages(): string[] {
+    return [this.options.firstLanguage, this.options.secondLanguage, ...(this.options.thirdLanguage ? [this.options.thirdLanguage] : [])];
+  }
 
   private relative(cueAt: number | undefined, fallbackAt: number): number {
     return Math.max(0, Math.round((Number.isFinite(cueAt) ? cueAt! : fallbackAt) - this.options.startedAt));
@@ -161,6 +179,15 @@ export class FaceToFaceHistory {
     });
   }
 
+  private enqueueCaption(entry: StoredCaption): void {
+    if (entry.queued) return;
+    entry.queued = true;
+    this.enqueue(async () => {
+      entry.queued = false;
+      await this.flushRows(entry);
+    });
+  }
+
   private async withRetry<T>(work: () => Promise<T>): Promise<T> {
     let error: unknown;
     for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -190,18 +217,24 @@ export class FaceToFaceHistory {
       });
       this.opened = true;
     }
-    await this.withRetry(() => port.putLeg({
-      recordId: this.options.id,
-      leg: 'speaker',
-      languages: { source: 'auto', target: this.options.firstLanguage },
-      input: 'microphone', inputName: null, inputId: null, translated: true, spoken: true,
-    }));
-    await this.withRetry(() => port.putLeg({
-      recordId: this.options.id,
-      leg: 'participant',
-      languages: { source: 'auto', target: this.options.secondLanguage },
-      input: 'microphone', inputName: null, inputId: null, translated: true, spoken: false,
-    }));
+    if (!this.speakerLegReady) {
+      await this.withRetry(() => port.putLeg({
+        recordId: this.options.id,
+        leg: 'speaker',
+        languages: { source: 'auto', target: this.options.firstLanguage },
+        input: 'microphone', inputName: null, inputId: null, translated: true, spoken: true,
+      }));
+      this.speakerLegReady = true;
+    }
+    if (!this.participantLegReady) {
+      await this.withRetry(() => port.putLeg({
+        recordId: this.options.id,
+        leg: 'participant',
+        languages: { source: 'auto', target: this.options.secondLanguage },
+        input: 'microphone', inputName: null, inputId: null, translated: true, spoken: false,
+      }));
+      this.participantLegReady = true;
+    }
   }
 
   private async ensureTranscript(): Promise<void> {

@@ -6,6 +6,7 @@ import { openExternalUrl } from '../../../utils/openExternalUrl';
 import { Provider } from '../../../types/Provider';
 import type { ProviderType } from '../../../types/Provider';
 import type { ProviderPath } from '../../../lib/setup/types';
+import { usesAedPickerPolicy } from '../../../lib/provider/aedServices';
 import { availablePaths, managedOptions, ownKeyOptions, offlineOptions, offlineFit, wizardProvider } from '../providerPaths';
 import { LineUpPreview } from '../LineUpPreview';
 import type { SetupAction, SetupDraft } from '../setupDraft';
@@ -52,6 +53,12 @@ const StepProviderPath: React.FC<Props> = ({ draft, dispatch }) => {
 
   // The managed path is greyed only when no hosted service fits the scenario; the offline path resolves to one
   // fixed provider, so its fitness is known before the user picks it.
+  const aedWindows = usesAedPickerPolicy();
+  const descriptionOf = (path: ProviderPath) => {
+    if (aedWindows && path === 'offline') return t('providers.local_inference.note', 'Free · offline');
+    if (aedWindows && path === 'own-key') return [...new Set(ownKeyOptions(scenario).map(({ id }) => nameOf(id)))].join(' · ');
+    return t(`setup.paths.${path}.desc`, PATH_COPY[path].desc);
+  };
   const hosted = managedOptions(scenario);
   const firstFitting = hosted.find((o) => o.fit.ok)?.id ?? null;
   const managedFit = hosted.length === 0 || firstFitting ? { ok: true as const } : hosted[0].fit;
@@ -78,8 +85,8 @@ const StepProviderPath: React.FC<Props> = ({ draft, dispatch }) => {
                 {t(`setup.paths.${path}.title`, PATH_COPY[path].title)}
                 {path === 'managed' && !unfit && <em className="setup-card__badge">{t('setup.paths.recommended', 'Recommended')}</em>}
               </span>
-              <span className="setup-card__desc">{t(`setup.paths.${path}.desc`, PATH_COPY[path].desc)}</span>
-              <span className="setup-card__cost">{t(`setup.paths.${path}.cost`, PATH_COPY[path].cost)}</span>
+              <span className="setup-card__desc">{descriptionOf(path)}</span>
+              <span className="setup-card__cost">{aedWindows && path === 'offline' ? t('providers.local_inference.description') : t(`setup.paths.${path}.cost`, PATH_COPY[path].cost)}</span>
               {unfit && <span className="setup-card__reason">{reasonOf(unfit.reason)}</span>}
             </label>
           );

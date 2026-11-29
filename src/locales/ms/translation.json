@@ -1830,6 +1830,7 @@
     "errorListen": "Tidak dapat mula berkongsi: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Perkhidmatan terjemahan telah menamatkan sesi ini ({{reason}}).",
     "leftEar": "Telinga kiri",
     "rightEar": "Telinga kanan",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Sedia",
         "noKeyForRegion": "Tiada kunci yang berfungsi untuk {{region}}",
         "keyRefused": "Kunci ditolak",
+        "chooseReplacement": "Pilih perkhidmatan lain",
         "keyNotVerified": "Kunci belum disahkan",
         "checkingKey": "Menyemak kunci…",
         "notUsed": "Tidak digunakan kali ini",

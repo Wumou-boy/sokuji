@@ -1830,6 +1830,7 @@
     "errorListen": "Teilen konnte nicht gestartet werden: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Der Übersetzungsdienst hat diese Sitzung beendet ({{reason}}).",
     "leftEar": "Linkes Ohr",
     "rightEar": "Rechtes Ohr",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Bereit",
         "noKeyForRegion": "Kein gültiger Schlüssel für {{region}}",
         "keyRefused": "Schlüssel abgelehnt",
+        "chooseReplacement": "Anderen Dienst wählen",
         "keyNotVerified": "Schlüssel nicht geprüft",
         "checkingKey": "Schlüssel wird geprüft …",
         "notUsed": "Diesmal nicht verwendet",

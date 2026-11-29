@@ -67,6 +67,14 @@ it('shows an accessible zero microphone level while idle without polling or open
   expect(startFaceToFaceRuntime).not.toHaveBeenCalled();
 });
 
+it('shows a localized reason when the translation service ends the session', async () => {
+  await i18n.changeLanguage('en');
+  useFaceToFaceStore.setState({ phase: 'error', error: 'provider_closed:session.closed by server' });
+  render(<FaceToFaceMode />);
+
+  expect(screen.getByRole('status')).toHaveTextContent('The translation service ended this session (session.closed by server).');
+});
+
 it('updates only the live microphone meter from the runtime peak', async () => {
   await i18n.changeLanguage('en');
   vi.useFakeTimers();

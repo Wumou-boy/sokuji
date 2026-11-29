@@ -1830,6 +1830,7 @@
     "errorListen": "Paylaşım başlatılamadı: {{reason}}"
   },
   "faceToFace": {
+    "serverEnded": "Çeviri hizmeti bu oturumu sonlandırdı ({{reason}}).",
     "leftEar": "Sol kulak",
     "rightEar": "Sağ kulak",
     "earLeft": "L",
@@ -2059,6 +2060,7 @@
         "ready": "Hazır",
         "noKeyForRegion": "{{region}} için çalışan anahtar yok",
         "keyRefused": "Anahtar kabul edilmedi",
+        "chooseReplacement": "Başka bir hizmet seç",
         "keyNotVerified": "Anahtar doğrulanmadı",
         "checkingKey": "Anahtar kontrol ediliyor…",
         "notUsed": "Bu sefer kullanılmıyor",

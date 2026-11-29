@@ -1,5 +1,5 @@
 import { recordUsage, type UsageActivity, type UsageDelta } from './ledger';
-import { recordHistoryNotes } from './sessionTokens';
+import { bindSessionTokens, recordHistoryNotes } from './sessionTokens';
 
 export const LIVE_TRANSLATE_MODEL = 'qwen3.8-livetranslate-flash-realtime';
 export const BAILIAN_NOTES_MODEL = 'qwen3.8-flash';
@@ -52,6 +52,27 @@ export function trackRealtimeUsage(
       billableTokens: Math.max(0, next.billableTokens - previous.billableTokens),
     });
     previous = next;
+  };
+}
+
+/**
+ * OpenAI reports each response and each token-billed input transcription separately.
+ * Bind the adapter leg to its meeting once, including out-of-band responses.
+ */
+export function trackOpenAiMeetingUsage() {
+  const addToSession = bindSessionTokens('meeting');
+  if (!addToSession) return undefined;
+  const seen = new Set<string>();
+  return (id: string, model: string, raw: unknown): void => {
+    if (seen.has(id)) return;
+    const usage = object(raw);
+    const inputTokens = count(usage?.input_tokens);
+    const outputTokens = count(usage?.output_tokens);
+    if (inputTokens === null || outputTokens === null) return;
+    seen.add(id);
+    const delta = { inputTokens, outputTokens, billableTokens: inputTokens + outputTokens };
+    addToSession(delta);
+    recordUsage({ activity: 'meeting', provider: 'openai', model, ...delta });
   };
 }
 

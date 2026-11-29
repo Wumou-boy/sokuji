@@ -18,6 +18,7 @@ interface Turn {
   sourceRefs: Set<number>;
   textFinal: boolean;
   translations: Partial<Record<FaceToFaceLanguage, string>>;
+  translationFinal: Set<FaceToFaceLanguage>;
   translationErrors: Partial<Record<FaceToFaceLanguage, string>>;
   replays: Map<FaceToFaceLanguage, AbortController>;
 }
@@ -38,12 +39,15 @@ export class FaceToFaceCaptions {
   private readonly byOrigin = new Map<string, Turn>();
   private readonly pendingByOrigin = new Map<string, number[]>();
   private readonly pendingText = new Map<number, string>();
+  private readonly pendingClosed = new Set<number>();
   private readonly pendingTargets = new Map<number, FaceToFaceLanguage>();
   private readonly speakerNumbers = new Map<string, number>();
   private readonly pendingLocalSpeakers = new Map<string, number>();
   private readonly targets: FaceToFaceLanguage[];
   private useLocalSpeakers: boolean;
   private stopped = false;
+  private cancelDrainWait?: () => void;
+  private wakeDrain?: () => void;
 
   constructor(
     private readonly languages: FaceToFaceLanguages,
@@ -72,7 +76,7 @@ export class FaceToFaceCaptions {
       if (!turn) {
         turn = {
           id, source: '', textFinal: false, sourceRefs: new Set(),
-          translations: {}, translationErrors: {}, replays: new Map(),
+          translations: {}, translationFinal: new Set(), translationErrors: {}, replays: new Map(),
           ...(this.options.now ? { startAt: this.options.now(), timeKind: 'estimated' as const } : {}),
         };
         this.turns.set(id, turn);
@@ -85,7 +89,13 @@ export class FaceToFaceCaptions {
         turn.localSpeakerNumber ??= this.pendingLocalSpeakers.get(e.origin);
         this.pendingLocalSpeakers.delete(e.origin);
         for (const ref of this.pendingByOrigin.get(e.origin) ?? []) {
-          if (!this.byRef.has(ref)) this.attachTranslation(turn, ref);
+          if (!this.byRef.has(ref)) {
+            this.attachTranslation(turn, ref);
+            if (this.pendingClosed.delete(ref)) {
+              const translated = this.byRef.get(ref);
+              if (translated?.side === 'translation') turn.translationFinal.add(translated.target);
+            }
+          }
         }
         this.pendingByOrigin.delete(e.origin);
       }
@@ -144,7 +154,11 @@ export class FaceToFaceCaptions {
     const entry = this.byRef.get(ref);
     const turn = entry?.turn ?? (origin ? this.byOrigin.get(origin) : undefined);
     if (!turn) {
-      if (origin) this.addPendingOrigin(origin, ref);
+      if (origin) {
+        this.addPendingOrigin(origin, ref);
+        this.pendingClosed.add(ref);
+        this.capSet(this.pendingClosed, MAX_PENDING_REFS);
+      }
       return;
     }
     if (entry?.side === 'source' || turn.sourceRefs.has(ref)) {
@@ -153,9 +167,16 @@ export class FaceToFaceCaptions {
       void this.route(turn);
       return;
     }
+    if (entry?.side === 'translation') {
+      turn.translationFinal.add(entry.target);
+      this.publish(turn);
+      return;
+    }
     // An earlier translation event can acquire its origin only at close.
     if (!entry) {
       this.attachTranslation(turn, ref);
+      const translated = this.byRef.get(ref);
+      if (translated?.side === 'translation') turn.translationFinal.add(translated.target);
       this.publish(turn);
     }
   }
@@ -192,6 +213,10 @@ export class FaceToFaceCaptions {
   }
 
   stop(): void {
+    this.cancelDrainWait?.();
+    this.cancelDrainWait = undefined;
+    this.wakeDrain?.();
+    this.wakeDrain = undefined;
     this.stopped = true;
     for (const turn of this.turns.values()) this.cancelReplay(turn);
     this.turns.clear();
@@ -199,9 +224,67 @@ export class FaceToFaceCaptions {
     this.byOrigin.clear();
     this.pendingByOrigin.clear();
     this.pendingText.clear();
+    this.pendingClosed.clear();
     this.pendingTargets.clear();
     this.speakerNumbers.clear();
     this.pendingLocalSpeakers.clear();
+  }
+
+  private isDrainSettled(): boolean {
+    for (const turn of this.turns.values()) {
+      if (!turn.source.trim()) continue;
+      if (!turn.textFinal) return false;
+      for (const language of this.targets) {
+        if (faceToFaceSourceMatchesTarget(turn.sourceLanguage, language)) continue;
+        if (turn.translationFinal.has(language) || turn.translationErrors[language]) continue;
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Keeps the router accepting in-flight provider and replay results until complete or timeout. */
+  async drain(timeoutMs: number): Promise<boolean> {
+    if (this.isDrainSettled()) return true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let cancelWait!: () => void;
+    const cancelled = new Promise<'cancelled'>((resolve) => {
+      cancelWait = () => resolve('cancelled');
+    });
+    this.cancelDrainWait = cancelWait;
+    const timeout = new Promise<'timeout'>((resolve) => {
+      timer = globalThis.setTimeout(() => resolve('timeout'), timeoutMs);
+    });
+    try {
+      while (!this.isDrainSettled()) {
+        let wake!: () => void;
+        const changed = new Promise<'changed'>((resolve) => {
+          wake = () => resolve('changed');
+          this.wakeDrain = wake;
+        });
+        const result = await Promise.race([changed, timeout, cancelled]);
+        if (result === 'cancelled') return false;
+        if (result === 'timeout') {
+          for (const turn of this.turns.values()) {
+            if (!turn.source.trim()) continue;
+            for (const language of this.targets) {
+              if (faceToFaceSourceMatchesTarget(turn.sourceLanguage, language)
+                || turn.translationFinal.has(language) || turn.translationErrors[language]) continue;
+              turn.translationErrors[language] = 'Subtitle translation did not finish before the session ended.';
+              turn.replays.get(language)?.abort();
+            }
+            this.publish(turn);
+          }
+          return false;
+        }
+        if (this.wakeDrain === wake) this.wakeDrain = undefined;
+      }
+      return true;
+    } finally {
+      this.wakeDrain = undefined;
+      if (timer !== undefined) globalThis.clearTimeout(timer);
+      if (this.cancelDrainWait === cancelWait) this.cancelDrainWait = undefined;
+    }
   }
 
   private setSpeaker(turn: Turn, speakerId: string): void {
@@ -248,6 +331,7 @@ export class FaceToFaceCaptions {
     };
     useFaceToFaceStore.getState().upsertCaption(row);
     try { this.options.onCaption?.(row); } catch { /* History must not interrupt live captions. */ }
+    this.wakeDrain?.();
   }
 
   private subtitlesFor(turn: Turn): Partial<Record<FaceToFaceLanguage, string>> {
@@ -286,8 +370,11 @@ export class FaceToFaceCaptions {
         delete turn.translationErrors[target];
         this.publish(turn);
       };
-      update(await replayTurn(turn.id, controller.signal, update, !turn.textFinal, target,
-        { source: turn.source, sourceLanguage: turn.sourceLanguage }));
+      const translation = await replayTurn(turn.id, controller.signal, update, !turn.textFinal, target,
+        { source: turn.source, sourceLanguage: turn.sourceLanguage });
+      update(translation);
+      if (translation.trim()) turn.translationFinal.add(target);
+      this.publish(turn);
     } catch (error) {
       if (this.stopped || controller.signal.aborted) return;
       if (needsTranslation(turn.sourceLanguage, target)) {
@@ -327,6 +414,14 @@ export class FaceToFaceCaptions {
       const oldest = map.keys().next().value as K | undefined;
       if (oldest === undefined) return;
       map.delete(oldest);
+    }
+  }
+
+  private capSet<T>(set: Set<T>, maximum: number): void {
+    while (set.size > maximum) {
+      const oldest = set.values().next().value as T | undefined;
+      if (oldest === undefined) return;
+      set.delete(oldest);
     }
   }
 
