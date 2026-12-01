@@ -80,6 +80,7 @@ const TARGETS: Record<string, { category: CategoryId; anchor: string | null }> =
   'provider-options': { category: 'lineup', anchor: 'provider-options' },
   // Today's 'provider' target is the key or the sign-in: the accounts, without scrolling or highlighting.
   provider: { category: 'accounts', anchor: null },
+  accounts: { category: 'accounts', anchor: null },
   'user-account': { category: 'accounts', anchor: 'user-account' },
   microphone: { category: 'audio', anchor: 'microphone' },
   speech: { category: 'audio', anchor: 'speech' },

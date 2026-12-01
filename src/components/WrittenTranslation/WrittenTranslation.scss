@@ -1,0 +1,229 @@
+@use '../Settings/shared/variables' as v;
+
+.written-translation {
+  box-sizing: border-box;
+  width: min(100%, 1080px);
+  height: 100%;
+  min-height: 0;
+  margin-inline: auto;
+  padding: clamp(12px, 2vw, 24px);
+  overflow: auto;
+  color: v.$text-primary;
+
+  :where(button, input, textarea, select) { font: inherit; }
+  button {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: v.$text-secondary;
+    cursor: pointer;
+  }
+  button:hover:not(:disabled) { color: v.$text-primary; background: v.$bg-hover; }
+  button:disabled { opacity: .45; cursor: default; }
+  :where(button, textarea, input, select):focus-visible {
+    outline: 2px solid v.$color-primary;
+    outline-offset: 1px;
+  }
+  &__sheet, &__entry {
+    background: v.$bg-surface;
+    border: 1px solid v.$border-default;
+    border-radius: 12px;
+    min-width: 0;
+  }
+  &__entry {
+    display: grid;
+    grid-template-columns: minmax(56px, 5.5rem) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 4px 12px;
+    margin: 0 0 10px;
+    padding: 10px 20px;
+
+    .written-translation__output-actions, .written-translation__error { grid-column: 2; }
+  }
+  &__entry-language { color: v.$text-secondary; font-size: 13px; overflow-wrap: anywhere; }
+  &__entry-language.is-target { color: v.$color-primary; font-weight: 600; }
+  &__entry-original, &__entry-result {
+    margin: 0;
+    min-width: 0;
+    max-block-size: max(160px, 38vh);
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+    user-select: text;
+  }
+  &__entry-original { color: v.$text-secondary; font-size: 15px; }
+  &__entry-result { font-size: 17px; }
+  &__toolbar, &__pair, &__input-actions, &__output-actions {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  &__toolbar {
+    position: relative;
+    z-index: 1;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 14px;
+    border-bottom: 1px solid v.$border-default;
+  }
+  &__pair { gap: 4px; }
+  &__picker { position: relative; min-width: 0; }
+  button.written-translation__picker-trigger {
+    min-height: 34px;
+    max-width: 100%;
+    padding: 4px 8px;
+    font-size: 15px;
+    font-weight: 600;
+    color: v.$text-primary;
+
+    span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    svg { flex-shrink: 0; color: v.$text-secondary; }
+  }
+  &__swap { flex-shrink: 0; width: 32px; height: 32px; }
+  &__service-toggle {
+    min-width: 32px;
+    min-height: 32px;
+    max-width: 45%;
+    padding-inline: 8px;
+    font-size: 12px;
+    span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    svg { flex-shrink: 0; }
+  }
+
+  &__picker-popover {
+    position: absolute;
+    inset-inline-start: 0;
+    top: calc(100% + 4px);
+    z-index: 2;
+    box-sizing: border-box;
+    width: min(280px, calc(100vw - 54px));
+    padding: 8px;
+    background: v.$bg-surface;
+    border: 1px solid v.$border-default;
+    border-radius: 9px;
+    box-shadow: 0 5px 18px rgba(0, 0, 0, .24);
+  }
+  &__picker-popover input, &__settings :is(select, input) {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 7px 9px;
+    border: 1px solid v.$border-default;
+    border-radius: 5px;
+    background: v.$bg-page;
+    color: v.$text-primary;
+  }
+  &__picker-list { max-height: min(240px, 40vh); overflow: auto; padding-top: 4px; }
+  &__picker-list button {
+    justify-content: space-between;
+    width: 100%;
+    padding: 6px 8px;
+    text-align: start;
+    color: v.$text-primary;
+  }
+  &__picker-list button[aria-selected=true] { color: v.$color-primary; }
+  &__picker-list small { color: v.$text-secondary; }
+  &__picker-list p { margin: 8px; }
+  &__settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+    padding: 12px 20px;
+    border-bottom: 1px solid v.$border-default;
+    label { display: grid; gap: 4px; color: v.$text-secondary; font-size: 12px; }
+    p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: v.$text-secondary; }
+    p button { color: v.$color-primary; padding: 2px; }
+  }
+
+  &__input-card, &__output-card {
+    display: grid;
+    grid-template-columns: minmax(48px, 5.5rem) minmax(0, 1fr);
+    gap: 5px 12px;
+    align-items: start;
+    padding: 14px 20px;
+
+    h2 { grid-column: 1; grid-row: 1; margin: 0; font-size: 13px; line-height: 1.9; font-weight: 600; color: v.$text-secondary; }
+    > :not(h2) { grid-column: 2; }
+  }
+  &__output-card {
+    border-top: 1px solid v.$border-default;
+    border-radius: 0 0 12px 12px;
+    background: color-mix(in srgb, v.$bg-page 35%, v.$bg-surface);
+    h2 { color: v.$color-primary; }
+  }
+  &__source-text, &__result {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+    font-family: inherit;
+    font-size: 17px;
+    line-height: 1.55;
+    text-align: start;
+  }
+  textarea.written-translation__source-text {
+    field-sizing: content;
+    min-block-size: 1.55em;
+    max-block-size: clamp(140px, 36vh, 420px);
+    overflow-y: auto;
+    border: 0;
+    border-radius: 2px;
+    background: transparent;
+    color: v.$text-primary;
+    resize: none;
+
+    &:placeholder-shown { min-block-size: 3.1em; }
+    &::placeholder { color: v.$text-secondary; opacity: .82; }
+    &:focus-visible { outline: none; }
+  }
+  &__input-card:focus-within h2 { color: v.$color-primary; }
+  &__input-card:has(textarea:focus-visible) { box-shadow: inset 2px 0 v.$color-primary; }
+  &__result { max-block-size: max(220px, 48vh); overflow-y: auto; white-space: pre-wrap; }
+  &__result.is-stale { color: v.$text-secondary; }
+  &__input-actions, &__output-actions {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    margin-top: 3px;
+    button { min-height: 30px; padding: 4px 8px; font-size: 13px; }
+    small { margin-inline-start: auto; color: v.$text-secondary; font-size: 12px; font-variant-numeric: tabular-nums; }
+  }
+  button.written-translation__primary {
+    padding-inline: 10px;
+    background: v.$color-primary-fill;
+    color: v.$color-on-primary;
+    font-weight: 600;
+    &:hover:not(:disabled) { background: v.$color-primary-fill-hover; }
+    kbd { font: inherit; font-size: 11px; opacity: .84; }
+  }
+  button.written-translation__copy { color: v.$text-primary; font-weight: 600; }
+  &__error, .written-translation__input-actions small.written-translation__error { color: v.$color-error; font-size: 13px; }
+  &__notice, &__runtime { color: v.$text-secondary; font-size: 13px; }
+  &__header, &__runtime { margin-bottom: 6px; }
+
+  @media (max-width: 660px) {
+    padding: 10px;
+    &__entry { grid-template-columns: minmax(46px, 4.5rem) minmax(0, 1fr); padding: 10px 14px; gap: 4px 8px; }
+    &__entry .written-translation__output-actions, &__entry .written-translation__error { grid-column: 1 / -1; }
+    &__toolbar { padding: 6px 8px; gap: 4px; }
+    &__pair { flex: 0 1 auto; }
+    &__picker { position: static; }
+    &__picker-popover { top: calc(100% - 2px); inset-inline-start: 4px; }
+    &__input-card, &__output-card { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 10px 14px; }
+    &__input-card > :not(h2), &__output-card > :not(h2) { grid-column: 1; }
+    &__service-toggle { flex-shrink: 0; }
+    &__service-toggle span { display: none; }
+    &__input-actions, &__output-actions { gap: 3px; }
+    &__input-actions small, &__output-actions small { font-size: 11px; }
+  }
+
+  @media (max-width: 420px) {
+    &__settings { grid-template-columns: 1fr; padding: 10px 14px; }
+    &__output-actions small { margin-inline-start: 0; }
+  }
+}

@@ -34,4 +34,9 @@ describe("a session's languages, as the History list and the record page show th
   it('names the languages in the interface language', () => {
     expect(languageDirection({ ...record, mode: 'participant' }, 'zh_CN')).toMatchObject({ left: '日语', right: '中文' });
   });
+
+  it('labels saved text with the provider spelling for Traditional Chinese', () => {
+    expect(languageDirection({ myLanguage: 'en', targetLanguage: 'zh_TW', mode: 'text-translation' }, 'en'))
+      .toMatchObject({ left: 'English', right: new Intl.DisplayNames(['en'], { type: 'language' }).of('zh-TW') });
+  });
 });

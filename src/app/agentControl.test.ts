@@ -14,6 +14,7 @@ import { useUsageStore } from '../lib/usage/ledger';
 import { useSessionTokenStore } from '../lib/usage/sessionTokens';
 import * as environment from '../utils/environment';
 import * as faceToFaceRuntime from '../lib/faceToFace/runtime';
+import { useWrittenTranslationStore } from '../stores/writtenTranslationStore';
 
 vi.mock('../providers/registry', async (importOriginal) => {
   const registry = await importOriginal<typeof import('../providers/registry')>();
@@ -65,6 +66,7 @@ afterEach(() => {
   useLogStore.setState(initial.logs, true);
   useUsageStore.setState(initial.usage, true);
   useSessionTokenStore.setState(initial.sessionTokens, true);
+  useWrittenTranslationStore.setState({ text: '', result: '', phase: 'idle', cards: [], lastCompleted: null, apiPhase: 'idle', apiError: null, source: 'auto', target: 'zh' });
 });
 
 function setup() {
@@ -106,6 +108,33 @@ function setup() {
 }
 
 describe('agent control bridge', () => {
+  it('keeps CLI text requests away from the page draft and exposes the last completed result and usage', async () => {
+    const { handler, replies, detach } = setup();
+    useWrittenTranslationStore.getState().setText('page draft stays here');
+    const lastCompleted = {
+      id: 'written-card', at: 10, key: 'internal-key', text: 'CLI source', result: 'CLI result',
+      source: 'en', sourceDetected: null, target: 'zh', provider: 'bailian', model: 'qwen-mt-flash',
+      inputTokens: 12, outputTokens: 4, saved: false, saveError: null,
+    };
+    useWrittenTranslationStore.setState({ lastCompleted, apiPhase: 'done' });
+    const state = useWrittenTranslationStore.getState();
+    const translateRequest = vi.spyOn(state, 'translateRequest').mockImplementation(async () => {
+      useWrittenTranslationStore.setState({ apiPhase: 'running' });
+    });
+    handler({ id: 'translate', command: 'text.translate', args: { text: 'new CLI source', source: 'en', target: 'ja' } });
+    await vi.waitFor(() => expect(replies).toHaveLength(1));
+    expect(translateRequest).toHaveBeenCalledExactlyOnceWith({ text: 'new CLI source', source: 'en', target: 'ja' });
+    expect(useWrittenTranslationStore.getState().text).toBe('page draft stays here');
+
+    handler({ id: 'status', command: 'text.status' });
+    handler({ id: 'result', command: 'text.result' });
+    await vi.waitFor(() => expect(replies).toHaveLength(3));
+    expect(dataOf(replyFor(replies, 'status'))).toMatchObject({ phase: 'running', source: 'en', target: 'zh', inputTokens: 12, outputTokens: 4 });
+    expect(dataOf(replyFor(replies, 'result'))).toMatchObject({ result: 'CLI result', inputTokens: 12, outputTokens: 4 });
+    expect(useWrittenTranslationStore.getState().text).toBe('page draft stays here');
+    detach();
+  });
+
   it('passes a temporary third target to replay and rejects unsupported or duplicate targets', async () => {
     const { handler, replies, detach } = setup();
     useFaceToFaceStore.setState({ mode: 'face-to-face', phase: 'idle', languages: { first: 'zh', second: 'ja' } });

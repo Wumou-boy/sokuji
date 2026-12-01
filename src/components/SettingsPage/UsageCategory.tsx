@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { remainingQuota, useUsageStore } from '../../lib/usage/ledger';
+import { billingMonth, remainingQuota, useUsageStore } from '../../lib/usage/ledger';
 import { BAILIAN_NOTES_MODEL, LIVE_TRANSLATE_MODEL } from '../../lib/usage/providerUsage';
 import type { CategoryBodyProps } from './SettingsPage';
 
@@ -26,17 +26,19 @@ const copy = {
 };
 
 export function UsageCategory(_props: CategoryBodyProps) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const locale = i18n.language?.startsWith('zh') ? 'zh-CN' : i18n.language?.startsWith('ja') ? 'ja' : 'en';
   const text = copy[locale === 'zh-CN' ? 'zh' : locale];
   const rows = useUsageStore((state) => state.rows);
   const quotas = useUsageStore((state) => state.quotas);
   const setQuota = useUsageStore((state) => state.setQuota);
+  const month = billingMonth();
+  const written = rows.filter(row => row.month === month && row.activity === 'text-translation');
   const [model, setModel] = useState(LIVE_TRANSLATE_MODEL);
   const [amount, setAmount] = useState('');
   const [error, setError] = useState(false);
   const modelId = model.trim();
-  const options = [...new Set([LIVE_TRANSLATE_MODEL, BAILIAN_NOTES_MODEL, ...rows.map((row) => row.model), ...Object.keys(quotas)])];
+  const options = [...new Set([LIVE_TRANSLATE_MODEL, BAILIAN_NOTES_MODEL, 'qwen-mt-flash', ...rows.map((row) => row.model), ...Object.keys(quotas)])];
   const snapshot = Object.prototype.hasOwnProperty.call(quotas, modelId) ? quotas[modelId] : undefined;
   const quota = Number(amount);
   const valid = Boolean(modelId && amount.trim() && Number.isSafeInteger(quota) && quota >= 0);
@@ -52,6 +54,12 @@ export function UsageCategory(_props: CategoryBodyProps) {
 
   return (
     <div className="general-category usage-category">
+      {written.length > 0 && <section>
+        <h3>{t('writtenTranslation.title', 'Text translation')} · {month}</h3>
+        {written.map(row => <p key={row.provider + '/' + row.model}>
+          {row.provider} · {row.model} · {t('writtenTranslation.tokenCounts', 'Input {{input}} · Output {{output}} tokens', { input: number(row.inputTokens), output: number(row.outputTokens) })}
+        </p>)}
+      </section>}
       <p className="usage-category__hint">{text.help}</p>
       <form className="usage-category__quota-form" onSubmit={save}>
         <label>{text.model}<input list="usage-model-options" value={model} onChange={(event) => setModel(event.target.value)} /></label>

@@ -91,3 +91,7 @@ describe('the targets that lead into the line-up', () => {
     expect(targetToCategory('provider')).toEqual({ category: 'accounts', anchor: null });
   });
 });
+
+it('opens the account list from the text translation page', () => {
+  expect(targetToCategory('accounts')).toEqual({ category: 'accounts', anchor: null });
+});

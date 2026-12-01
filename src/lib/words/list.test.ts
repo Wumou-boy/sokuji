@@ -89,6 +89,25 @@ describe('the word list', () => {
     ])).toEqual([{ written: 'Kizuna AI', translation: 'キズナ', heardAs: 'kizuna eye, kids una' }]);
   });
 
+  it('keeps translations scoped to distinct target languages and drops a target tag without a translation', async () => {
+    const entries = normaliseEntries([
+      { written: 'May', translation: '五月', targetLanguage: 'zh' },
+      { written: 'May', translation: 'may', targetLanguage: 'en' },
+      { written: 'May', targetLanguage: 'ja' },
+    ]);
+    expect(entries).toEqual([
+      { written: 'May', translation: '五月', targetLanguage: 'zh' },
+      { written: 'May', translation: 'may', targetLanguage: 'en' },
+      { written: 'May' },
+    ]);
+    await useWordList.getState().setEntries([{ written: 'May', translation: '五月', targetLanguage: 'zh' }]);
+    await addWord({ written: 'May', translation: 'may', targetLanguage: 'en' });
+    expect(useWordList.getState().entries).toEqual([
+      { written: 'May', translation: '五月', targetLanguage: 'zh' },
+      { written: 'May', translation: 'may', targetLanguage: 'en' },
+    ]);
+  });
+
   it('takes a new translation for a word already in the list; a name added from the notes keeps the old one', async () => {
     await useWordList.getState().setEntries([{ written: 'Soniox', translation: 'ソニオクス' }]);
     await addWords([{ written: 'Soniox', translation: 'ソニオックス' }]);

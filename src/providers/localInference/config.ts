@@ -79,8 +79,8 @@ function localInstructions(context: SessionContext, s: LocalInferenceSettings, s
 }
 
 /** The word list and the session background, as lines the translator's prompt ends with (spec §9); empty without them. */
-function wordsNote(shared: SharedSettings): string {
-  const w = wordsFor('local_inference', shared.words?.entries ?? [], shared.words?.background ?? '');
+function wordsNote(shared: SharedSettings, target: string): string {
+  const w = wordsFor('local_inference', shared.words?.entries ?? [], shared.words?.background ?? '', target);
   return [
     w.terms ? `Keep these names and terms as written: ${w.terms.join(', ')}.` : '',
     w.translations ? `Translate these as given: ${w.translations.map(([from, to]) => `${from} → ${to}`).join('; ')}.` : '',
@@ -100,7 +100,7 @@ export function localTranslationPrompt(context: SessionContext, s: LocalInferenc
   const defaultReverse = buildDefaultLocalPrompt(target, source);
   // Whether the transcript is wrapped follows the prompt chosen, before the word list is added to it.
   const wrapTranscript = own === defaultForward || own === defaultReverse;
-  const note = wordsNote(shared);
+  const note = wordsNote(shared, context.direction.target);
   return { instructions: note ? `${own}\n\n${note}` : own, wrapTranscript };
 }
 

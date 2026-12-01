@@ -55,10 +55,10 @@ export function clampNumber(value: unknown, min: number, max: number, dflt: numb
  * The app's word list (spec §9) as Soniox's context, kept under its limit: the same for a live session and a file.
  * Absent when there is nothing to send. Its own old vocabulary is no longer read.
  */
-export function sonioxContext(words: SessionWords | undefined, o: { translations?: false } = {}): SonioxWireContext | undefined {
+export function sonioxContext(words: SessionWords | undefined, o: { translations?: false; target?: string } = {}): SonioxWireContext | undefined {
   // Without translations (a socket that transcribes alone): the entries count against the limit as terms alone.
   const entries = o.translations === false ? (words?.entries ?? []).map(({ translation: _translation, ...entry }) => entry) : words?.entries ?? [];
-  const w = wordsFor('soniox', entries, words?.background ?? '');
+  const w = wordsFor('soniox', entries, words?.background ?? '', o.target);
   if (w.leftOut > 0) {
     reportWarning('SonioxConfig', `The word list is over Soniox's context limit: ${w.leftOut} entries were left out`, { dedupeKey: 'soniox:context-budget' });
   }
@@ -108,7 +108,7 @@ function configWith(wire: SonioxWireContext | undefined, context: SessionContext
 }
 
 export function buildSoniox(context: SessionContext, s: SonioxSettings, shared: SharedSettings): SonioxConfig {
-  return configWith(sonioxContext(shared.words), context, s, shared);
+  return configWith(sonioxContext(shared.words, { target: context.direction.target }), context, s, shared);
 }
 
 /**

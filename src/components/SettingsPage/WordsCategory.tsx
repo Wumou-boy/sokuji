@@ -19,8 +19,8 @@ const SERVICE_NAMES: Readonly<Record<string, string>> = {
   soniox: 'Soniox', openai: 'OpenAI Realtime', qwen_livetranslate: 'Qwen LiveTranslate', volcengine_ast2: 'Doubao AST 2.0', gemini: 'Gemini Live',
 };
 
-interface Draft { written: string; translation: string; heardAs: string }
-const toDraft = (e: WordEntry): Draft => ({ written: e.written, translation: e.translation ?? '', heardAs: e.heardAs ?? '' });
+interface Draft { written: string; translation: string; targetLanguage: string; heardAs: string }
+const toDraft = (e: WordEntry): Draft => ({ written: e.written, translation: e.translation ?? '', targetLanguage: e.targetLanguage ?? '', heardAs: e.heardAs ?? '' });
 
 /** Pasted lines, one entry each: `written`, or `written = translation` (split at the first `=`). */
 export function parsePasted(text: string): WordEntry[] {
@@ -64,6 +64,7 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
     terms: t('settingsPage.wordList.written', 'Written as'),
     translations: t('settingsPage.wordList.translation', 'Translation'),
     heardAs: t('settingsPage.wordList.heardAs', 'Often heard as'),
+    targetLanguage: t('settingsPage.wordList.targetLanguage', 'Translation language'),
     background: t('settingsPage.wordList.background', 'Session background'),
   };
 
@@ -78,6 +79,7 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
           <tr>
             <th scope="col">{columnName.terms}</th>
             <th scope="col">{columnName.translations}</th>
+            <th scope="col">{columnName.targetLanguage}</th>
             <th scope="col">{columnName.heardAs}</th>
             <th scope="col"><span className="visually-hidden">{t('settingsPage.wordList.remove', 'Remove')}</span></th>
           </tr>
@@ -85,10 +87,10 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
         <tbody>
           {rows.map((r, i) => (
             <tr key={i}>
-              {(['written', 'translation', 'heardAs'] as const).map((field) => (
+              {(['written', 'translation', 'targetLanguage', 'heardAs'] as const).map((field) => (
                 <td key={field}>
                   <FormInput
-                    aria-label={`${field === 'written' ? columnName.terms : field === 'translation' ? columnName.translations : columnName.heardAs} ${i + 1}`}
+                    aria-label={`${field === 'written' ? columnName.terms : field === 'translation' ? columnName.translations : field === 'targetLanguage' ? columnName.targetLanguage : columnName.heardAs} ${i + 1}`}
                     value={r[field]} disabled={locked} spellCheck={false}
                     onChange={(e) => edit(i, field, e.target.value)} onBlur={() => save(rows)}
                   />
@@ -105,7 +107,7 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
         </tbody>
       </table>
       <button type="button" className="model-row__btn words-category__add" disabled={locked}
-        onClick={() => setRows([...rows, { written: '', translation: '', heardAs: '' }])}>
+        onClick={() => setRows([...rows, { written: '', translation: '', targetLanguage: '', heardAs: '' }])}>
         <Plus size={14} aria-hidden="true" /> {t('settingsPage.wordList.addRow', 'Add a row')}
       </button>
 

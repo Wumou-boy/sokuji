@@ -38,7 +38,20 @@ import { billingMonth, remainingQuota, useUsageStore } from '../lib/usage/ledger
 import { useSessionTokenStore } from '../lib/usage/sessionTokens';
 
 type ElectronBridge = Pick<Window['electron'], 'invoke' | 'receive' | 'removeListener'>;
-type Command = 'status' | 'view.set-mode' | 'audio.inputs' | 'audio.system-check' | 'session.start' | 'session.stop' | 'logs.enable' | 'logs.list' | 'captions.list'
+import { useLayoutStore } from '../stores/layoutStore';
+import { useWrittenViewStore } from '../stores/writtenViewStore';
+import { useWrittenTranslationStore } from '../stores/writtenTranslationStore';
+
+function writtenStatus() {
+  const state = useWrittenTranslationStore.getState();
+  const last = state.lastCompleted;
+  const phase = state.apiPhase === 'idle' && last ? 'done' : state.apiPhase;
+  return { phase, source: last?.source ?? state.source, target: last?.target ?? state.target,
+    provider: last?.provider ?? state.provider, model: last?.model ?? state.model,
+    inputTokens: last?.inputTokens ?? null, outputTokens: last?.outputTokens ?? null,
+    stale: false, saved: last?.saved ?? false, ...(state.apiError ? { error: state.apiError } : {}) };
+}
+type Command = 'text.translate' | 'text.status' | 'text.result' | 'text.cancel' | 'status' | 'view.set-mode' | 'audio.inputs' | 'audio.system-check' | 'session.start' | 'session.stop' | 'logs.enable' | 'logs.list' | 'captions.list'
   | 'provider.configure-qwen-beijing' | 'provider.configure-qwen-workspace' | 'provider.configure-qwen-defaults' | 'credentials.status' | 'notes.check'
   | 'voice.benchmark' | 'face-to-face.start' | 'face-to-face.stop' | 'face-to-face.replay' | 'usage.summary';
 type Request = { id: string; command: Command; args?: unknown };
@@ -86,6 +99,7 @@ function requestOf(value: unknown): Request | null {
     && command !== 'provider.configure-qwen-beijing' && command !== 'provider.configure-qwen-workspace'
     && command !== 'provider.configure-qwen-defaults' && command !== 'credentials.status' && command !== 'notes.check'
     && command !== 'voice.benchmark' && command !== 'face-to-face.start' && command !== 'face-to-face.stop' && command !== 'face-to-face.replay'
+    && command !== 'text.translate' && command !== 'text.status' && command !== 'text.result' && command !== 'text.cancel'
     && command !== 'usage.summary') return null;
   return { id: value.id, command, args: value.args };
 }
@@ -234,6 +248,7 @@ export function attachAgentControl(
       appVersion: getAppVersion(),
       appReady,
       appMode,
+      activeView: useWrittenViewStore.getState().visible ? 'text' : appMode,
       faceToFacePhase,
       ...(appMode === 'face-to-face' ? {
         faceToFace: getFaceToFaceDiagnostics(), faceToFaceLanguages, faceToFaceProvider, faceToFaceTranslationService,
@@ -282,6 +297,30 @@ export function attachAgentControl(
         switch (request.command) {
           case 'status':
             reply(request.id, { ok: true, data: status() });
+            return;
+          case 'text.translate': {
+            const state = useWrittenTranslationStore.getState();
+            if (state.apiPhase === 'running' || !isObject(request.args) || typeof request.args.text !== 'string') {
+              reply(request.id, { ok: false, error: { code: 'cannot_submit', message: 'A request is active or no text was supplied.' } });
+              return;
+            }
+            void state.translateRequest({ text: request.args.text,
+              ...(typeof request.args.source === 'string' ? { source: request.args.source } : {}),
+              ...(typeof request.args.target === 'string' ? { target: request.args.target } : {}) });
+            const current = writtenStatus();
+            reply(request.id, current.phase === 'error' ? { ok: false, error: { code: 'invalid_request', message: current.error ?? 'Invalid request.' } }
+              : { ok: true, data: current });
+            return;
+          }
+          case 'text.cancel':
+            useWrittenTranslationStore.getState().stop('agent');
+            reply(request.id, { ok: true, data: writtenStatus() });
+            return;
+          case 'text.status':
+            reply(request.id, { ok: true, data: writtenStatus() });
+            return;
+          case 'text.result':
+            reply(request.id, { ok: true, data: { ...writtenStatus(), result: useWrittenTranslationStore.getState().lastCompleted?.result ?? '' } });
             return;
           case 'usage.summary': {
             const month = isObject(request.args) && typeof request.args.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(request.args.month)
@@ -465,15 +504,29 @@ export function attachAgentControl(
           }
           case 'view.set-mode': {
             const mode = isObject(request.args) ? request.args.mode : undefined;
+            if (mode === 'text') {
+              const layout = useLayoutStore.getState();
+              layout.setHistoryOpen(false);
+              layout.setShowSettings(false);
+              useWrittenViewStore.getState().setVisible(true);
+              reply(request.id, { ok: true, data: status() });
+              return;
+            }
             if (mode !== 'meeting' && mode !== 'face-to-face') {
               reply(request.id, { ok: false, error: { code: 'invalid_mode', message: 'Choose meeting or face-to-face.' } });
               return;
             }
             const faceToFace = useFaceToFaceStore.getState();
+            if (useWrittenViewStore.getState().visible && faceToFace.mode === mode) {
+              useWrittenViewStore.getState().setVisible(false);
+              reply(request.id, { ok: true, data: status() });
+              return;
+            }
             if (session.runner.state.getState().phase !== 'idle' || (faceToFace.phase !== 'idle' && faceToFace.phase !== 'error')) {
               reply(request.id, { ok: false, error: { code: 'session_busy', message: 'Stop the current session before switching modes.' } });
               return;
             }
+            useWrittenViewStore.getState().setVisible(false);
             faceToFace.setMode(mode);
             if (mode === 'face-to-face') await ensureFaceToFaceSettings();
             reply(request.id, { ok: true, data: status() });

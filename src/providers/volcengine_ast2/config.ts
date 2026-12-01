@@ -65,7 +65,7 @@ export function buildAst2(context: SessionContext, s: Ast2Settings, shared: Shar
   if (!ast2Offers(context.direction, s, { speech: context.speech })) {
     return { refused: `Doubao AST 2.0 does not ${context.speech ? 'speak' : 'translate'} ${source} → ${target}.` };
   }
-  const corpus = buildCorpus(s, wordsFor('volcengine_ast2', shared.words?.entries ?? [], ''));
+  const corpus = buildCorpus(s, wordsFor('volcengine_ast2', shared.words?.entries ?? [], '', target));
   // The same libraries on both legs (parity): the build cannot tell the legs of a `zh+en` pair apart (choice 6).
   const wire = ast2Languages.wire;
   // A speaking leg's voice for its own direction (#577 catalog §2.5); a text-only leg has none, and cloning is no field at all.

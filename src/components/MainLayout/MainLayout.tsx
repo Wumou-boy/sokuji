@@ -26,6 +26,8 @@ import FaceToFaceMode from '../FaceToFace/FaceToFaceMode';
 import { getAppSession } from '../../app/session';
 import { stopFaceToFaceRuntime } from '../../lib/faceToFace/runtime';
 import { useFaceToFaceStore } from '../../stores/faceToFaceStore';
+import { useWrittenViewStore } from '../../stores/writtenViewStore';
+import WrittenTranslation from '../WrittenTranslation/WrittenTranslation';
 
 type PanelName = 'settings' | 'logs' | 'main';
 
@@ -53,6 +55,9 @@ const MainLayout: React.FC = () => {
   const setShowSettings = useSetShowSettings();
   const workspaceMode = useFaceToFaceStore((s) => s.mode === 'face-to-face' ? 'faceToFace' : 'meeting');
   const setWorkspaceMode = useFaceToFaceStore((s) => s.setMode);
+  const writtenVisible = useWrittenViewStore((s) => s.visible);
+  const backToText = writtenVisible ? t('writtenTranslation.backToText', 'Back to text translation') : undefined;
+  const setWrittenVisible = useWrittenViewStore((s) => s.setVisible);
   const [switchingMode, setSwitchingMode] = useState(false);
   const [panelWidth, setPanelWidth] = useState(() => clampPanelWidth(readPanelWidth(), window.innerWidth));
   const electronSubtitleTakeover = subtitleActive && isElectron();
@@ -174,6 +179,7 @@ const MainLayout: React.FC = () => {
     if (busy && !window.confirm(t('faceToFace.confirmModeSwitch', 'End the current session and switch modes?'))) return;
     setSwitchingMode(true);
     try {
+      setWrittenVisible(false);
       if (next === 'faceToFace') {
         const runner = getAppSession().runner;
         if (runner.state.getState().phase !== 'idle') await runner.stop('button');
@@ -182,6 +188,19 @@ const MainLayout: React.FC = () => {
     } finally {
       setSwitchingMode(false);
     }
+  };
+
+  const selectWorkspaceMode = (next: 'meeting' | 'faceToFace') => {
+    if (next === workspaceMode) setWrittenVisible(false);
+    else void switchWorkspaceMode(next);
+  };
+
+  const showWrittenTranslation = () => {
+    setWrittenVisible(true);
+    setShowSettings(false);
+    setHistoryOpen(false);
+    setShowLogs(false);
+    sessionStorage.setItem('panelState.showLogs', 'false');
   };
 
   // The compact Electron subtitle takeover is a meeting surface. If another
@@ -206,7 +225,11 @@ const MainLayout: React.FC = () => {
   // Nothing until setup state is known: a migrated user must never see the
   // wizard flash. Then the wizard in place of the layout on a fresh install.
   if (!setupLoaded) return null;
-  if (!setupComplete) return <SetupWizard variant="first-run" />;
+  if (!setupComplete) return writtenVisible
+    ? showSettings
+      ? <div className="settings-page-container"><SettingsPage backLabel={backToText} onClose={() => setShowSettings(false)} /></div>
+      : <WrittenTranslation onReturn={() => setWrittenVisible(false)} returnLabel={t('writtenTranslation.returnToSetup', 'Return to setup')} />
+    : <><SetupWizard variant="first-run" /><button type="button" className="main-layout__first-run-text-link" onClick={showWrittenTranslation}>{t('writtenTranslation.title', 'Text translation')}</button></>;
 
   // In Electron subtitle mode the main process reshapes the BrowserWindow
   // into a tiny bar. Hide TitleBar and the main-layout tree (display:none
@@ -236,27 +259,32 @@ const MainLayout: React.FC = () => {
         style={pageInPlace || historyInPlace ? { display: 'none' } : undefined}
       >
         <nav className="main-layout__workspace-modes" aria-label={t('faceToFace.modeGroup', 'Translation mode')}>
-          <button type="button" aria-pressed={workspaceMode === 'meeting'} disabled={switchingMode} onClick={() => void switchWorkspaceMode('meeting')}>{t('faceToFace.onlineMeeting', 'Online meeting')}</button>
-          <button type="button" aria-pressed={workspaceMode === 'faceToFace'} disabled={switchingMode} onClick={() => void switchWorkspaceMode('faceToFace')}>{t('faceToFace.title', 'Face to Face')}</button>
+          <button type="button" aria-pressed={!writtenVisible && workspaceMode === 'meeting'} disabled={switchingMode} onClick={() => selectWorkspaceMode('meeting')}>{t('faceToFace.onlineMeeting', 'Online meeting')}</button>
+          <button type="button" aria-pressed={!writtenVisible && workspaceMode === 'faceToFace'} disabled={switchingMode} onClick={() => selectWorkspaceMode('faceToFace')}>{t('faceToFace.title', 'Face to Face')}</button>
+          <button type="button" aria-pressed={writtenVisible} onClick={showWrittenTranslation}>{t('writtenTranslation.title', 'Text translation')}</button>
         </nav>
-        <MeetingHeadphonesNotice visible={workspaceMode === 'meeting'} />
-        <div className="main-panel-container">
-          {workspaceMode === 'meeting'
-            ? <MainPanel liveNotes={<LiveNotesPanel onOpenHistory={(id) => { setHistoryRecord(id); setHistoryOpen(true); }} />} />
-            : subtitleActive ? null : <FaceToFaceMode />}
+        <MeetingHeadphonesNotice visible={!writtenVisible && workspaceMode === 'meeting'} />
+        {workspaceMode === 'meeting' && <div className="main-panel-container" style={writtenVisible ? { display: 'none' } : undefined}>
+          <MainPanel liveNotes={<LiveNotesPanel onOpenHistory={(id) => { setHistoryRecord(id); setHistoryOpen(true); }} />} />
+        </div>}
+        {workspaceMode === 'faceToFace' && <div className="main-panel-container" style={writtenVisible ? { display: 'none' } : undefined}>
+          {!subtitleActive && <FaceToFaceMode />}
+        </div>}
+        <div className="main-panel-container written-translation-container" style={!writtenVisible ? { display: 'none' } : undefined}>
+          <WrittenTranslation />
         </div>
       </div>
       {/* Kept mounted behind an <Activity> boundary, like the side panels, so its open category and scroll survive a close. */}
       {!isExtension() && (
         <Activity mode={pageInPlace ? 'visible' : 'hidden'}>
           <div className="settings-page-container">
-            <SettingsPage onClose={toggleSettings} />
+            <SettingsPage onClose={toggleSettings} backLabel={backToText} />
           </div>
         </Activity>
       )}
       {historyInPlace && (
         <div className="history-page-container">
-          <HistoryPage onClose={() => setHistoryOpen(false)} recordId={historyRecord} />
+          <HistoryPage onClose={() => setHistoryOpen(false)} recordId={historyRecord} fromText={writtenVisible && !historyRecord} />
         </div>
       )}
       {sidePanelOpen && !pageInPlace && (

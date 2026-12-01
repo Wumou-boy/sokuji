@@ -8,14 +8,15 @@ import type {
   HistoryLegInput, HistoryNotes, HistoryNotesInput, HistoryNotesRow, HistoryRecord, HistoryRecordInput, HistoryRecordRow,
   HistoryCorrection, HistorySearchResult, HistorySegment, HistorySentence, HistorySentenceInput, HistorySentenceSide, HistorySpeaker,
   HistoryRecognizePhase, HistoryRecognizeRequest, HistoryStatus, HistoryTrackPiece, HistoryTranscriptOrigin, HistoryUsage,
-  FileToken,
+  FileToken, WrittenRecordInput,
 } from './types';
 
 export interface HistoryPort {
+  saveWritten?(record: WrittenRecordInput): Promise<void>;
   openRecord(record: HistoryRecordInput): Promise<void>;
   closeRecord(args: { id: string; endedAt: number }): Promise<{ kept: boolean }>;
   getRecord(id: string): Promise<HistoryRecord | null>;
-  listRecords(args: { binned?: boolean; limit?: number; before?: number | null }): Promise<HistoryRecordRow[]>;
+  listRecords(args: { binned?: boolean; mode?: 'text-translation'; limit?: number; before?: number | null }): Promise<HistoryRecordRow[]>;
   renameRecord(args: { id: string; title: string }): Promise<void>;
   putLeg(args: HistoryLegInput): Promise<void>;
   putSegments(args: { recordId: string; leg: LegName; segments: HistorySegment[] }): Promise<void>;
@@ -57,7 +58,7 @@ export interface HistoryPort {
   getNotes(args: { id: number }): Promise<HistoryNotes | null>;
   /** A complete version's names to check, replaced as a whole. */
   updateNotesNames(args: { notesId: number; names: Array<Record<string, unknown>> }): Promise<void>;
-  search(args: { query: string; limit?: number }): Promise<HistorySearchResult[]>;
+  search(args: { query: string; mode?: 'text-translation'; limit?: number }): Promise<HistorySearchResult[]>;
   binRecords(args: { ids: string[] }): Promise<{ changed: number }>;
   restoreRecords(args: { ids: string[] }): Promise<{ changed: number }>;
   /** `failed`: records whose folder could not be removed; they stay in the bin and are tried again. */
@@ -89,6 +90,7 @@ export class HistoryUnavailable extends Error {
 
 /** Each port method and the channel it calls. */
 export const HISTORY_PORT_CHANNELS = [
+  ['saveWritten', 'history:save-written'],
   ['openRecord', 'history:open-record'],
   ['closeRecord', 'history:close-record'],
   ['getRecord', 'history:get-record'],
@@ -149,6 +151,7 @@ export function electronHistoryPort(invoke: Invoke): HistoryPort {
     throw new HistoryUnavailable(message, typeof answer?.code === 'string' ? answer.code : undefined);
   }
   return {
+    saveWritten: (a) => call('history:save-written', a),
     openRecord: (a) => call('history:open-record', a),
     closeRecord: (a) => call('history:close-record', a),
     getRecord: (id) => call('history:get-record', { id }),
@@ -196,6 +199,7 @@ const nothing = async (): Promise<void> => undefined;
 
 /** Where there is no History (the extension, the web build): reads find nothing, writes do nothing. */
 export const nullHistoryPort: HistoryPort = {
+  saveWritten: async () => { throw new HistoryUnavailable('History unavailable'); },
   openRecord: nothing,
   closeRecord: async () => ({ kept: false }),
   getRecord: async () => null,

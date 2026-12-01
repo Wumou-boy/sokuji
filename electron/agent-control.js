@@ -8,7 +8,7 @@ const { randomBytes, timingSafeEqual } = require('node:crypto');
 const CONTROL_FILE = 'agent-control.json';
 const PIPE_PREFIX = '\\\\.\\pipe\\sokuji-agent-';
 const VERSION = 1;
-const MAX_REQUEST_BYTES = 16 * 1024;
+const MAX_REQUEST_BYTES = 100 * 1024;
 const MAX_RESPONSE_BYTES = 512 * 1024;
 const REQUEST_FRAME_IDLE_MS = 3_000;
 const DISPATCH_TIMEOUT_MS = 40_000;
@@ -17,6 +17,7 @@ const MAX_CLIENT_TIMEOUT_MS = 60_000;
 const COMMANDS = new Set([
   'status', 'view.set-mode', 'audio.inputs', 'audio.system-check', 'session.start', 'session.stop', 'logs.enable', 'logs.list', 'captions.list',
   'provider.configure-qwen-beijing', 'provider.configure-qwen-workspace', 'provider.configure-qwen-defaults', 'credentials.status', 'notes.check',
+  'text.translate', 'text.status', 'text.result', 'text.cancel',
   'voice.benchmark', 'face-to-face.start', 'face-to-face.stop', 'face-to-face.replay', 'usage.summary',
 ]);
 
@@ -51,6 +52,14 @@ function isWorkspaceKey(value) {
 function normalizeArgs(command, args) {
   if (args === undefined) args = {};
   if (!isPlainObject(args)) return { error: failure('BAD_ARGS', 'Command arguments must be an object.') };
+  if (command === 'text.translate') {
+    const supportedTag = (value) => typeof value === 'string' && isReplayLanguageTag(value.replace(/_/g, '-'));
+    if (!ownKeysOnly(args, ['text', 'source', 'target']) || typeof args.text !== 'string' || !args.text.trim()
+      || Array.from(args.text).length > 16000 || (args.source !== undefined && args.source !== 'auto' && !supportedTag(args.source))
+      || (args.target !== undefined && !supportedTag(args.target))) return { error: failure('BAD_ARGS', 'Expected text and optional language codes.') };
+    const appTag = (value) => /^zh[-_]tw$/i.test(value) ? 'zh_TW' : value;
+    return { args: { text: args.text, ...(args.source ? { source: appTag(args.source) } : {}), ...(args.target ? { target: appTag(args.target) } : {}) } };
+  }
   if (command === 'audio.system-check') {
     if (!ownKeysOnly(args, ['endpointLabel']) ||
         (args.endpointLabel !== undefined && (typeof args.endpointLabel !== 'string' ||
@@ -73,7 +82,7 @@ function normalizeArgs(command, args) {
     return { args: { round: args.round, ...(args.firstSpeakerOnly ? { firstSpeakerOnly: true } : {}) } };
   }
   if (command === 'view.set-mode') {
-    if (!ownKeysOnly(args, ['mode']) || !['meeting', 'face-to-face'].includes(args.mode)) {
+    if (!ownKeysOnly(args, ['mode']) || !['meeting', 'face-to-face', 'text'].includes(args.mode)) {
       return { error: failure('BAD_ARGS', 'Choose meeting or face-to-face.') };
     }
     return { args: { mode: args.mode } };

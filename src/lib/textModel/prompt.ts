@@ -17,8 +17,8 @@ import type { ChatMessage } from './client';
 export const TEXT_MODEL_WORDS = 'text_model';
 
 /** The word list and the session background, as the last lines of the system prompt; empty without them. */
-function wordsNote(words: SessionWords | undefined): string {
-  const w = wordsFor(TEXT_MODEL_WORDS, words?.entries ?? [], words?.background ?? '');
+function wordsNote(words: SessionWords | undefined, target: string): string {
+  const w = wordsFor(TEXT_MODEL_WORDS, words?.entries ?? [], words?.background ?? '', target);
   const given = new Map(w.translations ?? []);
   const terms = (w.terms ?? []).filter((term) => !given.has(term));
   return [
@@ -38,7 +38,7 @@ export function translationSystemPrompt(direction: SessionContext['direction'], 
     'The earlier messages and your answers are the conversation so far: use them for names, terms and context, and translate only the last message.',
     'If the text is incomplete or unclear, translate what is there as it stands.',
   ].join('\n');
-  const note = wordsNote(words);
+  const note = wordsNote(words, direction.target);
   return note ? `${rules}\n\n${note}` : rules;
 }
 

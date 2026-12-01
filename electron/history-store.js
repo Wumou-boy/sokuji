@@ -266,6 +266,24 @@ function openHistory({ dir, now = () => Date.now() }) {
       db.close();
     },
 
+    saveWritten({ id, startedAt, source, target, provider, model, appVersion, original, result, inputTokens, outputTokens } = {}) {
+      if (!isString(id) || !ID_PATTERN.test(id) || !isInt(startedAt)
+        || ![original, result, source, target, model, provider, appVersion].every(isString)
+        || !original.trim() || !result.trim() || original.length > 32000 || result.length > 262144
+        || ![inputTokens, outputTokens].every((n) => n === null || (isInt(n) && n >= 0))) {
+        fail('BAD_INPUT', 'Invalid text translation record');
+      }
+      return transaction(db, () => {
+        if (one('select 1 from written_translations where record_id = ?', id)) return;
+        const services = JSON.stringify({ provider, models: { translation: model } });
+        const title = Array.from(original.trim().replace(/\s+/gu, ' ')).slice(0, 80).join('');
+        run(`insert into records (id, started_at, ended_at, state, mode, my_language, target_language, services, app_version, title)
+          values (?, ?, ?, 'closed', 'text-translation', ?, ?, ?, ?, ?)`,
+          id, startedAt, startedAt, source, target, services, appVersion, title);
+        run('insert into written_translations values (?, ?, ?, ?, ?)', id, original, result, inputTokens, outputTokens);
+      });
+    },
+
     openRecord({ id, startedAt, mode, myLanguage, targetLanguage, services, appVersion } = {}) {
       if (!isString(id) || !ID_PATTERN.test(id)) fail('BAD_ID', 'A record id is 8 to 64 letters, digits or hyphens');
       if (!isInt(startedAt) || !isString(mode) || !isString(myLanguage) || !isString(targetLanguage) || !isString(appVersion)) {
@@ -323,6 +341,9 @@ function openHistory({ dir, now = () => Date.now() }) {
       if (!r) return null;
       return {
         ...rowOf(r),
+        ...(r.mode === 'text-translation' ? { written: one(
+          'select original, result, input_tokens as inputTokens, output_tokens as outputTokens from written_translations where record_id = ?', id,
+        ) } : {}),
         services: JSON.parse(r.services),
         appVersion: r.app_version,
         textBytes: one(
@@ -330,7 +351,8 @@ function openHistory({ dir, now = () => Date.now() }) {
              (select coalesce(sum(length(cast(text as blob))), 0) from segments where record_id = ?1)
            + (select coalesce(sum(length(cast(s.text as blob)) + coalesce(length(cast(s.translation as blob)), 0)), 0)
                 from sentences s join transcripts t on t.id = s.transcript_id where t.record_id = ?1)
-           + (select coalesce(sum(length(cast(body as blob))), 0) from notes where record_id = ?1) as bytes`,
+           + (select coalesce(sum(length(cast(body as blob))), 0) from notes where record_id = ?1)
+           + (select coalesce(sum(length(cast(original as blob)) + length(cast(result as blob))), 0) from written_translations where record_id = ?1) as bytes`,
           id,
         ).bytes,
         legs: all('select * from legs where record_id = ? order by leg = \'participant\', leg', id).map((l) => ({
@@ -361,14 +383,14 @@ function openHistory({ dir, now = () => Date.now() }) {
       };
     },
 
-    listRecords({ binned = false, limit = 200, before = null } = {}) {
+    listRecords({ binned = false, mode = null, limit = 200, before = null } = {}) {
       if (!isInt(limit) || limit < 1) fail('BAD_INPUT', 'limit must be a positive integer');
       if (before !== null && !isInt(before)) fail('BAD_INPUT', 'before must be an integer or null');
       return all(
         `select ${ROW_COLUMNS} from records r
-         where (r.binned_at is not null) = ? and (? is null or r.started_at < ?)
+         where (r.binned_at is not null) = ? and (? is null or r.mode = ?) and (? is null or r.started_at < ?)
          order by r.started_at desc, r.id desc limit ?`,
-        binned ? 1 : 0, before, before, limit,
+        binned ? 1 : 0, mode, mode, before, before, limit,
       ).map(rowOf);
     },
 
@@ -770,12 +792,22 @@ function openHistory({ dir, now = () => Date.now() }) {
       };
     },
 
-    search({ query, limit = 50 } = {}) {
+    search({ query, mode, limit = 50 } = {}) {
       if (!isString(query)) fail('BAD_INPUT', 'query must be a string');
+      if (mode !== undefined && mode !== 'text-translation') fail('BAD_INPUT', 'Invalid search mode');
       if (!isInt(limit) || limit < 1) fail('BAD_INPUT', 'limit must be a positive integer');
       const text = query.trim();
       if (!text) return [];
       const p = likeAnywhere(text);
+      if (mode === 'text-translation') {
+        const rows = db.prepare(
+          `select r.id, r.title, r.started_at from written_translations x join records r on r.id = x.record_id
+           where r.binned_at is null
+             and (x.original like :p escape '\\' or x.result like :p escape '\\' or r.title like :p escape '\\')
+           order by r.started_at desc, r.id desc limit :limit`,
+        ).all({ p, limit });
+        return rows.map(r => ({ recordId: r.id, title: r.title, startedAt: r.started_at, hits: 1, first: { kind: 'title' } }));
+      }
       // Counted in the database, one row per record, newest first; only the records shown are read further. A
       // record's sentence hits are those of its newest transcript that matches (a sentence of a file transcript also by
       // the translation it carries); a translation segment a matching sentence of a translation transcript was cut from
@@ -808,14 +840,15 @@ function openHistory({ dir, now = () => Date.now() }) {
          )
          select r.id, r.title, r.started_at, w.tid as newest_tid, nc.newest as newest_notes,
            coalesce(sc.c, 0) as sentence_hits, coalesce(gc.c, 0) as translation_hits, coalesce(nc.c, 0) as notes_hits,
-           (r.title is not null and r.title like :p escape '\\') as title_hit
+           (x.record_id is not null or r.title is not null and r.title like :p escape '\\') as title_hit
          from records r
+         left join written_translations x on x.record_id = r.id and (x.original like :p escape '\\' or x.result like :p escape '\\')
          left join s_newest w on w.record_id = r.id
          left join s_count sc on sc.record_id = r.id
          left join g_count gc on gc.record_id = r.id
          left join n_count nc on nc.record_id = r.id
          where r.binned_at is null
-           and (sc.c is not null or gc.c is not null or nc.c is not null or (r.title is not null and r.title like :p escape '\\'))
+           and (x.record_id is not null or sc.c is not null or gc.c is not null or nc.c is not null or (r.title is not null and r.title like :p escape '\\'))
          order by r.started_at desc, r.id desc
          limit :limit`,
       ).all({ p, limit });

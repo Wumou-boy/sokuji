@@ -108,7 +108,7 @@ export interface ChatCompletionOptions extends Where {
 export type ReasoningAsk = 'lowest' | 'default' | { exact: string } | { preferred: string };
 
 /** `id`: the service's own id for the completion, where its answer names one. */
-export type ChatCompletionResult = { ok: true; text: string; id?: string; usage?: unknown } | { ok: false; failure: TextModelFailure; id?: string; usage?: unknown };
+export type ChatCompletionResult = { ok: true; text: string; id?: string; usage?: unknown; finishReason?: string } | { ok: false; failure: TextModelFailure; id?: string; usage?: unknown; finishReason?: string };
 export type ListModelsResult = { ok: true; ids: string[] } | { ok: false; failure: TextModelFailure };
 export type ProbeResult = { ok: true } | { ok: false; failure: TextModelFailure };
 
@@ -247,7 +247,9 @@ function answerOf(raw: string, apiKey: string | undefined): ChatCompletionResult
   if (!isRecord(parsed)) return failed('server', "The service's answer could not be read.");
   const choices = parsed.choices;
   const id = stringOf(parsed.id);
-  const metadata = { ...(id === undefined ? {} : { id }), ...(parsed.usage === undefined ? {} : { usage: parsed.usage }) };
+  const firstChoice = Array.isArray(parsed.choices) && isRecord(parsed.choices[0]) ? parsed.choices[0] : null;
+  const finishReason = stringOf(firstChoice?.finish_reason);
+  const metadata = { ...(id === undefined ? {} : { id }), ...(parsed.usage === undefined ? {} : { usage: parsed.usage }), ...(!finishReason || finishReason === 'stop' ? {} : { finishReason }) };
   if (!Array.isArray(choices)) {
     const refusal = refusalOf(raw);
     return { ...failed('server', spoken(refusal.message ?? '', apiKey) || "The service's answer held no choices."), ...metadata };

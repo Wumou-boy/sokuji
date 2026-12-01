@@ -73,7 +73,7 @@ const isVisibleDialogOpen = (): boolean => {
 };
 
 
-export function SettingsPage({ onClose, bodies = CATEGORY_BODIES }: { onClose(): void; bodies?: CategoryBodies }): React.JSX.Element {
+export function SettingsPage({ onClose, bodies = CATEGORY_BODIES, backLabel }: { onClose(): void; bodies?: CategoryBodies; backLabel?: string }): React.JSX.Element {
   const { t } = useTranslation();
   const meetingLocked = useSessionLocked();
   const facePhase = useFaceToFaceStore(s => s.phase);
@@ -225,7 +225,7 @@ export function SettingsPage({ onClose, bodies = CATEGORY_BODIES }: { onClose():
         <div className="settings-page__columns">
           <nav className="settings-page__nav" aria-label={t('settingsPage.title', 'Settings')}>
             <button type="button" className="settings-page__back" onClick={onClose}>
-              <ChevronLeft size={14} aria-hidden="true" /> {t('settingsPage.back', 'Back to the session')}
+              <ChevronLeft size={14} aria-hidden="true" /> {backLabel ?? t('settingsPage.back', 'Back to the session')}
             </button>
             {list}
           </nav>
@@ -234,7 +234,7 @@ export function SettingsPage({ onClose, bodies = CATEGORY_BODIES }: { onClose():
       ) : current ? content : (
         <nav className="settings-page__nav" aria-label={t('settingsPage.title', 'Settings')}>
           <button type="button" className="settings-page__back" onClick={onClose}>
-            <ChevronLeft size={14} aria-hidden="true" /> {t('settingsPage.back', 'Back to the session')}
+            <ChevronLeft size={14} aria-hidden="true" /> {backLabel ?? t('settingsPage.back', 'Back to the session')}
           </button>
           {list}
         </nav>

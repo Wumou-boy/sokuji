@@ -107,3 +107,16 @@ Commands emit one JSON object. Success is `{"ok":true,"data":...}` with exit
 status 0. Failure is `{"ok":false,"error":{"code":"...","message":"..."}}`
 with exit status 1. A missing endpoint usually means the app was launched
 without the flag or the CLI is using the wrong profile.
+
+
+## Standalone text translation (AED V0.4.1)
+
+`sokuji-agent mode text` opens the third tab. A meeting or face-to-face session can keep running. To submit a draft, use the repository CLI with UTF-8 standard input. PowerShell 7 example:
+
+```powershell
+'明日の会議は午前10時です。' | node scripts/sokuji-agent.cjs text translate --stdin --source auto --target zh
+node scripts/sokuji-agent.cjs text status
+node scripts/sokuji-agent.cjs text result
+```
+
+The first command submits using the selected text provider and returns immediately. Poll status for completion, or use `text cancel` to stop. Status contains request state and reported usage. Only `text result` returns the translated contents. To keep a translation in local History, use **Save** on the text tab. To resume the live view, use `mode meeting` or `mode face-to-face`.

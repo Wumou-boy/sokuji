@@ -40,6 +40,15 @@ describe('the word list in the settings', () => {
     expect(storedEntries()).toEqual([{ written: 'Kizuna AI', translation: 'キズナAI' }]);
   });
 
+  it('keeps an optional translation language with its glossary entry', async () => {
+    render(<WordsCategory locked={false} />);
+    fireEvent.change(screen.getByLabelText('Translation 1'), { target: { value: 'ソニオックス' } });
+    fireEvent.change(screen.getByLabelText('Translation language 1'), { target: { value: 'ja' } });
+    fireEvent.blur(screen.getByLabelText('Written as 1'));
+    await settle();
+    expect(storedEntries()).toEqual([{ written: 'Soniox', translation: 'ソニオックス', targetLanguage: 'ja' }]);
+  });
+
   it('writes nothing when a cell is left unchanged', async () => {
     render(<WordsCategory locked={false} />);
     setSetting.mockClear();
