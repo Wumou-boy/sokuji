@@ -142,3 +142,16 @@
     container-name: panel-chrome;
   }
 }
+
+.main-layout__first-run-text-link {
+  position: fixed;
+  z-index: 10000;
+  right: 18px;
+  bottom: 18px;
+  padding: 9px 14px;
+  border: 1px solid vars.$border-default;
+  border-radius: 8px;
+  color: vars.$text-primary;
+  background: vars.$bg-surface;
+  cursor: pointer;
+}

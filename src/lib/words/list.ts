@@ -15,6 +15,8 @@ export const BACKGROUND_KEY = 'settings.sessionBackground';
 export interface WordEntry {
   written: string;
   translation?: string;
+  /** Language this translation belongs to; absent on legacy, ambiguous entries. */
+  targetLanguage?: string;
   heardAs?: string;
 }
 
@@ -43,8 +45,10 @@ export function normaliseEntries(raw: unknown): WordEntry[] {
     const written = text(r.written);
     if (!written) continue;
     const translation = text(r.translation);
+    const targetLanguage = text(r.targetLanguage);
     const heardAs = text(r.heardAs);
-    const key = JSON.stringify([written, translation]);
+    const scopedTarget = translation ? targetLanguage : '';
+    const key = JSON.stringify([written, translation, scopedTarget]);
     const known = at.get(key);
     if (known !== undefined) {
       const joined = joinHeard(out[known].heardAs, heardAs);
@@ -52,7 +56,7 @@ export function normaliseEntries(raw: unknown): WordEntry[] {
       continue;
     }
     at.set(key, out.length);
-    out.push({ written, ...(translation ? { translation } : {}), ...(heardAs ? { heardAs } : {}) });
+    out.push({ written, ...(translation ? { translation } : {}), ...(translation && targetLanguage ? { targetLanguage } : {}), ...(heardAs ? { heardAs } : {}) });
   }
   return out;
 }
@@ -104,14 +108,16 @@ export const useWordList = create<WordListStore>()((set) => ({
  * there (the user's latest word on it), and the "often heard as" forms are joined.
  */
 function merged(entries: readonly WordEntry[], added: WordEntry): WordEntry[] {
-  const at = entries.findIndex((e) => e.written === added.written);
+  const at = entries.findIndex((e) => e.written === added.written && (e.targetLanguage ?? '') === (added.targetLanguage ?? ''));
   if (at < 0) return [...entries, added];
   const known = entries[at];
   const heardAs = joinHeard(known.heardAs, added.heardAs);
   const translation = added.translation || known.translation;
+  const targetLanguage = translation ? (added.targetLanguage || (added.translation ? undefined : known.targetLanguage)) : undefined;
   const one: WordEntry = {
     written: known.written,
     ...(translation ? { translation } : {}),
+    ...(targetLanguage ? { targetLanguage } : {}),
     ...(heardAs ? { heardAs } : {}),
   };
   return entries.map((e, i) => (i === at ? one : e));

@@ -96,7 +96,7 @@ export function buildQwen(context: SessionContext, s: QwenSettings, shared: Shar
     detectIncomingLanguage: participant && (context.direction.source === AUTO || incomingTextOnlyZh),
     skipSameLanguageText: incomingTextOnlyZh,
     // The word list's translations (spec §9): the provider's own old hotwords are no longer read.
-    phrases: Object.fromEntries(wordsFor('qwen_livetranslate', shared.words?.entries ?? [], '').translations ?? []),
+    phrases: Object.fromEntries(wordsFor('qwen_livetranslate', shared.words?.entries ?? [], '', target).translations ?? []),
     silenceMs: manual || pause === QWEN_PAUSE.default ? null : pause,
     transport: 'websocket',
   };

@@ -150,7 +150,7 @@ export interface FileJobs {
 
 export interface HistoryPageState {
   status: HistoryStatus | null;
-  tab: 'records' | 'bin';
+  tab: 'records' | 'bin' | 'written';
   rows: readonly HistoryRecordRow[];
   query: string;
   /** The search's results while the box is not empty; null otherwise. */
@@ -179,7 +179,7 @@ export interface HistoryPageState {
 
 export interface HistoryPageActions {
   load(): Promise<void>;
-  setTab(tab: 'records' | 'bin'): Promise<void>;
+  setTab(tab: 'records' | 'bin' | 'written'): Promise<void>;
   /** Lists the next page of older records under the ones shown. */
   showOlder(): Promise<void>;
   setQuery(query: string): void;
@@ -336,6 +336,7 @@ export function createHistoryPageStore(
   notes?: Pick<NotesRunner, 'start' | 'cancel' | 'running' | 'subscribe'> | null,
   /** Import and transcription (desktop); absent: neither is offered. */
   files?: FileJobs | null,
+  initialTab: 'records' | 'written' = 'records',
 ): StoreApi<HistoryPageState & HistoryPageActions> {
   let cancelSearch: (() => void) | null = null;
   /** Unsubscribes from the notes runner. */
@@ -427,7 +428,7 @@ export function createHistoryPageStore(
 
     /** The search's results for `text`; an answer for an older query is dropped. */
     const search = async (text: string, seq: number): Promise<void> => {
-      const results = await port.search({ query: text });
+      const results = await port.search(get().tab === 'written' ? { query: text, mode: 'text-translation' } : { query: text });
       if (seq === searchSeq) set({ results });
     };
 
@@ -442,7 +443,7 @@ export function createHistoryPageStore(
       set({ status });
       if (!status.available) return;
       const limit = Math.max(LIST_PAGE, get().rows.length);
-      const rows = await port.listRecords({ binned: get().tab === 'bin', limit });
+      const rows = await port.listRecords({ binned: get().tab === 'bin', ...(get().tab === 'written' ? { mode: 'text-translation' as const } : {}), limit });
       const usage = await port.usage();
       if (seq !== reloadSeq) return;
       set({ rows, usage, more: rows.length === limit });
@@ -497,7 +498,7 @@ export function createHistoryPageStore(
       }
     };
     const sameEntry = (a: WordEntry, b: WordEntry) => a.written === b.written
-      && (a.translation ?? '') === (b.translation ?? '') && (a.heardAs ?? '') === (b.heardAs ?? '');
+      && (a.translation ?? '') === (b.translation ?? '') && a.targetLanguage === b.targetLanguage && (a.heardAs ?? '') === (b.heardAs ?? '');
 
     /**
      * One undo step written back: what it took back, and nothing else. `done` is called once its own write is made, so
@@ -615,7 +616,7 @@ export function createHistoryPageStore(
 
     return {
       status: null,
-      tab: 'records',
+      tab: initialTab,
       rows: [],
       query: '',
       results: null,
@@ -645,7 +646,7 @@ export function createHistoryPageStore(
         const rows = get().rows;
         const last = rows[rows.length - 1];
         if (!last) return;
-        const older = await port.listRecords({ binned: get().tab === 'bin', limit: LIST_PAGE, before: last.startedAt });
+        const older = await port.listRecords({ binned: get().tab === 'bin', ...(get().tab === 'written' ? { mode: 'text-translation' as const } : {}), limit: LIST_PAGE, before: last.startedAt });
         set({ rows: [...rows, ...older.filter((r) => !rows.some((x) => x.id === r.id))], more: older.length === LIST_PAGE });
       }),
 

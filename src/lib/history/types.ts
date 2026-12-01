@@ -186,7 +186,18 @@ export interface HistoryNotesRef {
   state: HistoryNotesState;
 }
 
+export interface WrittenRecordBody {
+  original: string;
+  result: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+}
+export type WrittenRecordInput = WrittenRecordBody & {
+  id: string; startedAt: number; source: string; target: string; provider: string; model: string; appVersion: string;
+};
+
 export interface HistoryRecord extends HistoryRecordRow {
+  written?: WrittenRecordBody;
   services: HistoryServices;
   appVersion: string;
   /** The UTF-8 size of the record's segments, sentences and notes. */

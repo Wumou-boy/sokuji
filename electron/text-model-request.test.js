@@ -9,7 +9,7 @@ import { createRequire } from 'node:module';
 const nodeRequire = createRequire(import.meta.url);
 const {
   checkTextModelRequest, performTextModelRequest, setupTextModelHandlers, textModelAddressProblem,
-  MAX_ANSWER_BYTES, REQUEST_TIMEOUT_MS, TEXT_MODEL_PATHS,
+  performTextModelStreamRequest, MAX_ANSWER_BYTES, REQUEST_TIMEOUT_MS, TEXT_MODEL_PATHS,
 } = nodeRequire('./text-model-request.js');
 
 /** Not a key of any service. */
@@ -172,6 +172,64 @@ describe('the text-model request: sending it', () => {
     cancel.abort();
     await expect(sending).resolves.toEqual({ error: 'cancelled', message: 'The request was cancelled.' });
   });
+
+  it('forwards successful SSE chunks as they arrive and returns the status only after completion', async () => {
+    const pieces = [];
+    const streamed = answer(200, ['data: first\n', 'data: [DONE]\n']);
+    await expect(performTextModelStreamRequest(checked(), { fetch: async () => streamed, onChunk: (chunk) => pieces.push(chunk) }))
+      .resolves.toEqual({ status: 200 });
+    expect(pieces).toEqual(['data: first\n', 'data: [DONE]\n']);
+  });
+
+  it('keeps non-success bodies for a useful service refusal and cancels oversized streams', async () => {
+    await expect(performTextModelStreamRequest(checked(), { fetch: async () => answer(401, ['{"error":"bad key"}']), onChunk: () => {} }))
+      .resolves.toEqual({ status: 401, body: '{"error":"bad key"}' });
+    const oversized = answer(200, ['x'.repeat(1100)]);
+    await expect(performTextModelStreamRequest(checked(), { fetch: async () => oversized, maxBytes: 1000, onChunk: () => {} }))
+      .resolves.toMatchObject({ error: 'too_large' });
+    expect(oversized.state.cancelled).toBe(true);
+  });
+});
+
+describe('the text-model SSE channel', () => {
+  const MAIN = { id: 17, send: (...args) => sent.push(args), isDestroyed: () => false };
+  const OTHER = { id: 18 };
+  let sent;
+  const register = (fetch) => {
+    const handlers = new Map();
+    sent = [];
+    setupTextModelHandlers({ ipcMain: { handle: (channel, fn) => handlers.set(channel, fn) }, isTrustedSender: (sender) => sender === MAIN, fetch });
+    return handlers;
+  };
+
+  it('registers a scoped stream and rejects an untrusted sender before sending', async () => {
+    const handlers = register(async () => answer(200, ['data: [DONE]\n']));
+    expect(handlers.has('text-model:stream')).toBe(true);
+    await expect(handlers.get('text-model:stream')({ sender: OTHER }, request())).resolves.toMatchObject({ error: 'refused' });
+    expect(sent).toEqual([]);
+  });
+
+  it('sends request-id tagged deltas only to the requesting trusted page', async () => {
+    const handlers = register(async () => answer(200, ['data: hello\n']));
+    const payload = {
+      id: 'written-1', baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', path: '/chat/completions', method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'text/event-stream', authorization: `Bearer ${KEY}` },
+      body: JSON.stringify({ model: 'qwen-mt-flash', messages: [{ role: 'user', content: '测试一句话' }], stream: true,
+        stream_options: { include_usage: true }, translation_options: { source_lang: 'Chinese', target_lang: 'English' } }),
+    };
+    await expect(handlers.get('text-model:stream')({ sender: MAIN }, payload)).resolves.toEqual({ status: 200 });
+    expect(sent).toEqual([['text-model:stream-chunk', { id: 'written-1', chunk: 'data: hello\n' }]]);
+  });
+
+  it('cancels an active stream through the existing request-id cancel channel', async () => {
+    const handlers = register((_url, init) => new Promise((_resolve, reject) => {
+      init.signal.addEventListener('abort', () => reject(Object.assign(new Error('cancelled'), { name: 'AbortError' })), { once: true });
+    }));
+    const payload = request({ id: 'written-cancel' });
+    const pending = handlers.get('text-model:stream')({ sender: MAIN }, payload);
+    await expect(handlers.get('text-model:cancel')({ sender: MAIN }, { id: 'written-cancel' })).resolves.toBe(true);
+    await expect(pending).resolves.toEqual({ error: 'cancelled', message: 'The request was cancelled.' });
+  });
 });
 
 describe('the text-model channels', () => {
@@ -184,7 +242,7 @@ describe('the text-model channels', () => {
   };
 
   it('registers the request and its cancel', () => {
-    expect([...register(async () => answer(200)).keys()].sort()).toEqual(['text-model:cancel', 'text-model:request']);
+    expect([...register(async () => answer(200)).keys()].sort()).toEqual(['text-model:cancel', 'text-model:request', 'text-model:stream']);
   });
 
   it('answers the main page, and refuses any other sender without sending', async () => {

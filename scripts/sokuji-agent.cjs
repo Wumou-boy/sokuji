@@ -11,6 +11,12 @@ const HELP = `Usage: sokuji-agent [--profile <userData>] [--json] <command>
   status                  Read the selected provider, input mode and session status
   usage summary [--month YYYY-MM]
                           Read session Token counts and local quota snapshots
+  mode text               Open Text translation, including during meetings
+  text translate --stdin [--source auto] [--target zh]
+                          Send piped text with the selected text provider
+  text status             Show request state and reported tokens
+  text result             Print the current result
+  text cancel             Stop the active text translation
   mode meeting            Show Online Meeting while idle
   mode face-to-face       Show Face to Face while idle
   face start              Start Face to Face with the selected microphone
@@ -46,6 +52,8 @@ const commands = {
   doctor: 'status',
   status: 'status',
   'usage summary': 'usage.summary',
+  'mode text': 'view.set-mode',
+  'text translate': 'text.translate', 'text status': 'text.status', 'text result': 'text.result', 'text cancel': 'text.cancel',
   'mode meeting': 'view.set-mode',
   'mode face-to-face': 'view.set-mode',
   'face start': 'face-to-face.start',
@@ -89,6 +97,7 @@ async function run(argv) {
   try {
     parsed = parseArgs({ args: argv, allowPositionals: true, options: {
       profile: { type: 'string' },
+      source: { type: 'string' }, target: { type: 'string' },
       limit: { type: 'string' },
       'include-text': { type: 'boolean' },
       stdin: { type: 'boolean' },
@@ -157,7 +166,7 @@ async function run(argv) {
   } else if (parsed.values.round !== undefined) {
     return failure('invalid_arguments', '--round is available for voice benchmark.');
   }
-  if (command === 'view.set-mode') args.mode = requested === 'mode meeting' ? 'meeting' : 'face-to-face';
+  if (command === 'view.set-mode') args.mode = parsed.positionals[1];
   if (command === 'notes.check') args.service = requested === 'notes check bailian' ? 'bailian_notes' : 'compatible_notes';
   if (limit !== undefined) args.limit = Number(limit);
   if (includeText) args.includeText = true;
@@ -170,7 +179,21 @@ async function run(argv) {
     if (!id) return failure('invalid_workspace', 'Pass a Beijing workspace ID with --workspace.');
     args.workspaceId = id;
   }
-  if (workspace || command === 'provider.configure-qwen-beijing') {
+  if (command !== 'text.translate' && (parsed.values.source !== undefined || parsed.values.target !== undefined)) {
+    return failure('invalid_arguments', '--source and --target require text translate.');
+  }
+  if (command === 'text.translate') {
+    if (!parsed.values.stdin || process.stdin.isTTY) return failure('stdin_required', 'Pipe text into text translate --stdin.');
+    process.stdin.setEncoding('utf8');
+    let text = '';
+    for await (const piece of process.stdin) {
+      text += piece;
+      if (text.length > 32000) return failure('invalid_input', 'Input exceeds 16,000 characters.');
+    }
+    args.text = text;
+    if (parsed.values.source !== undefined) args.source = parsed.values.source;
+    if (parsed.values.target !== undefined) args.target = parsed.values.target;
+  } else if (workspace || command === 'provider.configure-qwen-beijing') {
     if (!parsed.values.stdin) return failure('stdin_required', 'Pipe the selected Bailian API key into the command with --stdin.');
     const key = await apiKeyFromPipe(workspace);
     if (!key) return failure('invalid_key_input', 'Standard input must contain one Bailian API key.');

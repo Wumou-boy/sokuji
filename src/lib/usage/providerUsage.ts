@@ -35,7 +35,7 @@ function realtimeTotals(raw: unknown): TokenTotals | null {
  * https://help.aliyun.com/zh/model-studio/live-translator-server-events
  */
 export function trackRealtimeUsage(
-  activity: Exclude<UsageActivity, 'notes'>,
+  activity: Extract<UsageActivity, 'meeting' | 'face-to-face'>,
   provider: string,
   model: string,
   record: (usage: UsageDelta) => void = recordUsage,

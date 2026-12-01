@@ -15,9 +15,13 @@ export function languageDirection(r: { mode: string; myLanguage: string; targetL
   // A bidirectional pair (`zh+en`) is kept as both of the record's languages: its two languages, once, each way (review).
   const pair = r.myLanguage === r.targetLanguage ? parseCode(r.myLanguage) : null;
   if (pair?.kind === 'pair') return { left: languageLabel(pair.a, ui), arrow: ArrowRightLeft, label: both, right: languageLabel(pair.b, ui) };
+  const into = t('common.translatedInto', 'translated into');
+  if (r.mode === 'text-translation') return {
+    left: languageLabel(r.myLanguage.replace(/_/g, '-'), ui, t('writtenTranslation.autoDetect', 'Auto detect')),
+    right: languageLabel(r.targetLanguage.replace(/_/g, '-'), ui), arrow: ArrowRight, label: into,
+  };
   const mine = languageLabel(r.myLanguage, ui);
   const theirs = languageLabel(r.targetLanguage, ui);
-  const into = t('common.translatedInto', 'translated into');
   if (r.mode === 'participant') return { left: theirs, arrow: ArrowRight, label: into, right: mine };
   if (r.mode === 'both' || r.mode === 'face-to-face') {
     return { left: mine, arrow: ArrowRightLeft, label: both, right: theirs };

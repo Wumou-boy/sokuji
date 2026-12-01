@@ -16,6 +16,7 @@ const { createFileRecognizer } = require('./file-recognition.js');
 
 /** Channel → store method. `history:status` is answered here, without the store. */
 const HISTORY_CHANNELS = Object.freeze({
+  'history:save-written': 'saveWritten',
   'history:open-record': 'openRecord',
   'history:close-record': 'closeRecord',
   'history:get-record': 'getRecord',
@@ -89,6 +90,7 @@ function setupHistoryHandlers({
     if (getStore()) return { ok: true, value: { available: true, dir } };
     return { ok: true, value: { available: false, reason: getUnavailableReason() || 'error', dir } };
   });
+  ipcMain.handle('history:save-written', handle('saveWritten'));
   ipcMain.handle('history:open-record', handle('openRecord'));
   ipcMain.handle('history:close-record', handle('closeRecord'));
   ipcMain.handle('history:get-record', handle('getRecord'));

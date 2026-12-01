@@ -158,7 +158,17 @@ const V3 = `
 alter table notes add column edited_at integer;
 `;
 
-const MIGRATIONS = [V1, V2, V3];
+const V4 = `
+create table written_translations (
+  record_id text primary key references records(id) on delete cascade,
+  original text not null,
+  result text not null,
+  input_tokens integer,
+  output_tokens integer
+) strict;
+`;
+
+const MIGRATIONS = [V1, V2, V3, V4];
 const SCHEMA_VERSION = MIGRATIONS.length;
 
 module.exports = { MIGRATIONS, SCHEMA_VERSION };

@@ -42,6 +42,31 @@ const rec = (over = {}) => ({
 });
 
 describe('records', () => {
+  it('explicitly saves text once, searches either side and bins it without audio', () => {
+    const input = { id: ID, startedAt: 5, original: '本日の会議です。\nIMX728', result: 'Today’s meeting at 10:00.',
+      source: 'auto', target: 'en', provider: 'bailian-beijing', model: 'qwen-mt-flash', appVersion: '0.4.1', inputTokens: 12, outputTokens: 7 };
+    s.saveWritten(input);
+    s.saveWritten(input);
+    s.openRecord(rec({ id: 'other-000002' }));
+    expect(s.listRecords({ mode: 'text-translation' }).map(r => r.id)).toEqual([ID]);
+    expect(s.getRecord(ID)).toMatchObject({ state: 'closed', legs: [], tracks: [], transcripts: [], notes: [],
+      written: { original: input.original, result: input.result, inputTokens: 12, outputTokens: 7 } });
+    for (const query of ['10:00', 'IMX728']) expect(s.search({ query })[0].recordId).toBe(ID);
+    s.renameRecord({ id: 'other-000002', title: 'IMX728 meeting' });
+    expect(s.search({ query: 'IMX728' }).map(r => r.recordId)).toHaveLength(2);
+    for (const query of ['10:00', 'IMX728']) {
+      expect(s.search({ query, mode: 'text-translation', limit: 1 }).map(r => r.recordId)).toEqual([ID]);
+    }
+    s.binRecords({ ids: [ID] });
+    expect(s.search({ query: 'IMX728', mode: 'text-translation' })).toEqual([]);
+    expect(s.search({ query: '10:00' })).toEqual([]);
+    s.restoreRecords({ ids: [ID] });
+    expect(s.getRecord(ID).written.result).toBe(input.result);
+    s.binRecords({ ids: [ID] });
+    s.purgeRecords({ ids: [ID] });
+    expect(s.getRecord(ID)).toBeNull();
+  });
+
   it('opens, lists and reads back a record', () => {
     s.openRecord(rec());
     expect(s.listRecords({})).toEqual([expect.objectContaining({ id: ID, state: 'open', endedAt: null, mode: 'both', title: null, sentences: 0, hasRecording: false, notesVersions: 0 })]);

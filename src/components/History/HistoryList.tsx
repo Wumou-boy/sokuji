@@ -55,11 +55,12 @@ const writeSpaceDismissed = (): void => { try { localStorage.setItem(SPACE_NOTIC
 type Confirm = { ids: string[] } | { all: true; count: number };
 
 export interface HistoryListProps {
+  fromText?: boolean;
   /** The list is kept, hidden, while a record is open: going back finds it as it was left. */
   hidden?: boolean;
 }
 
-export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
+export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false, fromText = false }) => {
   const { t, i18n } = useTranslation();
   const { store, onClose } = useHistoryPageContext();
   const status = useStore(store, (s) => s.status);
@@ -106,7 +107,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
 
   const back = (
     <button type="button" className="settings-page__back" onClick={onClose}>
-      <ChevronLeft size={14} aria-hidden="true" /> {t('history.backToSession', 'Back to the session')}
+      <ChevronLeft size={14} aria-hidden="true" /> {fromText ? t('writtenTranslation.backToText', 'Back to text translation') : t('history.backToSession', 'Back to the session')}
     </button>
   );
   const frame = (nav: React.ReactNode, content: React.ReactNode) => (
@@ -139,7 +140,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
     actions.setQuery('');
   };
   /** The records or the bin; a search shown ends. */
-  const showTab = (next: 'records' | 'bin') => {
+  const showTab = (next: 'records' | 'bin' | 'written') => {
     if (query) actions.setQuery('');
     if (next !== tab) void actions.setTab(next);
   };
@@ -153,6 +154,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
 
   const tags = (r: HistoryRecordRow) => (
     <span className="history-row__tags">
+      {r.mode === 'text-translation' && <span className="history-tag">{t('writtenTranslation.title', 'Text translation')}</span>}
       {r.sentences > 0 && <span className="history-tag">{t('history.tagTranscript', 'Transcript')}</span>}
       {notesRunning.includes(r.id) ? <span className="history-tag">{t('history.tagWritingNotes', 'Writing notes')}</span>
         : r.notesComplete ? <span className="history-tag">{t('history.tagNotes', 'Notes')}</span>
@@ -170,9 +172,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
         : r.title !== null && <span>{formatTime(r.startedAt, language)}</span>}
       {r.state === 'open' || r.endedAt === null
         ? <span className="history-row__live">{t('history.inProgress', 'In progress')}</span>
-        : <span>{t('history.length', 'Length {{length}}', { length: formatLength(r.endedAt - r.startedAt) })}</span>}
+        : r.mode !== 'text-translation' && <span>{t('history.length', 'Length {{length}}', { length: formatLength(r.endedAt - r.startedAt) })}</span>}
       {r.mode !== 'import' && <span><LanguagePairText {...languageDirection(r, language, t)} /></span>}
-      {tokenUsageFor(r.id)}
+      {r.mode !== 'text-translation' && tokenUsageFor(r.id)}
     </span>
   );
 
@@ -262,11 +264,11 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
     else if (results.length === 0) body = <p className="history-list__empty">{t('history.nothingFound', 'Nothing found for “{{query}}”.', { query: query.trim() })}</p>;
     else body = <ul className="history-list__rows">{results.map(resultRow)}</ul>;
   } else if (rows.length === 0) {
-    body = <p className="history-list__empty">{tab === 'records' ? t('history.noRecords', 'Your sessions are kept here.') : t('history.binEmpty', 'The bin is empty.')}</p>;
+    body = <p className="history-list__empty">{tab === 'written' ? t('writtenTranslation.noSaved', 'Saved translations appear here.') : tab === 'records' ? t('history.noRecords', 'Your sessions are kept here.') : t('history.binEmpty', 'The bin is empty.')}</p>;
   } else {
     body = (
       <>
-        {tab === 'records' ? byDay() : <ul className="history-list__rows">{rows.map(binRow)}</ul>}
+        {tab !== 'bin' ? byDay() : <ul className="history-list__rows">{rows.map(binRow)}</ul>}
         {more && (
           <div className="history-list__more">
             <button type="button" className="history-button history-button--quiet" disabled={busy} onClick={() => void actions.showOlder()}>
@@ -278,9 +280,9 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
     );
   }
 
-  const heading = searching ? t('history.results', 'Search results') : tab === 'records' ? t('history.allRecords', 'All records') : t('history.binTitle', 'Bin');
+  const heading = searching ? t('history.results', 'Search results') : tab === 'written' ? t('writtenTranslation.title', 'Text translation') : tab === 'records' ? t('history.allRecords', 'All records') : t('history.binTitle', 'Bin');
   let headAction: React.ReactNode = null;
-  const selectingNow = selecting && !searching && tab === 'records';
+  const selectingNow = selecting && !searching && tab !== 'bin';
   if (selectingNow) {
     // Where "Select records" was clicked: the count beside the heading, the actions at the end of the row.
     headAction = (
@@ -301,7 +303,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
         </span>
       </>
     );
-  } else if (status && !searching && tab === 'records' && rows.length > 0) {
+  } else if (status && !searching && tab !== 'bin' && rows.length > 0) {
     headAction = (
       <button type="button" className="history-button history-button--quiet history-content__select" onClick={() => setSelecting(true)}>
         <ListChecks size={14} aria-hidden="true" />
@@ -316,7 +318,7 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
     );
   }
 
-  const navItem = (id: 'records' | 'bin', label: string, count: number | undefined) => {
+  const navItem = (id: 'records' | 'bin' | 'written', label: string, count: number | undefined) => {
     const current = tab === id && !searching;
     return (
       <button type="button" className={`settings-page__item history-nav__item${current ? ' is-current' : ''}`} aria-current={current ? 'page' : undefined} onClick={() => showTab(id)}>
@@ -334,8 +336,8 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
           <Search size={14} aria-hidden="true" />
           <input
             type="search"
-            aria-label={t('history.search', 'Search History')}
-            placeholder={t('history.searchPlaceholder', 'Search titles, transcripts and notes')}
+            aria-label={tab === 'written' ? t('writtenTranslation.searchSaved', 'Search saved translations') : t('history.search', 'Search History')}
+            placeholder={tab === 'written' ? t('writtenTranslation.searchSaved', 'Search saved translations') : t('history.searchPlaceholder', 'Search titles, transcripts and notes')}
             value={query}
             onChange={(e) => actions.setQuery(e.target.value)}
             onKeyDown={onSearchKey}
@@ -346,10 +348,11 @@ export const HistoryList: React.FC<HistoryListProps> = ({ hidden = false }) => {
         <div className="settings-page__group history-nav__items">
           {/* The store counts every stored record, the binned ones too; "All records" lists those not in the bin. */}
           {navItem('records', t('history.allRecords', 'All records'), usage ? Math.max(0, usage.records - usage.binned) : undefined)}
+          {navItem('written', t('writtenTranslation.title', 'Text translation'), undefined)}
           {navItem('bin', t('history.binTitle', 'Bin'), usage?.binned)}
         </div>
       )}
-      {status && filesOffered && (
+      {status && filesOffered && tab !== 'written' && (
         <>
           <button type="button" className="history-button history-nav__import" onClick={() => chooserRef.current?.click()}>
             <FileUp size={14} aria-hidden="true" />

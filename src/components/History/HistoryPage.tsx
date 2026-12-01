@@ -15,21 +15,23 @@ import { isElectron } from '../../utils/environment';
 import { HistoryPageContext } from './historyContext';
 import HistoryList from './HistoryList';
 import { FileJobLine } from './FileJobs';
+import { WrittenRecordPage } from './WrittenRecordPage';
 import RecordPage from './RecordPage';
 import { isComposing } from './format';
 import './History.scss';
 
 export interface HistoryPageProps {
   onClose(): void;
+  fromText?: boolean;
   /** A record to open at once (the live notes' way to History). */
   recordId?: string | null;
 }
 
-export const HistoryPage: React.FC<HistoryPageProps> = ({ onClose, recordId = null }) => {
+export const HistoryPage: React.FC<HistoryPageProps> = ({ onClose, recordId = null, fromText = false }) => {
   const { t } = useTranslation();
   const [store] = useState(() => createHistoryPageStore(
     historyPort(), realClock, () => t('history.failed', 'That did not work. Try again.'), isElectron() ? appNotesRunner() : null,
-    isElectron() ? appFileJobs() : null,
+    isElectron() ? appFileJobs() : null, fromText ? 'written' : 'records',
   ));
   const open = useStore(store, (s) => s.open);
   const error = useStore(store, (s) => s.error);
@@ -61,8 +63,8 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({ onClose, recordId = nu
         {error && <p className="history-page__error" role="alert">{error}</p>}
         <FileJobLine />
         {/* The list stays mounted under an open record: going back finds its search, selection and scroll. */}
-        <div className="history-page__list" hidden={!!open}><HistoryList hidden={!!open} /></div>
-        {open && <RecordPage />}
+        <div className="history-page__list" hidden={!!open}><HistoryList hidden={!!open} fromText={fromText} /></div>
+        {open && (open.record.written ? <WrittenRecordPage record={open.record} body={open.record.written} onBack={() => store.getState().closeRecord()} /> : <RecordPage />)}
       </section>
     </HistoryPageContext.Provider>
   );

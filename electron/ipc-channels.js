@@ -128,6 +128,7 @@ export const INVOKE_CHANNELS = [
   'caption-share:present',
   // History (electron/history-ipc.js)
   'history:status',
+  'history:save-written',
   'history:open-record',
   'history:close-record',
   'history:get-record',
@@ -169,6 +170,7 @@ export const INVOKE_CHANNELS = [
   'history:recognize-status',
   // A compatible text-model service, asked from the main process (electron/text-model-request.js)
   'text-model:request',
+  'text-model:stream',
   'text-model:cancel',
   // Externally-registered (electron-audio-loopback)
   ...EXTERNAL_INVOKE_CHANNELS,

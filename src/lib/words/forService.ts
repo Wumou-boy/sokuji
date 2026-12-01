@@ -101,7 +101,9 @@ function mapped(columns: readonly Column[], entries: readonly WordEntry[], backg
   return out;
 }
 
-export function wordsFor(service: string, entries: readonly WordEntry[], background: string): ServiceWords {
+export function wordsFor(service: string, allEntries: readonly WordEntry[], background: string, target?: string): ServiceWords {
+  const matches = (tag: string) => tag.replace(/_/g, '-').toLowerCase();
+  const entries = allEntries.filter(e => !e.targetLanguage || (target && matches(e.targetLanguage) === matches(target)));
   const limit = WORD_LIMITS[service];
   if (!limit) return { leftOut: 0 };
   const trimmed = background.trim();

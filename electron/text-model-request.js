@@ -173,6 +173,72 @@ async function performTextModelRequest(request, { fetch = globalThis.fetch, sign
 }
 
 /**
+ * A bounded chat-completion stream. Chunks go only to the trusted requesting page and carry its random request id;
+ * the invoke resolves after the stream ends, while the page receives deltas as they arrive.
+ */
+async function performTextModelStreamRequest(request, { fetch = globalThis.fetch, signal, onChunk, timeoutMs = REQUEST_TIMEOUT_MS, maxBytes = MAX_ANSWER_BYTES } = {}) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
+  const onCancel = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', onCancel, { once: true });
+  }
+  const failure = (error) => {
+    if (timedOut) return { error: 'timeout', message: `The service did not answer within ${timeoutMs / 1000} seconds.` };
+    if (signal && signal.aborted) return { error: 'cancelled', message: 'The request was cancelled.' };
+    const code = systemCodeOf(error);
+    return { error: 'network', message: code ? `The service could not be reached (${code}).` : 'The service could not be reached.' };
+  };
+  try {
+    let response;
+    try {
+      response = await fetch(request.url, { method: request.method, headers: request.headers, body: request.body, redirect: 'manual', signal: controller.signal });
+    } catch (error) { return failure(error); }
+    if (response.status >= 300 && response.status < 400) {
+      discard(response);
+      return { error: 'refused', message: 'The service answered with a redirect to another address. Enter the address it names instead.' };
+    }
+    const declared = Number(response.headers && typeof response.headers.get === 'function' ? response.headers.get('content-length') : NaN);
+    if (Number.isFinite(declared) && declared > maxBytes) {
+      discard(response);
+      return { error: 'too_large', message: `The answer was larger than ${maxBytes === MAX_ANSWER_BYTES ? '2 MB' : `${maxBytes} bytes`}.` };
+    }
+    const reader = response.body && typeof response.body.getReader === 'function' ? response.body.getReader() : null;
+    if (!reader) {
+      const body = await response.text();
+      if (Buffer.byteLength(body, 'utf8') > maxBytes) return { error: 'too_large', message: `The answer was larger than ${maxBytes} bytes.` };
+      return { status: response.status, body };
+    }
+    const decoder = new TextDecoder('utf-8');
+    let size = 0;
+    let errorBody = '';
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > maxBytes) {
+        await Promise.resolve(reader.cancel()).catch(() => {});
+        return { error: 'too_large', message: `The answer was larger than ${maxBytes === MAX_ANSWER_BYTES ? '2 MB' : `${maxBytes} bytes`}.` };
+      }
+      const chunk = decoder.decode(value, { stream: true });
+      if (response.status >= 200 && response.status < 300) onChunk?.(chunk);
+      else errorBody += chunk;
+    }
+    const tail = decoder.decode();
+    if (tail && response.status >= 200 && response.status < 300) onChunk?.(tail);
+    else errorBody += tail;
+    return { status: response.status, ...(response.status >= 200 && response.status < 300 ? {} : { body: errorBody }) };
+  } catch (error) {
+    return failure(error);
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', onCancel);
+  }
+}
+
+/**
  * Registers `text-model:request` and `text-model:cancel`. Only the main page may ask (`isTrustedSender`); a request
  * that names an id can be cancelled by the same page with that id.
  */
@@ -198,6 +264,28 @@ function setupTextModelHandlers({ ipcMain, isTrustedSender, fetch = globalThis.f
     }
   });
 
+  ipcMain.handle('text-model:stream', async (event, payload) => {
+    if (!isTrustedSender(event.sender)) return { error: 'refused', message: 'This window may not ask a text model.' };
+    const request = checkTextModelRequest(payload);
+    if (!request.ok || request.method !== 'POST' || !request.url.endsWith('/chat/completions')) return { error: 'refused', message: request.message || 'Only chat completions can be streamed.' };
+    const key = request.id === undefined ? null : `${event.sender.id}:${request.id}`;
+    const cancel = new AbortController();
+    if (key) {
+      const earlier = inFlight.get(key);
+      if (earlier) earlier.abort();
+      inFlight.set(key, cancel);
+    }
+    try {
+      const result = await performTextModelStreamRequest(request, {
+        fetch, signal: cancel.signal, timeoutMs, maxBytes,
+        onChunk: (chunk) => { if (!event.sender.isDestroyed?.()) event.sender.send('text-model:stream-chunk', { id: request.id, chunk }); },
+      });
+      return result;
+    } finally {
+      if (key && inFlight.get(key) === cancel) inFlight.delete(key);
+    }
+  });
+
   ipcMain.handle('text-model:cancel', async (event, payload) => {
     if (!isTrustedSender(event.sender)) return false;
     const id = isPlainObject(payload) ? payload.id : undefined;
@@ -213,6 +301,7 @@ module.exports = {
   setupTextModelHandlers,
   checkTextModelRequest,
   performTextModelRequest,
+  performTextModelStreamRequest,
   textModelAddressProblem,
   TEXT_MODEL_PATHS,
   REQUEST_TIMEOUT_MS,

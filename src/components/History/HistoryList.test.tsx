@@ -4,7 +4,7 @@ import { render, screen, fireEvent, cleanup, within, act } from '@testing-librar
 import { createVirtualClock, type VirtualClock } from '../../lib/contract/clock';
 import type { HistoryPort } from '../../lib/history/port';
 import type { HistoryRecord, HistoryRecordRow, HistorySearchResult, HistoryStatus } from '../../lib/history/types';
-import { createHistoryPageStore } from '../../lib/history/historyPageStore';
+import { createHistoryPageStore, SEARCH_DELAY_MS } from '../../lib/history/historyPageStore';
 import { useSessionTokenStore } from '../../lib/usage/sessionTokens';
 
 const env = vi.hoisted(() => ({ port: null as unknown }));
@@ -308,6 +308,24 @@ describe('the History list', () => {
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.keyDown(box, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens History from the translator on its saved text and searches within that tab', async () => {
+    render(<HistoryPage onClose={onClose} fromText />);
+    await settle();
+    expect(screen.getByRole('button', { name: 'Text translation' })).toHaveAttribute('aria-current', 'page');
+    expect(calls('listRecords')[0]).toMatchObject({ mode: 'text-translation' });
+    const query = screen.getByRole('searchbox', { name: 'Search saved translations' });
+    vi.useFakeTimers();
+    try {
+      fireEvent.change(query, { target: { value: 'IMX728' } });
+      await act(() => vi.advanceTimersByTimeAsync(SEARCH_DELAY_MS));
+      expect(calls('search')).toContainEqual({ query: 'IMX728', mode: 'text-translation' });
+    } finally {
+      vi.useRealTimers();
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Back to text translation' }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('going back from a record finds the list as it was left', async () => {

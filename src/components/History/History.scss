@@ -1,6 +1,38 @@
 @use '../Settings/shared/variables' as vars;
 @use '../../styles/tokens' as tk;
 
+.settings-page__content.written-record {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
+  padding: clamp(16px, 3vw, 36px);
+  overflow-y: auto;
+  display: block;
+
+  header { margin-block: 16px 20px; }
+  h2 { margin: 0 0 4px; }
+  header p { color: vars.$text-secondary; margin: 0; }
+}
+
+.written-record__usage { color: vars.$text-secondary; }
+.written-record__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  background: vars.$bg-surface;
+  border: 1px solid vars.$border-default;
+  border-radius: 10px;
+  section { padding: clamp(16px, 2vw, 26px); }
+  section + section { border-inline-start: 1px solid vars.$border-default; }
+  h3 { margin: 0 0 12px; color: vars.$text-secondary; font-size: 13px; }
+  p { margin: 0 0 16px; font-size: 16px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  button + span { margin-inline-start: 8px; }
+  @media (max-width: 720px) {
+    grid-template-columns: minmax(0, 1fr);
+    section + section { border-inline-start: 0; border-top: 1px solid vars.$border-default; }
+  }
+}
+
 // The History page: the list of records, or one record. It takes the conversation's place, on the page layer like
 // the settings page, in the same 13px body type.
 .history-page {
