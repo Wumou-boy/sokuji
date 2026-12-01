@@ -211,6 +211,7 @@ export default defineConfig(({ command, mode }) => {
             'history-audio': 'electron/history-audio.js',
             'file-recognition': 'electron/file-recognition.js',
             'text-model-request': 'electron/text-model-request.js',
+            'screenshot-ipc': 'electron/screenshot-ipc.js',
             'agent-control': 'electron/agent-control.js',
             'qwen-voice-ipc': 'electron/qwen-voice-ipc.js',
             'notes-http': 'electron/notes-http.js',

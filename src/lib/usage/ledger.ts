@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type UsageActivity = 'meeting' | 'face-to-face' | 'notes' | 'text-translation';
+export type UsageActivity = 'meeting' | 'face-to-face' | 'notes' | 'text-translation' | 'screenshot-ocr';
 
 export interface UsageDelta {
   activity: UsageActivity;

@@ -106,6 +106,25 @@ describe('the text-model request: what it accepts', () => {
     }
   });
 
+  it('allows a larger body only for a valid fixed-model Beijing Bailian screenshot OCR image', () => {
+    const image = `data:image/png;base64,${Buffer.alloc(5 * 1024 * 1024).toString('base64')}`;
+    const body = JSON.stringify({ model: 'qwen-vl-ocr', max_tokens: 4096, messages: [{ role: 'user', content: [
+      { type: 'image_url', image_url: { url: image } }, { type: 'text', text: 'Extract readable text.' },
+    ] }] });
+    const ocr = (over = {}) => request({
+      baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+      purpose: 'screenshot-ocr', body, ...over,
+    });
+    expect(checkTextModelRequest(ocr()).ok).toBe(true);
+    expect(checkTextModelRequest(ocr({ baseUrl: 'https://llm-team123.cn-beijing.maas.aliyuncs.com/compatible-mode/v1' })).ok).toBe(true);
+    expect(checkTextModelRequest(ocr({ baseUrl: 'https://api.example.com/v1' })).ok).toBe(false);
+    expect(checkTextModelRequest(ocr({ body: body.replace('qwen-vl-ocr', 'qwen-vl-plus') })).ok).toBe(false);
+    expect(checkTextModelRequest(ocr({ body: body.replace(image, 'https://example.com/private.png') })).ok).toBe(false);
+    const oversized = `data:image/png;base64,${Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64')}`;
+    expect(checkTextModelRequest(ocr({ body: body.replace(image, oversized) })).ok).toBe(false);
+    expect(checkTextModelRequest(request({ body: 'x'.repeat(2 * 1024 * 1024 + 1) })).ok).toBe(false);
+  });
+
   it('never repeats the key in a refusal', () => {
     const refused = checkTextModelRequest(request({ headers: { Authorization: `Bearer ${KEY}`, Cookie: KEY } }));
     expect(refused.ok).toBe(false);
@@ -124,6 +143,22 @@ describe('the text-model request: sending it', () => {
     expect(calls[0].url).toBe('https://api.example.com/v1/chat/completions');
     expect(calls[0].init).toMatchObject({ method: 'POST', headers: { authorization: `Bearer ${KEY}` }, body: '{"model":"m","messages":[]}', redirect: 'manual' });
     expect(calls[0].init.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it('does not follow an OCR redirect or forward the image to its target', async () => {
+    const image = `data:image/jpeg;base64,${Buffer.from('private image').toString('base64')}`;
+    const body = JSON.stringify({ model: 'qwen-vl-ocr', max_tokens: 4096, messages: [{ role: 'user', content: [
+      { type: 'image_url', image_url: { url: image } }, { type: 'text', text: 'Extract readable text.' },
+    ] }] });
+    const calls = [];
+    const fetch = async (url, init) => { calls.push({ url, init }); return answer(302, [], { location: 'https://other.example/private' }); };
+    const checkedOcr = checkTextModelRequest(request({ baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', purpose: 'screenshot-ocr', body }));
+    expect(checkedOcr.ok).toBe(true);
+    await expect(performTextModelRequest(checkedOcr, { fetch })).resolves.toMatchObject({ error: 'refused' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe('https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions');
+    expect(calls[0].init.redirect).toBe('manual');
+    expect(calls[0].init.body).toContain(image);
   });
 
   it("answers a refusal's status and body as they came: the page reads them", async () => {

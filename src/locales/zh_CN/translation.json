@@ -2631,6 +2631,31 @@
     "searchSaved": "搜索已保存的译文",
     "autoDetected": "自动检测 · {{language}}",
     "copyFailed": "复制失败，请检查剪贴板权限。",
+    "screenshot": {
+      "title": "截图翻译",
+      "capture": "打开系统截图工具",
+      "paste": "粘贴截图",
+      "file": "打开图片",
+      "close": "关闭截图",
+      "preview": "待识别的截图",
+      "hint": "按 Ctrl+V 粘贴截图，或打开 PNG、JPEG 图片（最大 5 MB）。",
+      "snipHint": "按 ⊞+Shift+S 框选后，可在这里按 Ctrl+V 粘贴。也支持打开 PNG、JPEG 图片（最大 5 MB）。",
+      "afterSnip": "如果截图工具显示主页，点「新建」并框选区域。回到 AED 粘贴截图，或先保存再点「打开图片」。",
+      "needsRoute": "请在「账号与密钥」中选择北京百炼共享端点或公司工作空间，再识别这张图。",
+      "shared": "点「识别文字」会把这张图发送至百炼北京共享端点。识别后可以先校对原文。",
+      "workspace": "点「识别文字」会把这张图发送至已配置的百炼北京工作空间。识别后可以先校对原文。",
+      "recognize": "识别文字",
+      "recognizing": "正在识别…",
+      "badImage": "请选择有效的 PNG 或 JPEG 图片，最大 5 MB。图片尺寸过大时，可只截取文字区域。",
+      "clipboard": "无法读取这张截图。请按 Ctrl+V，或打开不超过 5 MB 的 PNG、JPEG 图片。",
+      "noImage": "剪贴板里没有支持的图片。请先复制截图，或点「打开图片」。",
+      "launch": "未能打开截图工具。可按 ⊞+Shift+S 框选，再回来粘贴。",
+      "credentials": "请检查所选百炼端点的 API 密钥和文字识别模型权限。",
+      "empty": "没有识别到文字，请重新截取清晰的文字区域。",
+      "incomplete": "识别结果不完整，请缩小截图区域后重试。",
+      "request": "文字识别请求失败，请检查网络后重试。",
+      "usage": "截图文字识别"
+    },
     "bailianName": "阿里云百炼"
   }
 }

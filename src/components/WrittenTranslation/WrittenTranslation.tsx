@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowRightLeft, Bookmark, Check, ChevronDown, Copy, Languages, Settings2, X } from 'lucide-react';
+import { ArrowRightLeft, Bookmark, Check, ChevronDown, Copy, ImagePlus, Languages, Settings2, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useWrittenTranslationStore, WRITTEN_INPUT_LIMIT, type WrittenTranslationCard } from '../../stores/writtenTranslationStore';
 import { useWrittenViewStore } from '../../stores/writtenViewStore';
@@ -10,6 +10,7 @@ import { useFaceToFaceStore } from '../../stores/faceToFaceStore';
 import { englishLanguageName, languageLabel } from '../../lib/language/label';
 import { writtenLanguages } from '../../lib/writtenTranslation/service';
 import { copyToClipboard } from '../../utils/conversationExport';
+import ScreenshotPanel from './ScreenshotPanel';
 import './WrittenTranslation.scss';
 
 interface Props { onReturn?: () => void; returnLabel?: string }
@@ -167,6 +168,10 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
   const swap = useWrittenTranslationStore(s => s.swap);
   const setVisible = useWrittenViewStore(s => s.setVisible);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [screenshot, setScreenshot] = useState<{ id: number; file?: File } | null>(null);
+  const sequence = useRef(0);
+  const [recognizing, setRecognizing] = useState(false);
+  const screenshotAvailable = typeof window.electron?.invoke === 'function';
   const composing = useRef(false);
   const sourceTextRef = useRef<HTMLTextAreaElement>(null);
   const visible = useWrittenViewStore(s => s.visible);
@@ -216,8 +221,19 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
   const submitLabel = phase === 'error' || phase === 'cancelled' ? t('writtenTranslation.retry', 'Retry')
     : t('writtenTranslation.translate', 'Translate');
   const submit = () => {
-    if (!available || busy) return;
+    if (!available || busy || recognizing) return;
     void translate();
+  };
+  const closeScreenshot = () => {
+    setScreenshot(null);
+    sourceTextRef.current?.focus();
+  };
+  const insertRecognized = (recognized: string) => {
+    // The user may have edited the draft while the image was being recognized.
+    const draft = useWrittenTranslationStore.getState();
+    draft.setText(draft.text ? draft.text + '\n\n' + recognized : recognized);
+    closeScreenshot();
+    sourceTextRef.current?.scrollIntoView?.({ block: 'nearest' });
   };
   const submitOnShortcut = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     if (event.key === 'Enter' && event.ctrlKey && !event.shiftKey && !composing.current && !event.nativeEvent.isComposing) {
@@ -283,7 +299,15 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
       </div>}
 
       <div className="written-translation__columns">
-        <section ref={draftCard} className="written-translation__input-card" aria-labelledby="written-translation-source-heading">
+        <section ref={draftCard} className="written-translation__input-card" aria-labelledby="written-translation-source-heading"
+          onPaste={event => {
+            if (!screenshotAvailable) return;
+            const file = Array.from(event.clipboardData.files ?? []).find(item => item.type.startsWith('image/'))
+              ?? Array.from(event.clipboardData.items ?? []).find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile();
+            if (!file) return;
+            event.preventDefault();
+            if (!busy && !recognizing) setScreenshot({ id: ++sequence.current, file });
+          }}>
           <h2 id="written-translation-source-heading">{t('writtenTranslation.source', 'Original text')}</h2>
           <textarea dir="auto" rows={2} ref={sourceTextRef} className="written-translation__source-text"
             value={text} onChange={e => setText(e.target.value)} onKeyDown={submitOnShortcut}
@@ -291,13 +315,17 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
             placeholder={t('writtenTranslation.inputHint', 'Type or paste text to translate')}
             aria-label={t('writtenTranslation.source', 'Original text')} />
           <div className="written-translation__input-actions">
-            <button className="written-translation__primary" type="button" disabled={!busy && !available}
+            <button className="written-translation__primary" type="button" disabled={recognizing || (!busy && !available)}
               title={busy ? undefined : t('writtenTranslation.imeHint', 'Press Ctrl+Enter to translate')}
               onClick={() => busy ? stop() : submit()}>
               <Languages size={15} aria-hidden="true" />
               {busy ? t('writtenTranslation.stop', 'Stop') : submitLabel}
               {!busy && <kbd aria-hidden="true">Ctrl ↵</kbd>}
             </button>
+            {screenshotAvailable && <button type="button" aria-expanded={!!screenshot} aria-controls="written-screenshot-panel" disabled={busy}
+              onClick={() => screenshot ? closeScreenshot() : setScreenshot({ id: ++sequence.current })}>
+              <ImagePlus size={15} aria-hidden="true" />{t('writtenTranslation.screenshot.title')}
+            </button>}
             {(text || result) && <button type="button" onClick={() => { clear(); sourceTextRef.current?.focus(); }}>
               {t('writtenTranslation.clear', 'Clear')}
             </button>}
@@ -305,6 +333,8 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
               {charCount.toLocaleString()} / {WRITTEN_INPUT_LIMIT.toLocaleString()}
             </small>}
           </div>
+          {screenshot && <ScreenshotPanel key={screenshot.id} initialFile={screenshot.file} translationRunning={busy}
+            onRecognizing={setRecognizing} onInsert={insertRecognized} onClose={closeScreenshot} onAccounts={() => navigateToSettings('accounts')} />}
         </section>
 
         {showOutput && <section className="written-translation__output-card" aria-labelledby="written-translation-target-heading">
