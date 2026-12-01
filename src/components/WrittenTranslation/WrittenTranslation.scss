@@ -203,6 +203,31 @@
   }
   button.written-translation__copy { color: v.$text-primary; font-weight: 600; }
   &__error, .written-translation__input-actions small.written-translation__error { color: v.$color-error; font-size: 13px; }
+  &__screenshot {
+    min-width: 0;
+    margin-block-start: 5px;
+    padding-block-start: 8px;
+    border-top: 1px solid v.$border-subtle;
+    .written-translation__error { margin-block: 6px 0; }
+  }
+  &__image-actions, &__image-submit {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    button { min-height: 30px; padding: 4px 8px; font-size: 13px; }
+  }
+  &__image-close { margin-inline-start: auto; }
+  &__image-preview {
+    margin-block: 8px;
+    background: v.$bg-page;
+    border: 1px solid v.$border-subtle;
+    border-radius: 6px;
+    text-align: center;
+    img { display: block; margin-inline: auto; max-inline-size: 100%; max-block-size: min(32vh, 260px); object-fit: contain; }
+  }
+  &__image-hint { color: v.$text-secondary; font-size: 13px; margin: 4px 0; line-height: 1.5; }
+  &__image-submit p { flex: 1 1 185px; }
   &__notice, &__runtime { color: v.$text-secondary; font-size: 13px; }
   &__header, &__runtime { margin-bottom: 6px; }
 

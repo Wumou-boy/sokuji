@@ -2631,6 +2631,31 @@
     "searchSaved": "Search saved translations",
     "autoDetected": "Auto · {{language}}",
     "copyFailed": "Could not copy. Check clipboard permissions.",
+    "screenshot": {
+      "title": "Screenshot translation",
+      "capture": "Open snipping tool",
+      "paste": "Paste image",
+      "file": "Open image",
+      "close": "Close screenshot",
+      "preview": "Screenshot to recognize",
+      "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
+      "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
+      "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
+      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
+      "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
+      "recognize": "Recognize text",
+      "recognizing": "Recognizing…",
+      "badImage": "Open a valid PNG or JPEG up to 5 MB. Crop large images to the text you need.",
+      "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
+      "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
+      "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
+      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "empty": "No text was recognized. Try a clearer crop.",
+      "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
+      "request": "The recognition request failed. Check your connection and retry.",
+      "usage": "Screenshot recognition"
+    },
     "bailianName": "Alibaba Bailian"
   }
 }

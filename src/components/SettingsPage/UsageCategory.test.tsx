@@ -24,3 +24,12 @@ it('saves a Bailian quota and shows the projected remainder after further usage'
   expect(screen.getByText(/Estimated remaining · 0 Token/)).toBeInTheDocument();
   expect(screen.queryByRole('button', { name: /import/i })).toBeNull();
 });
+
+it('shows screenshot OCR usage under its own category', () => {
+  recordUsage({ activity: 'screenshot-ocr', provider: 'bailian-beijing', model: 'qwen-vl-ocr', inputTokens: 20, outputTokens: 5, billableTokens: 25 });
+  recordUsage({ activity: 'text-translation', provider: 'bailian-beijing', model: 'qwen-mt-flash', inputTokens: 7, outputTokens: 8, billableTokens: 15 });
+  render(<UsageCategory locked={false} />);
+  expect(screen.getByText(/Screenshot OCR/)).toBeInTheDocument();
+  expect(screen.getByText((_, element) => element?.tagName === 'P' && Boolean(element.textContent?.includes('qwen-vl-ocr')))).toBeInTheDocument();
+  expect(screen.getByText((_, element) => element?.tagName === 'P' && Boolean(element.textContent?.includes('qwen-mt-flash')))).toBeInTheDocument();
+});

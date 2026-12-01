@@ -31,6 +31,8 @@ export const BRIDGE_ONLY_CHANNELS = [
 ];
 
 export const INVOKE_CHANNELS = [
+  // Windows: user-invoked screen snipping, with results pasted back by the user
+  'screenshot:start-screen-snip',
   // Audio system / virtual devices
   'check-audio-system',
   'get-output-devices',

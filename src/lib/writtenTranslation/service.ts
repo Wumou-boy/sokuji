@@ -114,6 +114,13 @@ async function route(provider: WrittenProvider): Promise<{ baseUrl: string; apiK
   return { baseUrl, apiKey: credentials.apiKey, usageProvider: workspace ? 'bailian-workspace-beijing' : 'bailian-beijing' };
 }
 
+/** OCR shares only the explicitly selected Bailian connection and credentials; it has its own fixed model. */
+export async function resolveBailianWrittenRoute(): Promise<{ baseUrl: string; apiKey: string; usageProvider: string }> {
+  const resolved = await route('bailian');
+  if (!resolved.apiKey) throw credentialsError('Enter a Bailian API key in Accounts and keys.');
+  return { baseUrl: resolved.baseUrl, apiKey: resolved.apiKey, usageProvider: resolved.usageProvider };
+}
+
 function bodyError(status: number, body: string, apiKey?: string): string {
   let message = '';
   try {

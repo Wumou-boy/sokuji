@@ -32,6 +32,7 @@ const { registerSessionNetworkDiagnostics } = require('./session-network-diagnos
 const { startAgentControl } = require('./agent-control.js');
 const { createNotesHttp } = require('./notes-http.js');
 const { registerQwenVoiceIpc } = require('./qwen-voice-ipc.js');
+const { registerScreenshotIpc } = require('./screenshot-ipc.js');
 const { applyLinuxGpuFlags } = require('./linux-gpu-flags');
 const { captureSourceMode, listCaptureSources, screenRecordingState, reaskScreenRecording, MAC_BUNDLE_ID } = require('./capture-sources');
 const { windowStateOf, watchWindowState } = require('./window-state');
@@ -77,6 +78,10 @@ const isMainPageSender = (sender) => sender === mainWindow?.webContents && isApp
 // packaged Electron and DashScope/OSS do not provide renderer CORS access.
 // The renderer calls this only after the user confirms the recording review.
 registerQwenVoiceIpc({ ipcMain, isTrustedSender: isMainPageSender });
+registerScreenshotIpc({
+  ipcMain, shell, platform: process.platform, isTrustedSender: isMainPageSender,
+  getMainWindow: () => mainWindow,
+});
 
 const notesHttp = createNotesHttp();
 ipcMain.handle('notes-http:complete', (event, args) => {

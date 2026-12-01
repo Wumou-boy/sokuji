@@ -21,6 +21,43 @@ export interface TextModelIpcRequest {
   method: 'GET' | 'POST';
   headers: Record<string, string>;
   body?: string;
+  purpose?: 'screenshot-ocr';
+}
+
+/** The same checked desktop transport, with a narrowly validated OCR purpose for its larger image body. */
+export function desktopScreenshotOcrTransport(invoke: Invoke): TextModelTransport {
+  return (url, init) => new Promise((resolve, reject) => {
+    const { signal } = init;
+    if (signal.aborted) { reject(signal.reason); return; }
+    const path = '/chat/completions';
+    if (!url.endsWith(path)) {
+      reject(new TextModelTransportError('refused', 'Only the Bailian OCR chat completion is sent.'));
+      return;
+    }
+    nextId += 1;
+    const id = `screenshot-ocr-${LOAD}-${nextId}`;
+    const request: TextModelIpcRequest = {
+      id, baseUrl: url.slice(0, -path.length), path, method: init.method, headers: init.headers,
+      ...(init.body === undefined ? {} : { body: init.body }), purpose: 'screenshot-ocr',
+    };
+    const onAbort = () => { void invoke(TEXT_MODEL_CANCEL_CHANNEL, { id }).catch(() => {}); reject(signal.reason); };
+    signal.addEventListener('abort', onAbort, { once: true });
+    invoke(TEXT_MODEL_REQUEST_CHANNEL, request).then((raw) => {
+      signal.removeEventListener('abort', onAbort);
+      const answer = raw as Partial<{ status: unknown; body: unknown; error: unknown; message: unknown }> | null | undefined;
+      if (answer && typeof answer.status === 'number' && typeof answer.body === 'string') {
+        const body = answer.body;
+        resolve({ status: answer.status, text: async () => body });
+        return;
+      }
+      const code = typeof answer?.error === 'string' ? CODES[answer.error] : undefined;
+      const message = typeof answer?.message === 'string' ? answer.message : 'The desktop app did not answer the request.';
+      reject(new TextModelTransportError(code ?? 'server', code ? message : 'The desktop app did not answer the request.'));
+    }, (error: unknown) => {
+      signal.removeEventListener('abort', onAbort);
+      reject(new TextModelTransportError('refused', `The desktop app refused the request: ${error instanceof Error ? error.message : String(error)}`));
+    });
+  });
 }
 
 /** What the main process answers: the service's status and body, or why there is none. */
@@ -86,5 +123,11 @@ export function desktopTextModelTransport(invoke: Invoke): TextModelTransport {
 export function platformTextModelTransport(): TextModelTransport | null {
   const bridge = typeof window !== 'undefined' ? window.electron : undefined;
   if (isElectron() && typeof bridge?.invoke === 'function') return desktopTextModelTransport((channel, data) => bridge.invoke(channel, data));
+  return null;
+}
+
+export function platformScreenshotOcrTransport(): TextModelTransport | null {
+  const bridge = typeof window !== 'undefined' ? window.electron : undefined;
+  if (isElectron() && typeof bridge?.invoke === 'function') return desktopScreenshotOcrTransport((channel, data) => bridge.invoke(channel, data));
   return null;
 }

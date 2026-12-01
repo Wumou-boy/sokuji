@@ -34,6 +34,7 @@ export function UsageCategory(_props: CategoryBodyProps) {
   const setQuota = useUsageStore((state) => state.setQuota);
   const month = billingMonth();
   const written = rows.filter(row => row.month === month && row.activity === 'text-translation');
+  const screenshotOcr = rows.filter(row => row.month === month && row.activity === 'screenshot-ocr');
   const [model, setModel] = useState(LIVE_TRANSLATE_MODEL);
   const [amount, setAmount] = useState('');
   const [error, setError] = useState(false);
@@ -57,6 +58,12 @@ export function UsageCategory(_props: CategoryBodyProps) {
       {written.length > 0 && <section>
         <h3>{t('writtenTranslation.title', 'Text translation')} · {month}</h3>
         {written.map(row => <p key={row.provider + '/' + row.model}>
+          {row.provider} · {row.model} · {t('writtenTranslation.tokenCounts', 'Input {{input}} · Output {{output}} tokens', { input: number(row.inputTokens), output: number(row.outputTokens) })}
+        </p>)}
+      </section>}
+      {screenshotOcr.length > 0 && <section>
+        <h3>{t('writtenTranslation.screenshot.usage', 'Screenshot OCR')} · {month}</h3>
+        {screenshotOcr.map(row => <p key={row.provider + '/' + row.model}>
           {row.provider} · {row.model} · {t('writtenTranslation.tokenCounts', 'Input {{input}} · Output {{output}} tokens', { input: number(row.inputTokens), output: number(row.outputTokens) })}
         </p>)}
       </section>}
