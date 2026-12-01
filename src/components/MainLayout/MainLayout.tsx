@@ -270,9 +270,9 @@ const MainLayout: React.FC = () => {
         {workspaceMode === 'faceToFace' && <div className="main-panel-container" style={writtenVisible ? { display: 'none' } : undefined}>
           {!subtitleActive && <FaceToFaceMode />}
         </div>}
-        <div className="main-panel-container written-translation-container" style={!writtenVisible ? { display: 'none' } : undefined}>
+        {writtenVisible && <div className="main-panel-container written-translation-container">
           <WrittenTranslation />
-        </div>
+        </div>}
       </div>
       {/* Kept mounted behind an <Activity> boundary, like the side panels, so its open category and scroll survive a close. */}
       {!isExtension() && (

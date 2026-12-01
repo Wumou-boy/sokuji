@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import MainLayout from './MainLayout';
 import { useWrittenViewStore } from '../../stores/writtenViewStore';
 import { useFaceToFaceStore } from '../../stores/faceToFaceStore';
+import { useWrittenTranslationStore } from '../../stores/writtenTranslationStore';
 
 const setupState = vi.hoisted(() => ({ complete: true }));
 
@@ -41,19 +42,28 @@ describe('written translation navigation', () => {
   beforeEach(() => {
     useWrittenViewStore.setState({ visible: false });
     useFaceToFaceStore.setState({ mode: 'meeting', phase: 'idle' });
+    useWrittenTranslationStore.setState({ text: '', cards: [], result: '', phase: 'idle' });
     setupState.complete = true;
   });
 
   it('keeps the selected live owner mounted while text is shown and returns to it', () => {
     render(<MainLayout />);
     const meetingOwner = screen.getByTestId('meeting-owner');
+    useWrittenTranslationStore.getState().setText('draft survives a view switch');
+    useWrittenTranslationStore.setState({ cards: [{
+      id: 'saved-in-memory', at: 1, key: 'key', provider: 'bailian', model: 'qwen-mt-flash', text: 'hello',
+      source: 'en', sourceDetected: 'en', target: 'zh', result: '你好', inputTokens: null, outputTokens: null,
+      saved: false, saveError: null,
+    }] });
     fireEvent.click(screen.getByRole('button', { name: 'Text translation' }));
     expect(screen.getByTestId('written-page')).toBeVisible();
     expect(meetingOwner).toBeInTheDocument();
     expect(meetingOwner.parentElement).not.toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Online meeting' }));
     expect(screen.getByTestId('meeting-owner')).toBeVisible();
-    expect(screen.getByTestId('written-page').parentElement).not.toBeVisible();
+    expect(screen.queryByTestId('written-page')).not.toBeInTheDocument();
+    expect(useWrittenTranslationStore.getState().text).toBe('draft survives a view switch');
+    expect(useWrittenTranslationStore.getState().cards.map(card => card.id)).toEqual(['saved-in-memory']);
   });
 
   it('keeps Face to Face mounted while text is shown and returns to that owner', () => {
