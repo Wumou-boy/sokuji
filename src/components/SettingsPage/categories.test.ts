@@ -8,11 +8,13 @@ const EN: Record<string, string> = {
   'settingsPage.categories.lineup': 'Languages and line-up',
   'settingsPage.categories.accounts': 'Accounts and keys',
   'settingsPage.categories.models': 'Local models and storage',
+  'writtenTranslation.models.title': 'Text and screenshot translation',
   'settingsPage.categories.audio': 'Audio',
   'settingsPage.categories.display': 'Display',
   'settingsPage.categories.general': 'General',
 };
 const ZH: Record<string, string> = {
+  'writtenTranslation.models.title': '文字与截图翻译',
   'settingsPage.categories.audio': '音频',
   'settingsPage.words.audio': '麦克风 噪声抑制 扬声器 耳机',
   'settingsPage.words.models': '模型 下载 存储',
@@ -72,7 +74,9 @@ describe('the settings categories', () => {
   });
 
   it('lists the categories in the agreed order', () => {
-    expect(CATEGORIES.map((c) => c.id)).toEqual(['lineup', 'words', 'accounts', 'models', 'audio', 'display', 'history', 'usage', 'general']);
+    expect(CATEGORIES.map((c) => c.id)).toEqual(['lineup', 'words', 'accounts', 'models', 'written-models', 'audio', 'display', 'history', 'usage', 'general']);
+    expect(targetToCategory('written-models')).toEqual({ category: 'written-models', anchor: null });
+    expect(filterCategories('OCR', t).map(c => c.id)).toEqual(['written-models']);
     expect(filterCategories('额度', t).map((c) => c.id)).toEqual(['usage']);
   });
 

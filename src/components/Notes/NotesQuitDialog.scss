@@ -24,8 +24,9 @@
     // default was a size larger than everything around it.
     font-size: vars.$font-body;
     p { margin: 0 0 vars.$space-3; line-height: 20px; }
+    .notes-quit__status { color: vars.$text-secondary; }
   }
-  &__actions { display: flex; justify-content: flex-end; gap: vars.$space-2; }
+  &__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: vars.$space-2; }
   &__button {
     height: 28px;
     padding: 0 12px;

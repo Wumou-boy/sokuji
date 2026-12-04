@@ -37,6 +37,10 @@ export interface NotesRunner {
   /** Starts a version for the record, unless one is being written for it already. */
   /** A version from `transcriptId` when the record has it, else from its newest transcript. */
   start(recordId: string, language?: NotesLanguage, transcriptId?: number): void;
+  /** Resolves once the selected transcript is eligible for a notes write; false when no write can be attempted. */
+  whenWriting?(recordId: string): Promise<boolean>;
+  /** The active write's terminal result, available only while `running()` includes this record. */
+  outcome?(recordId: string): Promise<'complete' | 'skipped' | 'failed' | 'cancelled'> | undefined;
   /** Stops the record's version; it is saved as cancelled. */
   cancel(recordId: string): void;
   /** The records whose notes are being written. */
@@ -71,25 +75,37 @@ const isAbort = (error: unknown) => error instanceof DOMException && error.name 
 
 export function createNotesRunner(d: NotesRunnerDeps): NotesRunner {
   const runs = new Map<string, AbortController>();
+  const writingChecks = new Map<string, Promise<boolean>>();
+  const outcomes = new Map<string, Promise<'complete' | 'skipped' | 'failed' | 'cancelled'>>();
   const listeners = new Set<() => void>();
   const notify = () => { for (const l of listeners) l(); };
-  const report = (message: string, cause: unknown) => d.report?.(message, cause);
+  const report = (message: string, cause: unknown) => { try { d.report?.(message, cause); } catch { /* reporting only */ } };
   const now = () => (d.now ?? Date.now)();
   // Counting must never keep a version from being saved: a callback that throws is dropped.
   const track: AnalyticsPort['track'] = (event, properties) => { try { d.track?.(event, properties); } catch { /* analytics only */ } };
 
-  async function run(recordId: string, asked: NotesLanguage | undefined, controller: AbortController, transcriptId?: number): Promise<void> {
+  async function run(
+    recordId: string,
+    asked: NotesLanguage | undefined,
+    controller: AbortController,
+    writingStarted: () => void,
+    transcriptId?: number,
+  ): Promise<'complete' | 'skipped' | 'failed' | 'cancelled'> {
     const record = await d.port.getRecord(recordId);
+    if (controller.signal.aborted) return 'cancelled';
     const newest = record?.transcripts.find((t) => t.id === transcriptId)
       ?? [...(record?.transcripts ?? [])].sort((a, b) => a.createdAt - b.createdAt || a.id - b.id).pop();
-    if (!record || !newest) return;
+    if (!record || !newest) return 'skipped';
     const language = asked ?? d.language(record);
     const sentences = await d.port.getSentences({ transcriptId: newest.id });
+    if (controller.signal.aborted) return 'cancelled';
     // Too little to write notes from: nothing is called and nothing is saved, set up or not.
     const span = sentences.length > 0
       ? Math.max(...sentences.map((s) => s.endMs)) - Math.min(...sentences.map((s) => s.startMs)) : 0;
-    if (span < NOTES_MIN_MS) return;
+    if (span < NOTES_MIN_MS) return 'skipped';
     const service = await d.chatFor(recordId);
+    // If the user cancelled or model setup failed while the record/transcript was being read, no write began.
+    if (controller.signal.aborted) return 'cancelled';
     const requestIds: string[] = [];
     // One set of prompts for the whole version; its number is what the version stores.
     const prompts = activePrompts().notes;
@@ -113,8 +129,10 @@ export function createNotesRunner(d: NotesRunnerDeps): NotesRunner {
       if (!service) {
         await save({ state: 'failed', failure: NO_NOTES_SERVICE, body: null });
         finished('failed', 'no_service');
-        return;
+        return 'failed';
       }
+      // Close handling can now distinguish a genuine model write from skips and failures during setup.
+      writingStarted();
       let result;
       try {
         result = await writeNotes({
@@ -125,7 +143,7 @@ export function createNotesRunner(d: NotesRunnerDeps): NotesRunner {
         if (controller.signal.aborted || isAbort(error)) {
           await save({ state: 'cancelled', failure: null, body: null });
           finished('cancelled');
-          return;
+          return 'cancelled';
         }
         throw error;
       }
@@ -133,19 +151,21 @@ export function createNotesRunner(d: NotesRunnerDeps): NotesRunner {
       if (controller.signal.aborted) {
         await save({ state: 'cancelled', failure: null, body: null });
         finished('cancelled');
-        return;
+        return 'cancelled';
       }
       if (result.ok) {
         await save({ state: 'complete', body: result.body });
         finished('complete');
+        return 'complete';
       } else if ('failure' in result) {
         await save({ state: 'failed', failure: result.failure, body: null });
         finished('failed', 'service');
+        return 'failed';
       } else {
         // A result that is neither (nothing is saved): the started event is closed all the same.
         finished('failed', 'error');
+        return 'failed';
       }
-  
     } catch (error) {
       // An unexpected throw (a save refused, say): counted as failed, then reported as before by `start`.
       finished('failed', 'error');
@@ -157,12 +177,33 @@ export function createNotesRunner(d: NotesRunnerDeps): NotesRunner {
     start(recordId, language, transcriptId) {
       if (runs.has(recordId)) return;
       const controller = new AbortController();
+      let resolveWriting!: (ready: boolean) => void;
+      let writingResolved = false;
+      const writing = new Promise<boolean>((resolve) => { resolveWriting = resolve; });
+      const markWriting = (ready: boolean) => {
+        if (writingResolved) return;
+        writingResolved = true;
+        resolveWriting(ready);
+      };
+      let resolveOutcome!: (outcome: 'complete' | 'skipped' | 'failed' | 'cancelled') => void;
+      const outcome = new Promise<'complete' | 'skipped' | 'failed' | 'cancelled'>((resolve) => { resolveOutcome = resolve; });
       runs.set(recordId, controller);
+      writingChecks.set(recordId, writing);
+      outcomes.set(recordId, outcome);
       notify();
-      void run(recordId, language, controller, transcriptId)
-        .catch((error) => report(`The notes of ${recordId} could not be written`, error))
+      void run(recordId, language, controller, () => markWriting(true), transcriptId)
+        .catch((error) => {
+          report(`The notes of ${recordId} could not be written`, error);
+          return 'failed' as const;
+        })
+        .then((result) => {
+          markWriting(false);
+          resolveOutcome(result);
+        })
         .finally(() => {
           runs.delete(recordId);
+          writingChecks.delete(recordId);
+          outcomes.delete(recordId);
           notify();
         });
     },
@@ -170,6 +211,8 @@ export function createNotesRunner(d: NotesRunnerDeps): NotesRunner {
       runs.get(recordId)?.abort();
     },
     running: () => [...runs.keys()],
+    whenWriting: (recordId) => writingChecks.get(recordId) ?? Promise.resolve(false),
+    outcome: (recordId) => outcomes.get(recordId),
     subscribe(listener) {
       listeners.add(listener);
       return () => { listeners.delete(listener); };

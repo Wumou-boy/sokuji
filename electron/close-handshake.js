@@ -3,23 +3,22 @@
 // Closing the main window, or quitting, while a session runs used to drop the
 // session: nothing ended it, so nothing captured its final lines and the
 // session-end auto-save never ran. The main process now holds the close, asks
-// the renderer to end its session, and lets the close through when the
-// renderer answers — or after a timeout, so a hung teardown can never leave a
-// window that will not close.
+// the renderer to finalize it, and waits for its answer. If the save stalls,
+// a native dialog offers the user a way out.
 //
 // The hold applies only while the renderer reports a session as running or
 // tearing down ('app:session-busy'). Anything else — the setup wizard, a page
 // still loading, an error screen, an idle main panel — closes at once: there is
 // nothing to save, and there may be no listener to answer.
 //
-// The renderer's runner bounds its own ending at 15 s (`DEFAULT_CLOSE_TIMEOUT_MS`,
-// src/lib/session/runner.ts) and answers after it settles; one second more, so
-// a slow auto-save still lands before the close (1e-3 ruling 12, pinned by
-// src/app/closeBound.test.ts).
+// The initial deadline is for a renderer that never acknowledges the close.
+// Once acknowledged, the meeting may still need to flush a long recording.
 const DEFAULT_TIMEOUT_MS = 16000;
+const SAVE_REMINDER_MS = 90000;
 
 function createCloseHandshake({
   quitApp,
+  askSlowClose,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   setTimer = setTimeout,
   clearTimer = clearTimeout,
@@ -29,16 +28,46 @@ function createCloseHandshake({
   let quitPending = false;
   let sessionBusy = false;
   let timer = null;
+  let slowQuestion = null;
 
   const hasLivePage = () =>
     !!win && !win.isDestroyed() && !win.webContents.isDestroyed() && !win.webContents.isCrashed();
 
-  function finish() {
-    if (state !== 'waiting') return;
-    if (timer) {
+  function clearWait() {
+    if (timer !== null) {
       clearTimer(timer);
       timer = null;
     }
+    if (slowQuestion) {
+      slowQuestion.abort();
+      slowQuestion = null;
+    }
+  }
+
+  function finalizing() {
+    if (state !== 'waiting') return;
+    clearWait();
+    if (!askSlowClose) return;
+    timer = setTimer(async () => {
+      timer = null;
+      const question = new AbortController();
+      slowQuestion = question;
+      let quit = false;
+      try {
+        quit = await askSlowClose(win, question.signal);
+      } catch {
+        // A dismissed or unavailable OS dialog leaves the save running.
+      }
+      if (slowQuestion !== question) return;
+      slowQuestion = null;
+      if (quit) finish();
+      else finalizing();
+    }, SAVE_REMINDER_MS);
+  }
+
+  function finish() {
+    if (state !== 'waiting') return;
+    clearWait();
     state = 'approved';
     if (quitPending) {
       quitApp();
@@ -58,10 +87,7 @@ function createCloseHandshake({
     if (state === 'approved') return true;
     // The page that was to answer is gone (crashed, reloaded mid-question): nothing will answer, so let it close.
     if (state === 'waiting' && !hasLivePage()) {
-      if (timer) {
-        clearTimer(timer);
-        timer = null;
-      }
+      clearWait();
       state = 'approved';
       return true;
     }
@@ -79,10 +105,7 @@ function createCloseHandshake({
 
   /** A fresh page: whatever the last one was asked is gone with it, and the new one is idle until it says otherwise. */
   function freshPage() {
-    if (timer) {
-      clearTimer(timer);
-      timer = null;
-    }
+    clearWait();
     state = 'idle';
     quitPending = false;
     sessionBusy = false;
@@ -113,22 +136,18 @@ function createCloseHandshake({
     ready() {
       finish();
     },
+    finalizing,
     /**
      * The renderer is asking the user first ('app:close-asking': notes are being written). The user may take their
      * time, so the close waits for the answer with no timeout.
      */
     asking() {
-      if (state !== 'waiting' || !timer) return;
-      clearTimer(timer);
-      timer = null;
+      if (state === 'waiting') clearWait();
     },
     /** The user chose to stay ('app:close-cancelled'): nothing closes, quits or installs; the next close asks again. */
     cancelled() {
       if (state !== 'waiting') return;
-      if (timer) {
-        clearTimer(timer);
-        timer = null;
-      }
+      clearWait();
       state = 'idle';
       quitPending = false;
     },

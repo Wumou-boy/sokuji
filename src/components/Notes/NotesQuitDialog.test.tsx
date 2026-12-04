@@ -2,12 +2,12 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import '../../locales';
-import { askQuitWhileNotes, useQuitQuestion } from '../../lib/notes/quitQuestion';
+import { askQuitWhileNotes, failQuitWait, useQuitQuestion, waitForQuitWaitCancellation } from '../../lib/notes/quitQuestion';
 import NotesQuitDialog from './NotesQuitDialog';
 
 const START = new Date(2026, 0, 15, 9, 0, 0).getTime();
 
-afterEach(() => { cleanup(); useQuitQuestion.setState({ asking: null }); });
+afterEach(() => { cleanup(); useQuitQuestion.getState().waiting?.stay(); useQuitQuestion.setState({ asking: null, waiting: null }); });
 
 describe('quitting while notes are written', () => {
   it('shows nothing until asked', () => {
@@ -15,16 +15,16 @@ describe('quitting while notes are written', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
-  it('names the record, says the notes will be cancelled, and answers Quit or Stay', async () => {
+  it('names the record, explains the three choices, and answers Quit or Stay', async () => {
     render(<NotesQuitDialog />);
-    let answer: Promise<string> = Promise.resolve('');
+    let answer: ReturnType<typeof askQuitWhileNotes> = Promise.resolve('stay');
     act(() => { answer = askQuitWhileNotes([{ title: 'Supplier sync', startedAt: START }]); });
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Notes are being written for “Supplier sync”. Quit anyway? They will be marked cancelled.');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Notes are being written for “Supplier sync”. Quit now and cancel them, wait for them to finish, then quit, or stay in the app?');
     fireEvent.click(screen.getByRole('button', { name: 'Stay' }));
     await expect(answer).resolves.toBe('stay');
     expect(screen.queryByRole('alertdialog')).toBeNull();
     act(() => { answer = askQuitWhileNotes([]); });
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('Notes are being written. Quit anyway? They will be marked cancelled.');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Notes are being written. Quit now and cancel them, wait for them to finish, then quit, or stay in the app?');
     fireEvent.click(screen.getByRole('button', { name: 'Quit' }));
     await expect(answer).resolves.toBe('quit');
   });
@@ -34,25 +34,56 @@ describe('quitting while notes are written', () => {
     render(<NotesQuitDialog />);
     act(() => { void askQuitWhileNotes([{ title: null, startedAt: START }]); });
     const when = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' }).format(START);
-    expect(screen.getByRole('alertdialog')).toHaveTextContent(`Notes are being written for “${when}”. Quit anyway? They will be marked cancelled.`);
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(`Notes are being written for “${when}”. Quit now and cancel them, wait for them to finish, then quit, or stay in the app?`);
   });
 
   it('is named by its question', () => {
     render(<NotesQuitDialog />);
     act(() => { void askQuitWhileNotes([]); });
-    expect(screen.getByRole('alertdialog', { name: 'Notes are being written. Quit anyway? They will be marked cancelled.' })).toBeInTheDocument();
+    expect(screen.getByRole('alertdialog', { name: 'Notes are being written. Quit now and cancel them, wait for them to finish, then quit, or stay in the app?' })).toBeInTheDocument();
   });
 
   it('keeps Tab inside the question', () => {
     render(<NotesQuitDialog />);
     act(() => { void askQuitWhileNotes([]); });
     const quit = screen.getByRole('button', { name: 'Quit' });
+    const wait = screen.getByRole('button', { name: 'Wait for notes' });
     const stay = screen.getByRole('button', { name: 'Stay' });
+    expect(wait).toBeInTheDocument();
     expect(stay).toHaveFocus();
     fireEvent.keyDown(stay, { key: 'Tab' });
     expect(quit).toHaveFocus();
     fireEvent.keyDown(quit, { key: 'Tab', shiftKey: true });
     expect(stay).toHaveFocus();
+  });
+
+  it('keeps a visible wait mode until notes finish and lets Stay cancel the planned exit', async () => {
+    render(<NotesQuitDialog />);
+    let answer: ReturnType<typeof askQuitWhileNotes> = Promise.resolve('stay');
+    act(() => { answer = askQuitWhileNotes([{ title: 'Supplier sync', startedAt: START }]); });
+    fireEvent.click(screen.getByRole('button', { name: 'Wait for notes' }));
+    await expect(answer).resolves.toBe('wait');
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Waiting for notes for “Supplier sync” to finish. The app will close when they are done.');
+    expect(screen.getByRole('status')).toHaveTextContent('Writing notes…');
+    const cancelled = waitForQuitWaitCancellation();
+    fireEvent.click(screen.getByRole('button', { name: 'Stay in app' }));
+    await expect(cancelled).resolves.toBeUndefined();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('shows failure feedback and stays open when note generation fails', async () => {
+    render(<NotesQuitDialog />);
+    let answer: ReturnType<typeof askQuitWhileNotes> = Promise.resolve('stay');
+    act(() => { answer = askQuitWhileNotes([]); });
+    fireEvent.click(screen.getByRole('button', { name: 'Wait for notes' }));
+    await expect(answer).resolves.toBe('wait');
+    act(() => { failQuitWait(); });
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Notes could not be completed. The app is still open.');
+    expect(screen.getByRole('alert')).toHaveTextContent('Automatic exit was cancelled. You can stay in the app and check the notes.');
+    expect(screen.getByRole('button', { name: 'Stay in app' })).toBeInTheDocument();
+    const cancelled = waitForQuitWaitCancellation();
+    fireEvent.click(screen.getByRole('button', { name: 'Stay in app' }));
+    await expect(cancelled).resolves.toBeUndefined();
   });
 
   it('gives focus back to where it was after Stay', () => {

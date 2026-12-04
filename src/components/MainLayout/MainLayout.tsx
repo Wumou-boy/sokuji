@@ -5,6 +5,7 @@ import MainPanel from '../MainPanel/MainPanel';
 import LogsPanel from '../LogsPanel/LogsPanel';
 import { SettingsPage } from '../SettingsPage/SettingsPage';
 import { HistoryPage } from '../History/HistoryPage';
+import { RecoveredSessionNotice } from '../History/RecoveredSessionNotice';
 import TourOverlay from '../Tour/TourOverlay';
 import VbCableIntro from '../VbCable/VbCableIntro';
 import RegionRecommendation from '../Region/RegionRecommendation';
@@ -264,6 +265,7 @@ const MainLayout: React.FC = () => {
           <button type="button" aria-pressed={writtenVisible} onClick={showWrittenTranslation}>{t('writtenTranslation.title', 'Text translation')}</button>
         </nav>
         <MeetingHeadphonesNotice visible={!writtenVisible && workspaceMode === 'meeting'} />
+        {isElectron() && <RecoveredSessionNotice open={(id) => { setHistoryRecord(id); setHistoryOpen(true); }} />}
         {workspaceMode === 'meeting' && <div className="main-panel-container" style={writtenVisible ? { display: 'none' } : undefined}>
           <MainPanel liveNotes={<LiveNotesPanel onOpenHistory={(id) => { setHistoryRecord(id); setHistoryOpen(true); }} />} />
         </div>}

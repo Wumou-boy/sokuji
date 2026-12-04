@@ -29,9 +29,11 @@ describe('the file recognition service', () => {
     expect(await fileRecognitionFromStores()).toEqual({ ...named, apiKey: 'sk-eu', region: 'eu' });
   });
 
-  it('carries the app\u2019s word list, as the service sends it', async () => {
+  it('carries glossary terms but no meeting background into independent file recognition', async () => {
     useWordList.setState({ entries: [{ written: 'Sokuji' }], background: 'A weekly meeting.', loaded: true });
-    expect(await fileRecognitionFromStores()).toMatchObject({ context: { terms: ['Sokuji'], text: 'A weekly meeting.' } });
+    const service = await fileRecognitionFromStores();
+    expect(service).toMatchObject({ context: { terms: ['Sokuji'] } });
+    expect(service).not.toHaveProperty('context.text');
   });
 
   it('is missing when the recognition service cannot transcribe files, or the region has no key', async () => {

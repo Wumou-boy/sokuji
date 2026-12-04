@@ -1,4 +1,5 @@
 import type { WordEntry } from '../words/list';
+import { glossaryLanguageKey } from '../language/code';
 import { englishLanguageName } from '../language/label';
 
 export interface WrittenRequest {
@@ -22,7 +23,8 @@ export function obviousLiteralNames(entries: readonly WordEntry[]): string[] {
 export function writtenPrompt(request: WrittenRequest): { system: string; user: string } {
   const source = request.source === 'auto' ? 'the source language detected from the text' : englishLanguageName(request.source as never);
   const target = englishLanguageName(request.target as never);
-  const entries = request.glossary.filter((entry) => entry.translation?.trim() && entry.targetLanguage === request.target);
+  const targetKey = glossaryLanguageKey(request.target);
+  const entries = request.glossary.filter((entry) => entry.translation?.trim() && glossaryLanguageKey(entry.targetLanguage) === targetKey);
   const names = obviousLiteralNames(request.glossary);
   const glossary = entries.length ? `Use these exact target-language equivalents when relevant:\n${entries.map((entry) => `- ${entry.written}: ${entry.translation}`).join('\n')}` : '';
   const preserve = names.length ? `Preserve these literal names as written when they occur: ${names.join(', ')}.` : 'Preserve obvious person, product, and organization names when appropriate.';
@@ -42,16 +44,17 @@ export function writtenPrompt(request: WrittenRequest): { system: string; user: 
 /** Bailian accepts its language names/codes through translation_options and only one user message. */
 export function bailianLanguage(code: string): string {
   if (code === 'auto') return 'auto';
-  if (code.toLowerCase() === 'zh_tw') return 'Traditional Chinese';
+  if (glossaryLanguageKey(code) === 'zh-tw') return 'Traditional Chinese';
   return code;
 }
 
 export function bailianTerms(entries: readonly WordEntry[], target: string): Array<{ source: string; target: string }> {
   const terms = new Map<string, string>();
+  const targetKey = glossaryLanguageKey(target);
   for (const entry of entries) {
     const source = entry.written.trim();
     if (!source) continue;
-    if (entry.translation?.trim() && entry.targetLanguage === target) terms.set(source, entry.translation.trim());
+    if (entry.translation?.trim() && glossaryLanguageKey(entry.targetLanguage) === targetKey) terms.set(source, entry.translation.trim());
     else if (!entry.translation && obviousLiteralNames([entry]).length > 0) terms.set(source, source);
   }
   return [...terms].map(([source, target]) => ({ source, target }));

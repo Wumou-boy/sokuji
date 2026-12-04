@@ -67,7 +67,7 @@ const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArr
  * over the main window; `getDownloadsDir()` where it opens.
  */
 function setupHistoryHandlers({
-  ipcMain, getStore, isTrustedSender, dir, getUnavailableReason = () => null, showSaveDialog, getDownloadsDir,
+  ipcMain, getStore, isTrustedSender, dir, getUnavailableReason = () => null, getRecovered = () => [], showSaveDialog, getDownloadsDir,
   recognizer = createFileRecognizer(),
 }) {
   /** Runs `fn(store, payload)` for the main window and answers with its value or its error. */
@@ -87,7 +87,10 @@ function setupHistoryHandlers({
 
   ipcMain.handle('history:status', async (event) => {
     if (!isTrustedSender(event.sender)) return REFUSED;
-    if (getStore()) return { ok: true, value: { available: true, dir } };
+    if (getStore()) {
+      const recovered = getRecovered();
+      return { ok: true, value: { available: true, dir, ...(recovered.length ? { recovered } : {}) } };
+    }
     return { ok: true, value: { available: false, reason: getUnavailableReason() || 'error', dir } };
   });
   ipcMain.handle('history:save-written', handle('saveWritten'));
@@ -190,7 +193,7 @@ function openHistoryAtLaunch({ dir, open = openHistory, logger = console }) {
   ].filter(Boolean);
   if (counts.length) logger.log('[Sokuji] [History] At launch:', counts.join('; '));
   if (reconciled && reconciled.strays.length) logger.warn('[Sokuji] [History] Folders without a record, left in place:', reconciled.strays.join(', '));
-  return { store, unavailable: null };
+  return { store, unavailable: null, ...(recovered?.closed.length ? { recovered: recovered.closed } : {}) };
 }
 
 module.exports = { setupHistoryHandlers, HISTORY_CHANNELS, openHistoryAtLaunch };

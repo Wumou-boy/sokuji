@@ -2,8 +2,9 @@
 'use strict';
 
 const path = require('node:path');
-const { parseArgs } = require('node:util');
-const { agentControlCommunicate, normalizeWorkspaceId, isWorkspaceKey, isReplayLanguageTag } = require('../electron/agent-control.js');
+const fs = require('node:fs/promises');
+const { parseArgs, TextDecoder } = require('node:util');
+const { agentControlCommunicate, normalizeWorkspaceId, isWorkspaceKey, isReplayLanguageTag, SETTINGS_CATEGORIES, MAX_REQUEST_BYTES } = require('../electron/agent-control.js');
 
 const HELP = `Usage: sokuji-agent [--profile <userData>] [--json] <command>
 
@@ -15,9 +16,13 @@ const HELP = `Usage: sokuji-agent [--profile <userData>] [--json] <command>
   text translate --stdin [--source auto] [--target zh]
                           Send piped text with the selected text provider
   text status             Show request state and reported tokens
+  text models [--provider ID] [--model ID] [--ocr-model ID]
+                          Read or change the text and screenshot model settings
   text result             Print the current result
   text cancel             Stop the active text translation
   mode meeting            Show Online Meeting while idle
+  meeting background [--stdin]
+                          Check support and draft presence; pipe this meeting's agenda to set it (empty clears it)
   mode face-to-face       Show Face to Face while idle
   face start              Start Face to Face with the selected microphone
   face replay [--local-speakers] [--third-language CODE]
@@ -43,9 +48,16 @@ const HELP = `Usage: sokuji-agent [--profile <userData>] [--json] <command>
   configure qwen-workspace --workspace <id> --stdin
                           Configure a Beijing workspace with its own key
   configure qwen-defaults Select Qwen LiveTranslate and Bailian API notes
+  settings open <category> Open a Settings category and focus the app window
+  settings status         Read the current Settings view without focusing the window
+  glossary import <file> [--apply]
+                          Preview a UTF-8 CSV glossary, or apply it with --apply
+  glossary export <file>  Export the glossary to a new UTF-8 CSV file
 
-Start Sokuji with --agent-control first. The path defaults to the installed
-Windows profile. Set SOKUJI_AGENT_PROFILE or pass --profile for a test profile.
+Enable control by launching the same Windows executable with --agent-control;
+it can be a second launch while Sokuji is already open. The path defaults to
+the installed Windows profile. Set SOKUJI_AGENT_PROFILE or pass --profile for
+a test profile.
 Commands return JSON. Limits range from 1 to 100, with 20 as the default.`;
 
 const commands = {
@@ -53,8 +65,10 @@ const commands = {
   status: 'status',
   'usage summary': 'usage.summary',
   'mode text': 'view.set-mode',
+  'text models': 'text.models',
   'text translate': 'text.translate', 'text status': 'text.status', 'text result': 'text.result', 'text cancel': 'text.cancel',
   'mode meeting': 'view.set-mode',
+  'meeting background': 'meeting.background',
   'mode face-to-face': 'view.set-mode',
   'face start': 'face-to-face.start',
   'face replay': 'face-to-face.replay',
@@ -73,6 +87,10 @@ const commands = {
   'configure qwen-beijing': 'provider.configure-qwen-beijing',
   'configure qwen-workspace': 'provider.configure-qwen-workspace',
   'configure qwen-defaults': 'provider.configure-qwen-defaults',
+  'settings open': 'settings.open',
+  'settings status': 'settings.status',
+  'glossary import': 'glossary.preview',
+  'glossary export': 'glossary.export',
 };
 
 function failure(code, message) {
@@ -97,6 +115,7 @@ async function run(argv) {
   try {
     parsed = parseArgs({ args: argv, allowPositionals: true, options: {
       profile: { type: 'string' },
+      provider: { type: 'string' }, model: { type: 'string' }, 'ocr-model': { type: 'string' },
       source: { type: 'string' }, target: { type: 'string' },
       limit: { type: 'string' },
       'include-text': { type: 'boolean' },
@@ -108,6 +127,7 @@ async function run(argv) {
       'local-speakers': { type: 'boolean' },
       'third-language': { type: 'string' },
       'endpoint-label': { type: 'string' },
+      apply: { type: 'boolean' },
       json: { type: 'boolean' },
       help: { type: 'boolean', short: 'h' },
     } });
@@ -115,8 +135,10 @@ async function run(argv) {
     return failure('invalid_arguments', 'Invalid command options. See sokuji-agent --help.');
   }
   if (parsed.values.help) return HELP;
-  const requested = parsed.positionals.join(' ');
-  const command = Object.hasOwn(commands, requested) ? commands[requested] : undefined;
+  const requested = ['settings', 'glossary'].includes(parsed.positionals[0])
+    ? parsed.positionals.slice(0, 2).join(' ')
+    : parsed.positionals.join(' ');
+  let command = Object.hasOwn(commands, requested) ? commands[requested] : undefined;
   if (!command) return failure('unknown_command', 'Choose a command from sokuji-agent --help.');
   const { profile, limit, 'include-text': includeText } = parsed.values;
   const month = parsed.values.month;
@@ -139,6 +161,51 @@ async function run(argv) {
     || (process.env.APPDATA ? path.join(process.env.APPDATA, 'sokuji') : '');
   if (!profileDir) return failure('profile_required', 'Pass the Sokuji user-data path with --profile.');
   const args = {};
+  for (const [option, field] of [['provider', 'provider'], ['model', 'model'], ['ocr-model', 'ocrModel']]) {
+    if (parsed.values[option] === undefined) continue;
+    if (command !== 'text.models') return failure('invalid_arguments', 'Model selection options apply to text models.');
+    args[field] = parsed.values[option];
+  }
+  if (command === 'settings.open') {
+    const category = parsed.positionals[2];
+    if (parsed.positionals.length !== 3 || !SETTINGS_CATEGORIES.has(category)) {
+      return failure('invalid_arguments', 'Choose a settings category: ' + [...SETTINGS_CATEGORIES].join(', ') + '.');
+    }
+    args.category = category;
+  }
+  if (command === 'settings.status' && parsed.positionals.length !== 2) {
+    return failure('invalid_arguments', 'Use settings status without additional arguments.');
+  }
+  if (command === 'glossary.preview' || command === 'glossary.apply' || command === 'glossary.export') {
+    if (parsed.values.apply && command !== 'glossary.preview') return failure('invalid_arguments', '--apply is available only for glossary import.');
+    const filePath = parsed.positionals[2];
+    if (!filePath || parsed.positionals.length !== 3) return failure('invalid_arguments', 'Specify exactly one file path for the glossary command.');
+    const glossaryPath = path.resolve(filePath);
+    if (command === 'glossary.preview') {
+      try {
+        const info = await fs.stat(glossaryPath);
+        if (!info.isFile()) return failure('invalid_file', 'The glossary path must be a file.');
+        if (info.size > MAX_REQUEST_BYTES) return failure('glossary_too_large', 'The glossary CSV exceeds the local command size limit.');
+        const bytes = await fs.readFile(glossaryPath);
+        let csv;
+        try { csv = new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+        catch { return failure('invalid_utf8', 'The glossary CSV must contain valid UTF-8 text.'); }
+        const bridgeCommand = parsed.values.apply ? 'glossary.apply' : 'glossary.preview';
+        args.csv = csv;
+        const frame = Buffer.byteLength(JSON.stringify({ token: '0'.repeat(64), command: bridgeCommand, args })) + 1;
+        if (frame > MAX_REQUEST_BYTES) return failure('glossary_too_large', 'The glossary CSV exceeds the local command size limit.');
+        command = bridgeCommand;
+      } catch (error) {
+        if (error?.code === 'ENOENT') return failure('file_not_found', 'The glossary CSV file was not found.');
+        if (error?.code === 'EISDIR') return failure('invalid_file', 'The glossary path must be a file.');
+        return failure('file_read_failed', 'The glossary CSV could not be read.');
+      }
+    }
+    if (command === 'glossary.export') args.outputPath = glossaryPath;
+  }
+  if (parsed.values.apply && !['glossary.preview', 'glossary.apply'].includes(command)) {
+    return failure('invalid_arguments', '--apply is available only for glossary import.');
+  }
   if (parsed.values['local-speakers']) {
     if (command !== 'face-to-face.replay') return failure('invalid_arguments', '--local-speakers is available for face replay.');
     args.localSpeakers = true;
@@ -193,16 +260,58 @@ async function run(argv) {
     args.text = text;
     if (parsed.values.source !== undefined) args.source = parsed.values.source;
     if (parsed.values.target !== undefined) args.target = parsed.values.target;
+  } else if (command === 'meeting.background' && parsed.values.stdin) {
+    if (process.stdin.isTTY) return failure('stdin_required', 'Pipe the agenda on standard input.');
+    process.stdin.setEncoding('utf8');
+    let draft = '';
+    for await (const piece of process.stdin) {
+      draft += piece;
+      if (Buffer.byteLength(draft) >= MAX_REQUEST_BYTES) return failure('invalid_input', 'Agenda exceeds the local command size limit.');
+    }
+    args.draft = draft.trim();
   } else if (workspace || command === 'provider.configure-qwen-beijing') {
     if (!parsed.values.stdin) return failure('stdin_required', 'Pipe the selected Bailian API key into the command with --stdin.');
     const key = await apiKeyFromPipe(workspace);
     if (!key) return failure('invalid_key_input', 'Standard input must contain one Bailian API key.');
     args.apiKey = key;
   } else if (parsed.values.stdin) {
-    return failure('invalid_arguments', '--stdin is available for Bailian configuration commands.');
+    return failure('invalid_arguments', 'This command does not accept --stdin.');
   }
   try {
-    const result = await agentControlCommunicate({ profileDir: path.resolve(profileDir), command, args, timeoutMs: 45_000 });
+    const bridgeArgs = command === 'glossary.export' ? {} : args;
+    const result = await agentControlCommunicate({ profileDir: path.resolve(profileDir), command, args: bridgeArgs, timeoutMs: 45_000 });
+    if (result.ok && command === 'glossary.export') {
+      const csv = result.data?.csv;
+      if (typeof csv !== 'string') return failure('invalid_export', 'Sokuji returned an invalid glossary export.');
+      const outputPath = args.outputPath;
+      try {
+        // Present exactly one Excel UTF-8 signature, including for a peer returning plain CSV.
+        const payload = Buffer.from(csv.startsWith('\uFEFF') ? csv : '\uFEFF' + csv, 'utf8');
+        const file = await fs.open(outputPath, 'wx');
+        try {
+          await file.writeFile(payload);
+          await file.close();
+        } catch (error) {
+          await file.close().catch(() => {});
+          await fs.unlink(outputPath).catch(() => {});
+          throw error;
+        }
+        return { ok: true, data: { path: outputPath, bytes: payload.length, total: result.data.total } };
+      } catch (error) {
+        if (error?.code === 'EEXIST') return failure('output_exists', 'The export path already exists; choose a new file path.');
+        return failure('file_write_failed', 'The glossary export could not be written.');
+      }
+    }
+    if (result.ok && (command === 'glossary.preview' || command === 'glossary.apply')) {
+      const data = result.data;
+      const summary = {};
+      if (data && typeof data === 'object') {
+        for (const [key, value] of Object.entries(data)) {
+          if (typeof value === 'number' && Number.isFinite(value)) summary[key] = value;
+        }
+      }
+      return { ok: true, data: summary };
+    }
     if (requested !== 'doctor' || !result.ok) return result;
     return { ok: true, data: { protocolVersion: 1, transport: 'windows-named-pipe', app: result.data } };
   } catch (error) {

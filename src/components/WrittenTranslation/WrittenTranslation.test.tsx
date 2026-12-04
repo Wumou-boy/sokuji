@@ -7,10 +7,10 @@ import { useWrittenViewStore } from '../../stores/writtenViewStore';
 
 const { store, clipboard } = vi.hoisted(() => ({
   store: {
-    provider: 'bailian', model: 'qwen-mt-flash', source: 'auto', target: 'zh', sourceDetected: null,
-    text: 'Text to translate', result: '', phase: 'idle', stale: false, saved: false, error: null,
+    provider: 'bailian', model: 'qwen-mt-flash', ocrModel: 'qwen-vl-ocr', source: 'auto', target: 'zh', sourceDetected: null,
+    text: 'Text to translate', result: '', phase: 'idle', apiPhase: 'idle', stale: false, saved: false, error: null,
     inputTokens: null, outputTokens: null, cards: [] as WrittenTranslationCard[],
-    setText: vi.fn(), setSource: vi.fn(), setTarget: vi.fn(), setProvider: vi.fn(), setModel: vi.fn(),
+    setText: vi.fn(), setSource: vi.fn(), setTarget: vi.fn(), setProvider: vi.fn(), setModel: vi.fn(), setOcrModel: vi.fn(),
     translate: vi.fn(async () => {}), retranslate: vi.fn(async () => {}), stop: vi.fn(), clear: vi.fn(),
     swap: vi.fn(), saveCard: vi.fn(async () => {}), reverseCard: vi.fn(() => true), removeCard: vi.fn(),
   },
@@ -33,15 +33,25 @@ function exampleCard(id: string, source: string, target: string, text: string, r
 }
 
 describe('written translation workspace', () => {
+  it('opens the shared model controls and keeps provider and model editable while idle', () => {
+    render(<WrittenTranslation />);
+    fireEvent.click(screen.getByRole('button', { name: /Text and screenshot translation:/ }));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Service provider' }), { target: { value: 'openai' } });
+    expect(store.setProvider).toHaveBeenCalledWith('openai');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Written translation model' }), { target: { value: 'qwen-mt-plus' } });
+    expect(store.setModel).toHaveBeenCalledWith('qwen-mt-plus');
+    expect(screen.getByRole('combobox', { name: 'Screenshot OCR model' })).toBeEnabled();
+  });
+
   beforeEach(async () => {
     await i18n.changeLanguage('en');
     useWrittenViewStore.setState({ visible: true });
     Object.assign(store, {
-      provider: 'bailian', model: 'qwen-mt-flash', source: 'auto', target: 'zh', sourceDetected: null,
-      text: 'Text to translate', result: '', phase: 'idle', stale: false, saved: false, error: null,
+      provider: 'bailian', model: 'qwen-mt-flash', ocrModel: 'qwen-vl-ocr', source: 'auto', target: 'zh', sourceDetected: null,
+      text: 'Text to translate', result: '', phase: 'idle', apiPhase: 'idle', stale: false, saved: false, error: null,
       inputTokens: null, outputTokens: null, cards: [],
     });
-    for (const action of [store.setText, store.setSource, store.setTarget, store.setProvider, store.setModel, store.translate, store.retranslate, store.stop, store.clear, store.swap, store.saveCard, store.reverseCard, store.removeCard]) action.mockClear();
+    for (const action of [store.setText, store.setSource, store.setTarget, store.setProvider, store.setModel, store.setOcrModel, store.translate, store.retranslate, store.stop, store.clear, store.swap, store.saveCard, store.reverseCard, store.removeCard]) action.mockClear();
     clipboard.mockReset().mockResolvedValue(true);
   });
 

@@ -14,11 +14,13 @@ const REQUEST_FRAME_IDLE_MS = 3_000;
 const DISPATCH_TIMEOUT_MS = 40_000;
 const DEFAULT_CLIENT_TIMEOUT_MS = 45_000;
 const MAX_CLIENT_TIMEOUT_MS = 60_000;
+const SETTINGS_CATEGORIES = new Set(['lineup', 'words', 'accounts', 'written-models', 'models', 'audio', 'display', 'history', 'usage', 'general']);
 const COMMANDS = new Set([
   'status', 'view.set-mode', 'audio.inputs', 'audio.system-check', 'session.start', 'session.stop', 'logs.enable', 'logs.list', 'captions.list',
   'provider.configure-qwen-beijing', 'provider.configure-qwen-workspace', 'provider.configure-qwen-defaults', 'credentials.status', 'notes.check',
-  'text.translate', 'text.status', 'text.result', 'text.cancel',
+  'text.translate', 'text.status', 'text.result', 'text.cancel', 'text.models',
   'voice.benchmark', 'face-to-face.start', 'face-to-face.stop', 'face-to-face.replay', 'usage.summary',
+  'settings.open', 'settings.status', 'glossary.preview', 'glossary.apply', 'glossary.export', 'meeting.background',
 ]);
 
 function isPlainObject(value) {
@@ -52,6 +54,19 @@ function isWorkspaceKey(value) {
 function normalizeArgs(command, args) {
   if (args === undefined) args = {};
   if (!isPlainObject(args)) return { error: failure('BAD_ARGS', 'Command arguments must be an object.') };
+  if (command === 'text.models') {
+    if (!ownKeysOnly(args, ['provider', 'model', 'ocrModel'])
+        || Object.values(args).some(value => typeof value !== 'string' || !value.trim() || value.length > 256)) {
+      return { error: failure('BAD_ARGS', 'Expected optional provider, model and OCR model identifiers.') };
+    }
+    return { args };
+  }
+  if (command === 'meeting.background') {
+    if (!ownKeysOnly(args, ['draft']) || (args.draft !== undefined && typeof args.draft !== 'string')) {
+      return { error: failure('BAD_ARGS', 'Expected an optional meeting draft.') };
+    }
+    return { args };
+  }
   if (command === 'text.translate') {
     const supportedTag = (value) => typeof value === 'string' && isReplayLanguageTag(value.replace(/_/g, '-'));
     if (!ownKeysOnly(args, ['text', 'source', 'target']) || typeof args.text !== 'string' || !args.text.trim()
@@ -86,6 +101,23 @@ function normalizeArgs(command, args) {
       return { error: failure('BAD_ARGS', 'Choose meeting or face-to-face.') };
     }
     return { args: { mode: args.mode } };
+  }
+  if (command === 'settings.open') {
+    if (!ownKeysOnly(args, ['category']) || typeof args.category !== 'string' || !SETTINGS_CATEGORIES.has(args.category)) {
+      return { error: failure('BAD_ARGS', 'Choose a valid Settings category.') };
+    }
+    return { args: { category: args.category } };
+  }
+  if (command === 'glossary.preview' || command === 'glossary.apply') {
+    if (!ownKeysOnly(args, ['csv']) || typeof args.csv !== 'string'
+      || Buffer.byteLength(JSON.stringify({ token: '0'.repeat(64), command, args }), 'utf8') + 1 > MAX_REQUEST_BYTES) {
+      return { error: failure('BAD_ARGS', 'Supply a UTF-8 CSV file that fits within the local command size limit.') };
+    }
+    return { args: { csv: args.csv } };
+  }
+  if (command === 'settings.status' || command === 'glossary.export') {
+    if (Object.keys(args).length !== 0) return { error: failure('BAD_ARGS', `${command} does not accept arguments.`) };
+    return { args: {} };
   }
   if (command === 'notes.check') {
     if (!ownKeysOnly(args, ['service']) || !['bailian_notes', 'compatible_notes'].includes(args.service)) {
@@ -427,4 +459,4 @@ async function agentControlCommunicate({ profileDir, command, args = {}, timeout
   });
 }
 
-module.exports = { startAgentControl, agentControlCommunicate, normalizeWorkspaceId, isWorkspaceKey, isReplayLanguageTag };
+module.exports = { startAgentControl, agentControlCommunicate, normalizeWorkspaceId, isWorkspaceKey, isReplayLanguageTag, SETTINGS_CATEGORIES, MAX_REQUEST_BYTES };

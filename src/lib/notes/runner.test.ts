@@ -82,6 +82,92 @@ describe('the notes runner', () => {
     expect(raw.renameRecord).not.toHaveBeenCalled();
   });
 
+  it('signals when a transcript is eligible before the model call, then exposes its completed outcome', async () => {
+    const { port, raw, saved } = fakePort();
+    const model = vi.fn(async () => ANSWER);
+    const runner = createNotesRunner({ port, chatFor: async () => ({ chat: model, model: 'gpt-6-luna' }), language: () => JA });
+    let whenWriting: Promise<boolean> | undefined;
+    let outcome: ReturnType<NonNullable<typeof runner.outcome>> | undefined;
+    runner.subscribe(() => {
+      if (runner.running().includes(ID)) {
+        whenWriting = runner.whenWriting?.(ID);
+        outcome = runner.outcome?.(ID);
+      }
+    });
+    runner.start(ID);
+    expect(whenWriting).toBeDefined();
+    expect(outcome).toBeDefined();
+    await expect(whenWriting).resolves.toBe(true);
+    await expect(outcome).resolves.toBe('complete');
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(raw.saveNotes).toHaveBeenCalledTimes(1);
+    expect(runner.running()).toEqual([]);
+    expect(runner.outcome?.(ID)).toBeUndefined();
+  });
+
+  it('reports a skipped outcome and false writing eligibility for a short transcript', async () => {
+    const { runner, saved } = setup({ sentences: [sentence(1), sentence(2, { startMs: 20_000, endMs: 40_000 })] });
+    runner.start(ID);
+    const whenWriting = runner.whenWriting?.(ID);
+    const outcome = runner.outcome?.(ID);
+    await expect(whenWriting).resolves.toBe(false);
+    await expect(outcome).resolves.toBe('skipped');
+    expect(saved).toEqual([]);
+    expect(runner.outcome?.(ID)).toBeUndefined();
+  });
+
+  it('reports false writing eligibility if reading the record fails before writing', async () => {
+    const { runner, raw, saved } = setup();
+    raw.getRecord.mockRejectedValue(new Error('history unavailable'));
+    runner.start(ID);
+    const whenWriting = runner.whenWriting?.(ID);
+    const outcome = runner.outcome?.(ID);
+    await expect(whenWriting).resolves.toBe(false);
+    await expect(outcome).resolves.toBe('failed');
+    expect(saved).toEqual([]);
+  });
+
+  it('reports cancellation before writing as ineligible and cancelled', async () => {
+    const { runner, saved } = setup();
+    runner.start(ID);
+    const whenWriting = runner.whenWriting?.(ID);
+    const outcome = runner.outcome?.(ID);
+    runner.cancel(ID);
+    await expect(whenWriting).resolves.toBe(false);
+    await expect(outcome).resolves.toBe('cancelled');
+    expect(saved).toEqual([]);
+  });
+
+  it('reports cancellation during model setup as ineligible without calling the model', async () => {
+    const { port, saved } = fakePort();
+    const model = vi.fn(async () => ANSWER);
+    let releaseService!: (value: { chat: ChatPort; model: string }) => void;
+    const chatFor = vi.fn(() => new Promise<{ chat: ChatPort; model: string }>((resolve) => { releaseService = resolve; }));
+    const runner = createNotesRunner({ port, chatFor, language: () => JA });
+    runner.start(ID);
+    const whenWriting = runner.whenWriting?.(ID);
+    const outcome = runner.outcome?.(ID);
+    await vi.waitFor(() => expect(chatFor).toHaveBeenCalledTimes(1));
+    runner.cancel(ID);
+    releaseService({ chat: model, model: 'gpt-6-luna' });
+    await expect(whenWriting).resolves.toBe(false);
+    await expect(outcome).resolves.toBe('cancelled');
+    expect(model).not.toHaveBeenCalled();
+    expect(saved).toEqual([]);
+  });
+
+  it('reports a failed outcome when saving notes fails', async () => {
+    const { runner, raw } = setup();
+    raw.saveNotes.mockRejectedValue(new Error('disk full'));
+    runner.start(ID);
+    const whenWriting = runner.whenWriting?.(ID);
+    const outcome = runner.outcome?.(ID);
+    await expect(whenWriting).resolves.toBe(true);
+    await expect(outcome).resolves.toBe('failed');
+    expect(runner.running()).toEqual([]);
+    expect(runner.outcome?.(ID)).toBeUndefined();
+  });
+
   it('writes every call with the prompts in use when it starts, and stores their version', async () => {
     await promptsAt3();
     try {

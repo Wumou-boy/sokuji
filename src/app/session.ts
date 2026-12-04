@@ -25,7 +25,7 @@ import { useLiveNotes } from '../lib/notes/live/liveStore';
 import { emptyLive, type LiveSentence } from '../lib/notes/live/state';
 import { notesSpeakerLabel } from '../lib/notes/runner';
 import type { HistorySentence } from '../lib/history/types';
-import { askQuitWhileNotes, type QuitAnswer, type QuitRecord } from '../lib/notes/quitQuestion';
+import { askQuitWhileNotes, waitForQuitWaitCancellation, completeQuitWait, failQuitWait, type QuitAnswer, type QuitRecord } from '../lib/notes/quitQuestion';
 import type { NotesRunner } from '../lib/notes/runner';
 import { planFromStores } from '../lib/plan/fromStores';
 import type { RunPlan } from '../lib/plan/types';
@@ -100,7 +100,7 @@ export interface AppSessionOptions {
   /** Tests: the recording's Opus encoder. Absent: the browser's, when the page can encode Opus; `null`: no recording. */
   historyEncoder?: OpusEncoderFactory | null;
   /** Who writes a closed record's notes; default the app's notes runner on the desktop; `null` for none. */
-  notes?: Pick<NotesRunner, 'start' | 'cancel' | 'running' | 'subscribe'> | null;
+  notes?: Pick<NotesRunner, 'start' | 'cancel' | 'running' | 'subscribe'> & Partial<Pick<NotesRunner, 'whenWriting' | 'outcome'>> | null;
   /** Asks whether to quit while notes are written (their records, to be named); default the page's dialog. */
   askQuit?(records: readonly QuitRecord[]): Promise<QuitAnswer>;
   /** Makes the live notes' loop; default the app's on the desktop; `null` for none. */
@@ -147,10 +147,9 @@ export interface AppSession {
 
 // Hoisted so `get()` returns the same object every call — `useSyncExternalStore` requires it.
 const IDLE: KaraokeState = { lit: new Map(), replaying: null };
-/** At a window close, History's last writes are waited for at most this long. */
-const HISTORY_CLOSE_WAIT_MS = 2000;
 /** At a quit, how long the cancelled notes versions may take to be saved. */
 const NOTES_CANCEL_WAIT_MS = 5000;
+type NotesOutcome = 'complete' | 'skipped' | 'failed' | 'cancelled';
 
 /**
  * The plan the app's readiness driver checks: the plan as the stores stand (`planFromStores`), none while it is
@@ -193,13 +192,32 @@ export function createAppSession(options: AppSessionOptions = {}): AppSession {
   const recordingTap: { recorder: HistoryRecorder | null } = { recorder: null };
   const historyPortOrNull = options.history === undefined ? (isElectron() ? historyPort() : null) : options.history;
   let tokenSession: string | null = null;
+  /** The online-meeting draft read by the run as it entered `starting`; kept if that start fails. */
+  let meetingBackgroundStarting: string | null = null;
 
   const runner: Runner = createRunner({
     clock,
     audioTap: { pcm: (leg, pcm) => recordingTap.recorder?.pcm(leg, pcm) },
     platform: getEnvironment(),
     network: createBrowserNetwork(),
-    readShape: () => (options.refuse?.() ? null : readShapeFromStores(bridges.auth)),
+    readShape: () => {
+      if (options.refuse?.()) {
+        meetingBackgroundStarting = null;
+        return null;
+      }
+      const observed = readShapeFromStores(bridges.auth);
+      // The legacy beside-the-other-side route can share this runner, but its provider must not receive the online
+      // meeting's agenda. Keep glossary entries on the run while excluding the meeting-only context.
+      const shape = observed?.faceToFace && observed.shared.words
+        ? { ...observed, shared: { ...observed.shared, words: { ...observed.shared.words, background: '' } } }
+        : observed;
+      // Bind consumption to the exact frozen shape the runner will open. A draft edit after this point belongs to
+      // the next meeting, and a legacy side-by-side run must never take the online meeting's agenda.
+      meetingBackgroundStarting = shape && !shape.faceToFace && useFaceToFaceStore.getState().mode === 'meeting'
+        ? shape.shared.words?.background ?? ''
+        : null;
+      return shape;
+    },
     planRefusal: () => (options.refuse?.() ? null : planRefusalFromStores()),
     ensureReady: ensureReadyFromStores,
     persistIfUnchanged,
@@ -271,6 +289,8 @@ export function createAppSession(options: AppSessionOptions = {}): AppSession {
   }
   /** Records whose run the app's own closing ended: no notes are written for them (spec §5.1). */
   const closedByApp = new Set<string>();
+  // The writer reports failed writes even when settled() resolves. Notice those that occur during this close.
+  let historySaveFailures = 0;
 
   // Live notes (stage 4): a loop per record while its session runs, fed the sentences as the record numbers them.
   const liveFactory = options.liveNotes === undefined ? (isElectron() ? createLiveNotes : null) : options.liveNotes;
@@ -497,8 +517,14 @@ export function createAppSession(options: AppSessionOptions = {}): AppSession {
         unlinkSessionTokens(recordId);
         useLiveNotes.getState().closed(recordId, { kept: false, fullNotes: false });
       },
-      onCloseFailed: (recordId) => useLiveNotes.getState().closed(recordId, { kept: true, fullNotes: false }),
-      onCloseSkipped: (recordId) => useLiveNotes.getState().closed(recordId, { kept: null, fullNotes: false }),
+      onCloseFailed: (recordId) => {
+        historySaveFailures++;
+        useLiveNotes.getState().closed(recordId, { kept: true, fullNotes: false });
+      },
+      onCloseSkipped: (recordId) => {
+        historySaveFailures++;
+        useLiveNotes.getState().closed(recordId, { kept: null, fullNotes: false });
+      },
       onClosed: (recordId) => {
         const notes = notesRunner();
         const writing = !closedByApp.has(recordId) && Boolean(notes)
@@ -508,13 +534,74 @@ export function createAppSession(options: AppSessionOptions = {}): AppSession {
       },
     })
     : null;
-  /** The writer's last writes, or 2 s, whichever is first: the close waits for History, never longer than that. */
-  const historySettled = (): Promise<void> => {
-    if (!historyWriter) return Promise.resolve();
-    return new Promise<void>((resolve) => {
-      const cancel = clock.setTimeout(resolve, HISTORY_CLOSE_WAIT_MS);
-      void historyWriter.settled().then(() => { cancel(); resolve(); });
+  /** Closing waits for the writer's actual terminal write; Electron owns the visible stall recovery. */
+  const historySettled = (): Promise<void> => historyWriter?.settled() ?? Promise.resolve();
+
+  /** Waits for a fixed set of notes versions to leave the runner, with no polling timer. */
+  const notesSettled = (notes: NonNullable<ReturnType<typeof notesRunner>>, ids: readonly string[]): Promise<void> =>
+    new Promise<void>((resolve) => {
+      const check = () => {
+        if (!notes.running().some((id) => ids.includes(id))) {
+          off();
+          resolve();
+        }
+      };
+      const off = notes.subscribe(check);
+      check();
     });
+
+  /** NotesRunner exposes each result only while the job is registered; retain its promise at the first running edge. */
+  const noteOutcomes = new Map<string, Promise<NotesOutcome>>();
+  const captureNoteOutcomes = (notes: NonNullable<ReturnType<typeof notesRunner>>, ids: readonly string[]) => {
+    for (const id of ids) {
+      const outcome = notes.outcome?.(id);
+      if (outcome) noteOutcomes.set(id, outcome);
+    }
+  };
+
+  /** NotesRunner keeps a record running during preflight too; only eligible writes should prompt or delay close. */
+  const eligibleNotes = async (notes: NonNullable<ReturnType<typeof notesRunner>>, ids: readonly string[]) => {
+    const unique = [...new Set(ids)];
+    captureNoteOutcomes(notes, unique);
+    if (!notes.whenWriting) return { writing: unique, failed: [] as string[] };
+    const results = await Promise.all(unique.map(async (id) => {
+      try { return { id, writing: await notes.whenWriting!(id) }; }
+      catch { return { id, writing: false }; }
+    }));
+    const writing = results.filter((result) => result.writing).map((result) => result.id);
+    const skipped = results.filter((result) => !result.writing).map((result) => result.id);
+    const outcomes = await Promise.all(skipped.map(async (id) => {
+      const outcome = noteOutcomes.get(id) ?? notes.outcome?.(id);
+      if (outcome) return outcome.catch(() => 'failed' as const);
+      return 'skipped' as const;
+    }));
+    return { writing, failed: skipped.filter((_, i) => outcomes[i] === 'failed' || outcomes[i] === 'cancelled') };
+  };
+
+  /** Returns failed terminal writes using the runner's per-job result, with History as a test/legacy fallback. */
+  const failedNotes = async (notes: NonNullable<ReturnType<typeof notesRunner>>, ids: readonly string[]): Promise<string[]> => {
+    const unique = [...new Set(ids)];
+    captureNoteOutcomes(notes, unique);
+    if (notes.outcome) {
+      const outcomes = await Promise.all(unique.map(async (id) => {
+        const outcome = noteOutcomes.get(id) ?? notes.outcome?.(id);
+        if (outcome) return outcome.catch(() => 'failed' as const);
+        return null;
+      }));
+      const failed = unique.filter((_, i) => outcomes[i] === 'failed' || outcomes[i] === 'cancelled');
+      const missing = unique.filter((_, i) => outcomes[i] === null);
+      return [...failed, ...(missing.length > 0 ? await failedHistoryNotes(missing) : [])];
+    }
+    return failedHistoryNotes(unique);
+  };
+
+  const failedHistoryNotes = async (ids: readonly string[]): Promise<string[]> => {
+    if (!historyPortOrNull) return [];
+    const records = await Promise.all(ids.map(async (id) => {
+      try { return await historyPortOrNull.getRecord(id); }
+      catch { return { notesState: 'unreadable' as const }; }
+    }));
+    return ids.filter((_, i) => ['failed', 'cancelled', 'unreadable'].includes(records[i]?.notesState ?? ''));
   };
 
   // The screen context lives as long as its run (spec 2026-10-22 §3.1): every way back to idle lets it go — a stop, a
@@ -522,11 +609,19 @@ export function createAppSession(options: AppSessionOptions = {}): AppSession {
   runner.state.subscribe((now, before) => {
     if (now.phase === 'starting' && before.phase === 'idle') {
       tokenSession = beginSessionTokens('meeting', clock.now(), Boolean(historyPortOrNull));
+      // The shape (and this snapshot) was frozen synchronously before the runner published `starting`.
+      // Keep the editable draft while the start is pending; only consume this exact value once the run is live.
+    }
+    if (now.phase === 'running' && before.phase === 'starting') {
+      if (meetingBackgroundStarting !== null) useWordList.getState().consumeBackground(meetingBackgroundStarting);
+      meetingBackgroundStarting = null;
     }
     if (now.phase === 'idle' && before.phase !== 'idle' && tokenSession) {
       finishSessionTokens('meeting', tokenSession, clock.now());
       tokenSession = null;
     }
+    // A refusal, failed connect, or cancellation never consumes the draft.
+    if (now.phase === 'idle' && before.phase !== 'idle') meetingBackgroundStarting = null;
     if (now.phase === 'idle' && before.phase !== 'idle') releaseScreenContext();
   });
 
@@ -745,62 +840,213 @@ export function createAppSession(options: AppSessionOptions = {}): AppSession {
       offs.push(() => window.removeEventListener('pagehide', onPageHide));
       const ipc = options.ipc === undefined ? (isElectron() ? window.electron : null) : options.ipc;
       if (ipc) {
-        // Busy while a run is live or notes are being written: either holds a close for the page to answer.
+        // Busy while a run is live, notes are being written, or an accepted close is finalizing.
         const notes = notesRunner();
         let runBusy = false;
+        let closeBusy = false;
+        let finalizing = false;
+        const notesStartedDuringClose = new Set<string>();
         const faceBusy = () => ['starting', 'live', 'stopping'].includes(useFaceToFaceStore.getState().phase);
         const sendBusy = () => {
-          const busy = runBusy || faceBusy() || (notes?.running().length ?? 0) > 0;
+          const busy = closeBusy || runBusy || faceBusy() || (notes?.running().length ?? 0) > 0;
           void ipc.invoke('app:session-busy', busy).catch((error: unknown) =>
             reportWarning('AppSession', `Telling the app the session is ${busy ? 'busy' : 'idle'} failed: ${describeCause(error)}`, { cause: error, dedupeKey: 'session:busy' }));
         };
-        offs.push(trackBusy(runner, (busy) => { runBusy = busy; sendBusy(); }));
+        // The runner may be idle while History still owns its last transcript and recorder writes. Keep Electron's
+        // close gate busy through the writer's actual drain, so a close immediately after Stop cannot slip through.
+        offs.push(trackBusy({
+          state: runner.state,
+          settled: async () => { await runner.settled(); await historySettled(); },
+        }, (busy) => { runBusy = busy; sendBusy(); }));
         if (faceBusy()) sendBusy();
         offs.push(useFaceToFaceStore.subscribe((state, previous) => {
           if (state.phase !== previous.phase) sendBusy();
         }));
-        if (notes) offs.push(notes.subscribe(sendBusy));
+        if (notes) offs.push(notes.subscribe(() => {
+          const running = notes.running();
+          if (finalizing) {
+            captureNoteOutcomes(notes, running);
+            for (const id of running) notesStartedDuringClose.add(id);
+          }
+          sendBusy();
+        }));
         if (ipc.receive) {
-          // Electron's window close and update install (one channel): end the run,
-          // wait out what outlives its bound, then let the close through. Never
-          // `abandon()` here — `settled()` no longer waits for an abandoned unwind
-          // (roadmap 1e-1). The main process waits the runner's bound + 1 s.
-          // Notes being written then: the user is asked (ruling 7). Quit stores them as cancelled; Stay keeps the app.
-          // Asked before anything stops, so Stay leaves a live session as it was.
+          // Close requests are one operation even if a platform sends a duplicate. The active-session notes question
+          // is asked before Stop, so Stay leaves that meeting live. `wait` means Stop normally, then keep the app
+          // open until every resulting notes version has a saved terminal outcome.
+          let closeTask: Promise<void> | null = null;
           const onCloseRequested = async () => {
-            let close = true;
-            try {
-              const writing = notes?.running() ?? [];
-              if (notes && writing.length > 0) {
-                await ipc.invoke('app:close-asking');
-                const answer = await (options.askQuit ?? askQuitWhileNotes)(await recordsOf(writing));
-                if (answer === 'stay') {
+            if (closeTask) return closeTask;
+            closeTask = (async () => {
+              let close = true;
+              const failuresBeforeClose = historySaveFailures;
+              let notesDecision: 'continue' | 'wait' | 'discard' = 'continue';
+              let waitCancellation: Promise<void> | null = null;
+              const finishOrCancel = async (work: Promise<unknown>, drainAfterCancel = true): Promise<boolean> => {
+                if (notesDecision !== 'wait' || !waitCancellation) { await work; return true; }
+                const completed = await Promise.race([
+                  work.then(() => true),
+                  waitCancellation.then(() => false),
+                ]);
+                if (completed) return true;
+                close = false;
+                await ipc.invoke('app:close-cancelled');
+                if (drainAfterCancel) {
+                  try { await work; } catch { /* the app stays open; preserve the completed session state */ }
+                }
+                return false;
+              };
+              try {
+                closeBusy = true;
+                finalizing = true;
+                notesStartedDuringClose.clear();
+                sendBusy();
+                await ipc.invoke('app:close-finalizing');
+
+                const initialNotes = notes ? await eligibleNotes(notes, notes.running()) : { writing: [], failed: [] };
+                if (notes && initialNotes.failed.length > 0) {
+                  close = false;
+                  failQuitWait(await recordsOf(initialNotes.failed));
+                  await ipc.invoke('app:close-cancelled');
+                  return;
+                }
+                const writing = initialNotes.writing;
+                if (notes && writing.length > 0) {
+                  await ipc.invoke('app:close-asking');
+                  const answer = await (options.askQuit ?? askQuitWhileNotes)(await recordsOf(writing));
+                  if (answer === 'stay') {
+                    close = false;
+                    await ipc.invoke('app:close-cancelled');
+                    return;
+                  }
+                  if (answer === 'wait') {
+                    notesDecision = 'wait';
+                    waitCancellation = waitForQuitWaitCancellation();
+                  } else if (answer === 'quit') notesDecision = 'discard';
+                }
+
+                // A normal quit finalizes the meeting through Stop so History can save its final transcript.
+                // Explicitly discarding pre-existing notes also suppresses this run's new auto-notes version.
+                if (notesDecision === 'discard') {
+                  const liveRecord = runner.conversation.snapshot()[0]?.session;
+                  if (liveRecord) closedByApp.add(liveRecord);
+                }
+                const closingFace = faceBusy();
+                if (closingFace) {
+                  const { stopFaceToFaceRuntime } = await import('../lib/faceToFace/runtime');
+                  if (!await finishOrCancel(stopFaceToFaceRuntime({ normalEnd: true, writeNotes: notesDecision !== 'discard' }))) return;
+                }
+                if (!await finishOrCancel(runner.stop('window'))) return;
+                if (!await finishOrCancel(runner.settled())) return;
+                // History's onClosed callback starts auto-notes only after the record is fully finalized.
+                if (!await finishOrCancel(historySettled())) return;
+                if (historySaveFailures !== failuresBeforeClose || (closingFace && useFaceToFaceStore.getState().historyStatus === 'partial')) {
+                  close = false;
+                  failQuitWait([], 'history');
+                  await ipc.invoke('app:close-cancelled');
+                  return;
+                }
+
+                const eligibilityWork = notes ? eligibleNotes(notes, [...notesStartedDuringClose, ...notes.running()]) : Promise.resolve({ writing: [], failed: [] });
+                const eligibilityResult = await Promise.race([
+                  eligibilityWork.then((result) => ({ cancelled: false as const, result })),
+                  ...(notesDecision === 'wait' && waitCancellation ? [waitCancellation.then(() => ({ cancelled: true as const }))] : []),
+                ]);
+                if (eligibilityResult.cancelled) {
                   close = false;
                   await ipc.invoke('app:close-cancelled');
                   return;
                 }
+                const newlyStarted = eligibilityResult.result;
+                if (notes && newlyStarted.failed.length > 0) {
+                  close = false;
+                  failQuitWait(await recordsOf(newlyStarted.failed));
+                  await ipc.invoke('app:close-cancelled');
+                  return;
+                }
+                const remaining = newlyStarted.writing;
+                const stillWriting = notes?.running().filter((id) => remaining.includes(id)) ?? [];
+                if (notes && stillWriting.length > 0) {
+                  if (notesDecision === 'discard') {
+                    const cancelIds = notes.running();
+                    for (const id of cancelIds) notes.cancel(id);
+                    await notesCancelled(notes, cancelIds);
+                  } else {
+                    // With no notes running at the first close request, the normal Stop may create a new notes job.
+                    // Ask once for that newly-created work; Stay here leaves the meeting stopped but keeps the app open.
+                    if (notesDecision === 'continue' && writing.length === 0) {
+                      await ipc.invoke('app:close-asking');
+                      const answer: QuitAnswer = await (options.askQuit ?? askQuitWhileNotes)(await recordsOf(stillWriting));
+                      if (answer === 'stay') {
+                        close = false;
+                        await ipc.invoke('app:close-cancelled');
+                        return;
+                      }
+                      if (answer === 'quit') {
+                        notesDecision = 'discard';
+                        const cancelIds = notes.running();
+                        for (const id of cancelIds) notes.cancel(id);
+                        await notesCancelled(notes, cancelIds);
+                      } else {
+                        notesDecision = 'wait';
+                        waitCancellation = waitForQuitWaitCancellation();
+                      }
+                    }
+                  }
+                }
+                const noteIds = [...new Set([...writing, ...remaining])];
+                if (notes && notesDecision !== 'discard' && noteIds.length > 0) {
+                  const finished = notesSettled(notes, noteIds);
+                  if (!await finishOrCancel(finished, false)) return;
+                  const outcomesWork = failedNotes(notes, noteIds);
+                  const outcomesResult = await Promise.race([
+                    outcomesWork.then((failed) => ({ cancelled: false as const, failed })),
+                    ...(notesDecision === 'wait' && waitCancellation ? [waitCancellation.then(() => ({ cancelled: true as const }))] : []),
+                  ]);
+                  if (outcomesResult.cancelled) {
+                    close = false;
+                    await ipc.invoke('app:close-cancelled');
+                    return;
+                  }
+                  const failed = outcomesResult.failed;
+                  if (failed.length > 0) {
+                    close = false;
+                    failQuitWait(await recordsOf(failed));
+                    await ipc.invoke('app:close-cancelled');
+                    reportWarning('AppSession', 'The app stayed open because one or more notes versions did not finish successfully.', { dedupeKey: 'session:close-notes-failed' });
+                    return;
+                  }
+                  if (notesDecision === 'wait') completeQuitWait();
+                } else if (notesDecision === 'wait' && waitCancellation) {
+                  if (await Promise.race([
+                    Promise.resolve('finished' as const),
+                    waitCancellation.then(() => 'cancelled' as const),
+                  ]) === 'cancelled') {
+                    close = false;
+                    await ipc.invoke('app:close-cancelled');
+                    return;
+                  }
+                  completeQuitWait();
+                }
+              } catch (error) {
+                close = false;
+                if (notesDecision === 'wait') failQuitWait();
+                await ipc.invoke('app:close-cancelled');
+                reportWarning('AppSession', `Finalizing the meeting before close failed: ${describeCause(error)}`, { cause: error, dedupeKey: 'session:close-finalizing' });
+              } finally {
+                if (close) {
+                  void ipc.invoke('app:close-ready').catch((error: unknown) =>
+                    reportWarning('AppSession', `Answering the close request failed: ${describeCause(error)}`, { cause: error, dedupeKey: 'session:close-ready' }));
+                } else {
+                  finalizing = false;
+                  closeBusy = false;
+                  sendBusy();
+                }
+                noteOutcomes.clear();
+                closeTask = null;
               }
-              // A session the app's closing ends gets no notes, now or later (spec §5.1).
-              const live = runner.conversation.snapshot()[0]?.session;
-              if (live) closedByApp.add(live);
-              if (faceBusy()) {
-                const { stopFaceToFaceRuntime } = await import('../lib/faceToFace/runtime');
-                await stopFaceToFaceRuntime();
-              }
-              await runner.stop('window');
-              await runner.settled();
-              await historySettled();
-              const still = notes?.running() ?? [];
-              if (notes && still.length > 0) {
-                for (const id of still) notes.cancel(id);
-                await notesCancelled(notes, still);
-              }
-            } finally {
-              if (close) {
-                void ipc.invoke('app:close-ready').catch((error: unknown) =>
-                  reportWarning('AppSession', `Answering the close request failed: ${describeCause(error)}`, { cause: error, dedupeKey: 'session:close-ready' }));
-              }
-            }
+            })();
+            return closeTask;
           };
           ipc.receive('app:close-requested', onCloseRequested);
           offs.push(() => ipc.removeListener?.('app:close-requested', onCloseRequested));

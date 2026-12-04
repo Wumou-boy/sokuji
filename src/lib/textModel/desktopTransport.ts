@@ -22,16 +22,19 @@ export interface TextModelIpcRequest {
   headers: Record<string, string>;
   body?: string;
   purpose?: 'screenshot-ocr';
+  screenshotOcrProvider?: 'bailian' | 'openai' | 'openai_compatible';
+  /** Duplicates the compatible provider's resolved setting so main can check route metadata against the destination. */
+  configuredBaseUrl?: string;
 }
 
 /** The same checked desktop transport, with a narrowly validated OCR purpose for its larger image body. */
-export function desktopScreenshotOcrTransport(invoke: Invoke): TextModelTransport {
+export function desktopScreenshotOcrTransport(invoke: Invoke, provider: 'bailian' | 'openai' | 'openai_compatible' = 'bailian', configuredBaseUrl?: string): TextModelTransport {
   return (url, init) => new Promise((resolve, reject) => {
     const { signal } = init;
     if (signal.aborted) { reject(signal.reason); return; }
     const path = '/chat/completions';
     if (!url.endsWith(path)) {
-      reject(new TextModelTransportError('refused', 'Only the Bailian OCR chat completion is sent.'));
+      reject(new TextModelTransportError('refused', 'Only screenshot OCR chat completions are sent.'));
       return;
     }
     nextId += 1;
@@ -39,6 +42,8 @@ export function desktopScreenshotOcrTransport(invoke: Invoke): TextModelTranspor
     const request: TextModelIpcRequest = {
       id, baseUrl: url.slice(0, -path.length), path, method: init.method, headers: init.headers,
       ...(init.body === undefined ? {} : { body: init.body }), purpose: 'screenshot-ocr',
+      screenshotOcrProvider: provider,
+      ...(provider === 'openai_compatible' && configuredBaseUrl ? { configuredBaseUrl } : {}),
     };
     const onAbort = () => { void invoke(TEXT_MODEL_CANCEL_CHANNEL, { id }).catch(() => {}); reject(signal.reason); };
     signal.addEventListener('abort', onAbort, { once: true });
@@ -126,8 +131,8 @@ export function platformTextModelTransport(): TextModelTransport | null {
   return null;
 }
 
-export function platformScreenshotOcrTransport(): TextModelTransport | null {
+export function platformScreenshotOcrTransport(provider: 'bailian' | 'openai' | 'openai_compatible' = 'bailian', configuredBaseUrl?: string): TextModelTransport | null {
   const bridge = typeof window !== 'undefined' ? window.electron : undefined;
-  if (isElectron() && typeof bridge?.invoke === 'function') return desktopScreenshotOcrTransport((channel, data) => bridge.invoke(channel, data));
+  if (isElectron() && typeof bridge?.invoke === 'function') return desktopScreenshotOcrTransport((channel, data) => bridge.invoke(channel, data), provider, configuredBaseUrl);
   return null;
 }

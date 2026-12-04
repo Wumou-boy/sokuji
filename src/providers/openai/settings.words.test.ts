@@ -29,4 +29,11 @@ describe('old hot-word settings no longer appear (OpenAI)', () => {
     expect(withWords.transcription.keywords).toEqual(['Sokuji']);
     expect(JSON.stringify(withWords)).not.toContain('OldKeyword');
   });
+
+  it('keeps the source spelling in transcription when its translation is scoped to another language', () => {
+    const config = buildRealtime(SPEAKER, { ...REALTIME_DEFAULTS, transcriptModel: 'gpt-live-transcribe' }, {
+      ...SHARED, words: { entries: [{ written: 'NeonRiver', translation: '霓虹河', targetLanguage: 'zh' }], background: '' },
+    }) as RealtimeConfig;
+    expect(config.transcription.keywords).toEqual(['NeonRiver']);
+  });
 });

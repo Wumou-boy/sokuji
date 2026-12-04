@@ -62,6 +62,7 @@ import ModeDevicePopover from './ModeDevicePopover';
 import { PanelFooter } from './panel/PanelFooter';
 import { earsLegend, useFaceToFace, voicedEars } from './useFaceToFace';
 import PanelToolbar from './panel/PanelToolbar';
+import { MeetingBackground } from './panel/MeetingBackground';
 import { replayBlocked } from './panel/replayGate';
 import { useSessionClock } from './panel/sessionClock';
 import TypedText from './panel/TypedText';
@@ -417,6 +418,7 @@ export default function MainPanel({ liveNotes }: MainPanelProps) {
           {liveNotes}
         </div>
         {canSendText && <TypedText onSend={(text) => runner.sendText(text)} />}
+        {run.phase === 'idle' && !f2f.active && !takeover && <MeetingBackground />}
         {status && <StatusLine entry={status} onAction={onStatusAction} onDismiss={onDismissStatus} />}
         {/* One settings page, no Quick or Advanced layout: everyone gets the full footer (settings page plan, ruling 4). */}
         {footer('advanced')}

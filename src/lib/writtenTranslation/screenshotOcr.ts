@@ -1,9 +1,13 @@
 import { recordUsage } from '../usage/ledger';
 import { platformScreenshotOcrTransport } from '../textModel/desktopTransport';
-import { resolveBailianWrittenRoute } from './service';
+import { resolveWrittenRoute, type WrittenProvider } from './service';
 import { TextModelTransportError } from '../textModel/client';
+import { DEFAULT_SCREENSHOT_OCR_MODEL, isValidScreenshotOcrModel, normalizeScreenshotOcrModelId } from './screenshotModels';
 
-export const SCREENSHOT_OCR_MODEL = 'qwen-vl-ocr';
+export { DEFAULT_SCREENSHOT_OCR_MODEL, defaultScreenshotOcrModel, getScreenshotOcrModelLabel, isValidScreenshotOcrModel, normalizeScreenshotOcrModelId, screenshotOcrModelsFor } from './screenshotModels';
+export type ScreenshotOcrModelId = string;
+/** Retained for callers that used the former fixed model constant. */
+export const SCREENSHOT_OCR_MODEL = DEFAULT_SCREENSHOT_OCR_MODEL;
 export const SCREENSHOT_OCR_MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const REQUEST_TIMEOUT_MS = 60_000;
 const PROMPT = 'Extract all readable text from this screenshot. Preserve the original language, reading order, and line breaks. Do not translate, summarize, interpret, or add text. Do not guess illegible content.';
@@ -19,7 +23,7 @@ export class ScreenshotOcrError extends Error {
 
 function fail(code: ScreenshotOcrErrorCode): never {
   const words: Record<ScreenshotOcrErrorCode, string> = {
-    credentials: 'Select a Bailian Beijing account and configure its credentials.',
+    credentials: 'Configure credentials for the selected OCR provider.',
     image: 'Choose an inline PNG or JPEG image no larger than 5 MiB.',
     empty: 'No readable text was found in the screenshot.',
     incomplete: 'The OCR service returned an incomplete response.',
@@ -76,16 +80,25 @@ function transportCode(error: unknown, signal: AbortSignal): ScreenshotOcrErrorC
   return 'request';
 }
 
-/** Recognize inline screenshot text using only the explicitly selected Bailian Beijing account. */
-export async function recognizeScreenshot(dataUrl: string, signal: AbortSignal): Promise<string> {
+/** Recognize inline screenshot text using only its explicitly selected provider. */
+export async function resolveScreenshotOcrRoute(provider: WrittenProvider): Promise<{ baseUrl: string; usageProvider: string }> {
+  const route = await resolveWrittenRoute(provider);
+  return { baseUrl: route.baseUrl, usageProvider: route.usageProvider };
+}
+
+export async function recognizeScreenshot(dataUrl: string, signal: AbortSignal, selectedModel?: unknown, provider: WrittenProvider = 'bailian', expectedBaseUrl?: string): Promise<string> {
   if (signal.aborted) fail(transportCode(undefined, signal));
   const image = validatedImage(dataUrl);
+  if (selectedModel !== undefined && !isValidScreenshotOcrModel(provider, selectedModel)) fail('request');
+  const model = selectedModel === undefined ? normalizeScreenshotOcrModelId(undefined, provider) : (selectedModel as string).trim();
+  if (!model) fail('request');
 
-  let route: Awaited<ReturnType<typeof resolveBailianWrittenRoute>>;
-  try { route = await resolveBailianWrittenRoute(); }
+  let route: Awaited<ReturnType<typeof resolveWrittenRoute>>;
+  try { route = await resolveWrittenRoute(provider); }
   catch { fail('credentials'); }
+  if (expectedBaseUrl !== undefined && expectedBaseUrl !== route.baseUrl) fail('refused');
   if (signal.aborted) fail(transportCode(undefined, signal));
-  const transport = platformScreenshotOcrTransport();
+  const transport = platformScreenshotOcrTransport(provider, route.baseUrl);
   if (!transport) fail('refused');
 
   const controller = new AbortController();
@@ -99,10 +112,10 @@ export async function recognizeScreenshot(dataUrl: string, signal: AbortSignal):
     try {
       response = await transport(`${route.baseUrl}/chat/completions`, {
         method: 'POST',
-        headers: { 'content-type': 'application/json', accept: 'application/json', authorization: `Bearer ${route.apiKey}` },
+        headers: { 'content-type': 'application/json', accept: 'application/json', ...(route.apiKey ? { authorization: `Bearer ${route.apiKey}` } : {}) },
         signal: controller.signal,
         body: JSON.stringify({
-          model: SCREENSHOT_OCR_MODEL,
+          model,
           max_tokens: 4096,
           messages: [{ role: 'user', content: [
             { type: 'image_url', image_url: { url: image.dataUrl } },
@@ -127,7 +140,7 @@ export async function recognizeScreenshot(dataUrl: string, signal: AbortSignal):
     const usage = counts(result.usage);
     if (usage) {
       try {
-        recordUsage({ activity: 'screenshot-ocr', provider: route.usageProvider, model: SCREENSHOT_OCR_MODEL,
+        recordUsage({ activity: 'screenshot-ocr', provider: route.usageProvider, model,
           ...usage, billableTokens: usage.inputTokens + usage.outputTokens });
       } catch { /* Usage storage must never interrupt image recognition. */ }
     }

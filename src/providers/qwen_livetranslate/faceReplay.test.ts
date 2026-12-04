@@ -285,23 +285,107 @@ describe('Qwen face replay transport', () => {
     }
   });
 
-  it('reopens after a transport close and keeps old callbacks isolated', async () => {
+  it('replays a committed non-streaming turn once after a transport close, isolates late callbacks, and advances the queue', async () => {
     const h = harness();
     const first = h.replay.translate(new Int16Array([1]));
     await waitFor(() => h.calls.length === 3);
     const oldEvents = h.events[0];
-    oldEvents.closed({ reason: 'network' });
-    await expect(first).rejects.toThrow('session ended');
-
-    const next = h.replay.translate(new Int16Array([2]));
+    oldEvents.frame({ direction: 'in', type: 'session.closed', payload: { code: 1011, reason: 'Internal error' } });
     await waitFor(() => h.calls.length === 6);
     expect(h.start).toHaveBeenCalledTimes(2);
+    expect(h.calls).toEqual(['begin', 'audio:1', 'end', 'begin', 'audio:1', 'end']);
     oldEvents.segmentOpened({ ref: 10, side: 'translation' });
     oldEvents.segmentText({ ref: 10, text: 'stale' });
     oldEvents.frame({ direction: 'in', type: 'response.done', payload: { status: 'completed' } });
     h.translation(11, 'reconnected');
     h.done();
-    await expect(next).resolves.toBe('reconnected');
+    await expect(first).resolves.toBe('reconnected');
+
+    const next = h.replay.translate(new Int16Array([2]));
+    await waitFor(() => h.calls.length === 9);
+    h.translation(12, 'next sentence');
+    h.done();
+    await expect(next).resolves.toBe('next sentence');
+    await h.replay.stop();
+  });
+
+  it('releases a committed turn after one failed replay instead of retrying without bound', async () => {
+    const h = harness();
+    const pending = h.replay.translate(new Int16Array([1]));
+    await waitFor(() => h.calls.length === 3);
+    h.events[0].frame({ direction: 'in', type: 'session.closed', payload: { code: 1011, reason: 'Internal error' } });
+    await waitFor(() => h.calls.length === 6);
+    h.events[1].frame({ direction: 'in', type: 'session.closed', payload: { code: 1011, reason: 'Internal error' } });
+    await expect(pending).rejects.toThrow('after one bounded retry');
+    expect(h.start).toHaveBeenCalledTimes(2);
+    await h.replay.stop();
+  });
+
+  it('does not retry a permanent Qwen close and lets the adapter failure release the turn', async () => {
+    const h = harness();
+    const pending = h.replay.translate(new Int16Array([1]));
+    await waitFor(() => h.calls.length === 3);
+    h.events[0].frame({ direction: 'in', type: 'session.error', payload: { code: 'auth' } });
+    h.events[0].frame({ direction: 'in', type: 'session.closed', payload: { code: 1011, reason: 'Internal error' } });
+    h.events[0].failed({ message: 'The Qwen session ended permanently.' });
+    await expect(pending).rejects.toThrow('ended permanently');
+    expect(h.start).toHaveBeenCalledTimes(1);
+    await h.replay.stop();
+  });
+
+  it('buffers a bounded streaming turn for one retry and suppresses duplicate partial snapshots', async () => {
+    const h = harness();
+    const onText = vi.fn();
+    let pulls = 0;
+    async function* source() {
+      pulls += 1;
+      yield new Int16Array([1, 2]);
+      yield new Int16Array([3, 4]);
+    }
+    const pending = h.replay.translateStream(source(), new AbortController().signal, onText);
+    await waitFor(() => h.calls.includes('end'));
+    expect(pulls).toBe(1);
+    const oldEvents = h.events[0];
+    oldEvents.segmentOpened({ ref: 20, side: 'translation' });
+    oldEvents.segmentText({ ref: 20, text: 'Hello' });
+    oldEvents.frame({ direction: 'in', type: 'session.closed', payload: { code: 1011, reason: 'Internal error' } });
+
+    await waitFor(() => h.calls.filter((call) => call === 'end').length === 2);
+    expect(h.start).toHaveBeenCalledTimes(2);
+    expect(h.calls).toEqual(['begin', 'audio:2', 'audio:2', 'end', 'begin', 'audio:2', 'audio:2', 'end']);
+    oldEvents.segmentText({ ref: 20, text: 'stale tail' });
+    oldEvents.frame({ direction: 'in', type: 'response.done', payload: { status: 'completed' } });
+    h.events[1].segmentOpened({ ref: 21, side: 'translation' });
+    h.events[1].segmentText({ ref: 21, text: 'Hello' });
+    h.events[1].segmentText({ ref: 21, text: 'Hello there' });
+    h.events[1].segmentClosed({ ref: 21 });
+    h.done();
+    await expect(pending).resolves.toBe('Hello there');
+    expect(onText.mock.calls).toEqual([['Hello'], ['Hello there']]);
+    expect(pulls).toBe(1);
+    await h.replay.stop();
+  });
+
+  it('fails a streaming disconnect before the audio source is fully submitted and promptly releases the queued next sentence', async () => {
+    const h = harness();
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    async function* source() {
+      yield new Int16Array([1, 2]);
+      await gate;
+      yield new Int16Array([3, 4]);
+    }
+    const first = h.replay.translateStream(source(), new AbortController().signal, () => {});
+    await waitFor(() => h.calls.includes('audio:2'));
+    const second = h.replay.translate(new Int16Array([5]));
+    h.events[0].frame({ direction: 'in', type: 'session.closed', payload: { code: 1011, reason: 'Internal error' } });
+    await expect(first).rejects.toThrow('before all audio was submitted');
+    release();
+    await waitFor(() => h.calls.filter((call) => call === 'end').length === 1);
+    expect(h.start).toHaveBeenCalledTimes(2);
+    h.translation(30, 'next');
+    h.done();
+    await expect(second).resolves.toBe('next');
     await h.replay.stop();
   });
 

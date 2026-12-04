@@ -58,6 +58,19 @@ describe('standalone written translation wire', () => {
     });
   });
 
+  it('matches regional glossary codes across spellings without sharing translations with another region', () => {
+    const request = {
+      text: 'NeonRiver', model: 'qwen-mt-flash', source: 'en', target: 'zh_TW',
+      glossary: [
+        { written: 'NeonRiver', translation: '霓虹河', targetLanguage: 'zh-TW' },
+        { written: 'NeonRiver', translation: '大陆译名', targetLanguage: 'zh-CN' },
+      ],
+    };
+    expect(bailianRequestBody(request).translation_options).toMatchObject({ terms: [{ source: 'NeonRiver', target: '霓虹河' }] });
+    expect(writtenPrompt(request).system).toContain('NeonRiver: 霓虹河');
+    expect(writtenPrompt(request).system).not.toContain('大陆译名');
+  });
+
   it('rejects an incomplete stream and a completed stream without text', () => {
     const partial: StreamState = { text: 'partial', pending: '', done: false };
     expect(() => finishWrittenSse(partial, () => {})).toThrow(/ended before/);

@@ -82,6 +82,7 @@ import { useFaceToFaceStore } from '../../stores/faceToFaceStore';
 import { useProviderStore } from '../../stores/providerStore';
 import { useLineUpStore } from '../../stores/lineUpStore';
 import { useSettingsStore } from '../../stores/settingsStore';
+import { useWordList } from '../words/list';
 import type { AdapterEvents } from '../contract/adapter';
 import type { QwenConfig } from '../../providers/qwen_livetranslate/config';
 
@@ -107,6 +108,7 @@ beforeEach(() => {
   useLineUpStore.setState({ lineUp: { transcription: 'qwen_livetranslate', translation: 'qwen_livetranslate', speech: 'qwen_livetranslate', summarisation: null }, stored: true });
   useFaceToFaceStore.setState({ mode: 'face-to-face', phase: 'starting', error: null, languages: { first: 'zh', second: 'ja' }, captions: [] });
   useSettingsStore.setState({ localSpeakerRecognition: false });
+  useWordList.setState({ entries: [], background: '', loaded: true });
 });
 
 afterEach(async () => {
@@ -118,9 +120,62 @@ afterEach(async () => {
   mocks.micUnusable.mockReturnValue(false);
   useFaceToFaceStore.setState({ mode: 'meeting', phase: 'idle', error: null, languages: { first: 'zh', second: 'ja' }, captions: [] });
   useProviderStore.setState({ entries: {} });
+  useWordList.setState({ entries: [], background: '', loaded: true });
 });
 
 describe('face-to-face runtime ownership', () => {
+  it('loads the shared word list before reading the glossary on a cold start', async () => {
+    const originalLoad = useWordList.getState().load;
+    const load = vi.fn(async () => {
+      useWordList.setState({ entries: [{ written: 'NeonRiver', translation: '霓虹河', targetLanguage: 'zh' }], background: '', loaded: true });
+    });
+    useWordList.setState({ entries: [], loaded: false, load });
+    mocks.openSource.mockResolvedValue(fakeSource());
+    const session = fakeSession();
+    mocks.startQwen.mockResolvedValueOnce(session);
+    try {
+      const close = await startFaceToFaceRuntime();
+      expect(load).toHaveBeenCalledOnce();
+      expect(mocks.startQwen.mock.calls[0][0].config.phrases).toEqual({ NeonRiver: '霓虹河' });
+      await close();
+    } finally {
+      useWordList.setState({ load: originalLoad });
+    }
+  });
+
+  it('passes shared target-specific glossary entries to the primary and auxiliary Qwen subtitles', async () => {
+    useWordList.setState({
+      entries: [
+        { written: 'NeonRiver', translation: '霓虹河', targetLanguage: 'zh' },
+        { written: 'NeonRiver', translation: 'ネオン川', targetLanguage: 'ja' },
+        { written: 'Project Atlas', translation: '阿特拉斯计划' },
+      ],
+      background: '',
+      loaded: true,
+    });
+    const primary = fakeSession();
+    const secondary = fakeSession();
+    mocks.openSource.mockResolvedValue(fakeSource());
+    let primaryEvents!: AdapterEvents;
+    mocks.startQwen.mockImplementationOnce(async (_request: unknown, events: AdapterEvents) => {
+      primaryEvents = events;
+      return primary;
+    }).mockResolvedValueOnce(secondary);
+    const close = await startFaceToFaceRuntime();
+    expect(mocks.startQwen.mock.calls[0][0].config.phrases).toEqual({ 'NeonRiver': '霓虹河', 'Project Atlas': '阿特拉斯计划' });
+
+    const config = mocks.startQwen.mock.calls[0][0].config as QwenConfig;
+    config.turnAudio!.append(new Int16Array(24_000).fill(1));
+    config.turnAudio!.speechStarted('zh-turn', 200);
+    primaryEvents.segmentOpened({ ref: 1, side: 'source', origin: 'zh-turn' });
+    primaryEvents.segmentText({ ref: 1, text: '我们走吧。', language: 'zh' });
+    config.turnAudio!.speechStopped('zh-turn', 800);
+    primaryEvents.segmentClosed({ ref: 1 });
+    await vi.waitFor(() => expect(mocks.startQwen).toHaveBeenCalledTimes(2));
+    expect(mocks.startQwen.mock.calls[1][0].config.phrases).toEqual({ 'NeonRiver': 'ネオン川', 'Project Atlas': '阿特拉斯计划' });
+    await close();
+  });
+
   it('meters only the current input PCM and clears on silence, stalled capture, and stop', async () => {
     let deliver!: (pcm: Int16Array) => void;
     const source = { ...fakeSource(), onPcm(callback: typeof deliver) { deliver = callback; return () => {}; } };

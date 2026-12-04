@@ -1963,7 +1963,7 @@
     "lockedLine": "工作階段進行中：語言、工作階段組成、詞表、模型和金鑰不能改；音訊、顯示和其餘設定可以改。",
     "categories": {
       "lineup": "語言與工作階段組成",
-      "words": "詞表與背景",
+      "words": "詞表",
       "accounts": "帳號與金鑰",
       "models": "本機模型與儲存空間",
       "audio": "音訊",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "我說, 對方聽到, 語音模式, 按住說話, 按住翻譯, 斷句, 轉寫, 翻譯, 語音, 紀要, 服務, 模型, 音色, 區域, 工作階段組成",
-      "words": "詞表, 寫法, 譯法, 常被聽成, 熱詞, 術語, 指定譯法, 替換, 工作階段背景",
+      "words": "詞表, 寫法, 譯法, 常被聽成, 熱詞, 術語, 指定譯法, 替換",
       "accounts": "登入, 金鑰, key, 帳號, 餘額, 驗證, 本機, 必應, Bing, Edge",
       "models": "模型, 下載, 刪除, 儲存, 空間, 辨識, 斷句, 標點, 注音, 詞典, 音色, 匯入, 引擎",
       "audio": "麥克風, 噪音抑制, 回音消除, 預設播放裝置, 喇叭, 耳機, 對方聽到的翻譯, 我聽到的翻譯, 我也聽, 原聲直通, 虛擬麥克風, 保留譯音, 重播, 對方音訊",
@@ -2176,7 +2176,7 @@
       "targetLanguage": "譯文語言",
       "heardAs": "常被聽成",
       "background": "工作階段背景",
-      "backgroundHint": "這次工作階段講什麼：議程、主題、有誰參加。",
+      "backgroundHint": "選填。本場會議的議題或與會者，僅本場有效。",
       "remove": "刪除",
       "addRow": "新增一列",
       "paste": "一次貼上多筆：每行一筆，「寫法」或「寫法 = 譯法」",
@@ -2186,7 +2186,19 @@
       "thisDevice": "本機",
       "others": "OpenAI Translate、OpenAI Live 和 Palabra 沒有放詞表的地方，不會收到。",
       "byModel": "看型號",
-      "byModelNote": "看型號：OpenAI 只有較早的轉寫型號收背景；Gemini Live 只有 gemini-3.8-live 收寫法；本機只有大型語言模型翻譯會讀詞表。"
+      "byModelNote": "看型號：OpenAI 只有較早的轉寫型號收背景；Gemini Live 只有 gemini-3.8-live 收寫法；本機只有大型語言模型翻譯會讀詞表。",
+      "csvImport": "匯入 CSV",
+      "csvHint": "可用匯出的 CSV 作為範本。每種譯文各占一列，目標語言填寫 zh、ja 或 en 等語言代碼。",
+      "csvExport": "匯出 CSV",
+      "csvConfirm": "確認匯入",
+      "csvCounts": "新增 {{added}} · 已更新 {{updated}} · 未變更 {{unchanged}}",
+      "csvUpdates": "檢視更新",
+      "csvDone": "詞彙表已匯入。",
+      "csvReadError": "請開啟 UTF-8 編碼的 CSV 檔案。",
+      "csvHeaderError": "第 {{line}} 行：請對照匯出的 CSV 檢查欄名。",
+      "csvRowError": "第 {{line}} 行：請填寫寫法並檢查欄數。",
+      "csvSyntaxError": "第 {{line}} 行：請檢查 CSV 中的引號。",
+      "csvSaveError": "無法儲存詞彙表，請再試一次。"
     },
     "textModel": {
       "automatic": "自動",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "上次關閉時工作階段尚未結束，已儲存的部分可在歷史記錄中查看。",
     "title": "歷史",
     "back": "返回",
     "search": "搜尋歷史",
@@ -2541,10 +2554,17 @@
     "copyFailed": "無法複製。請檢查剪貼簿權限。"
   },
   "notesQuit": {
-    "named": "正在為「{{title}}」寫紀要。仍然結束嗎？這份紀要會記為已取消。",
-    "unnamed": "正在寫紀要。仍然結束嗎？這份紀要會記為已取消。",
+    "named": "正在為「{{title}}」撰寫會議記錄。現在結束並取消記錄、等待完成後再結束，還是留在應用程式中？",
+    "unnamed": "正在撰寫會議記錄。現在結束並取消記錄、等待完成後再結束，還是留在應用程式中？",
     "quit": "結束",
-    "stay": "留下"
+    "stay": "留下",
+    "wait": "等待會議記錄完成",
+    "waitingNamed": "正在等待「{{title}}」的會議記錄完成。完成後應用程式將關閉。",
+    "waitingUnnamed": "正在等待會議記錄完成。完成後應用程式將關閉。",
+    "waitingStatus": "正在撰寫會議記錄…",
+    "stayInApp": "留在應用程式中",
+    "failed": "會議記錄未能完成，應用程式仍保持開啟。",
+    "failedDetail": "已取消自動關閉。你可以留在應用程式中檢查會議記錄。"
   },
   "liveNotes": {
     "title": "即時紀要",
@@ -2641,7 +2661,10 @@
       "hint": "按 Ctrl+V 貼上截圖，或開啟 PNG、JPEG 圖片（最大 5 MB）。",
       "snipHint": "按 ⊞+Shift+S 框選後，可在此按 Ctrl+V 貼上。也可開啟 PNG、JPEG 圖片（最大 5 MB）。",
       "afterSnip": "如果剪取工具顯示首頁，點「新增」並框選區域。回到 AED 貼上截圖，或先儲存再點「開啟圖片」。",
-      "needsRoute": "請在「帳號與金鑰」中選擇北京百煉共用端點或公司工作空間，再辨識這張圖。",
+      "needsRoute": "辨識圖片前，請先到「帳號與金鑰」設定所選的服務商。",
+      "routeLoading": "正在確認圖片的傳送位址…",
+      "destination": "圖片將傳送至 {{provider}} · {{url}}",
+      "needsOcrModel": "請先輸入支援圖片輸入的模型 ID。",
       "shared": "點「辨識文字」會將這張圖傳送至百煉北京共用端點。辨識後可以先校對原文。",
       "workspace": "點「辨識文字」會將這張圖傳送至已設定的百煉北京工作空間。辨識後可以先校對原文。",
       "recognize": "辨識文字",
@@ -2650,12 +2673,25 @@
       "clipboard": "無法讀取這張截圖。請按 Ctrl+V，或開啟不超過 5 MB 的 PNG、JPEG 圖片。",
       "noImage": "剪貼簿內沒有支援的圖片。請先複製截圖，或點「開啟圖片」。",
       "launch": "無法開啟剪取工具。可按 ⊞+Shift+S 框選，再回來貼上。",
-      "credentials": "請檢查所選百煉端點的 API 金鑰與文字辨識模型權限。",
+      "credentials": "請檢查所選服務商的帳號與金鑰設定。",
       "empty": "未辨識出文字，請重新擷取清晰的文字區域。",
       "incomplete": "辨識結果不完整，請縮小截圖區域後重試。",
       "request": "文字辨識請求失敗，請檢查網路後重試。",
       "usage": "截圖文字辨識"
     },
-    "bailianName": "阿里雲百煉"
+    "bailianName": "阿里雲百煉",
+    "models": {
+      "title": "文字與截圖翻譯",
+      "searchWords": "文字翻譯 截圖 OCR 模型",
+      "flow": "文字翻譯與截圖辨識共用所選服務商，各自的模型選擇會依服務商保存。",
+      "ocr": "截圖辨識模型",
+      "translationProvider": "服務商",
+      "translationModel": "文字翻譯模型",
+      "change": "變更模型",
+      "hide": "收起模型設定",
+      "locked": "工作階段進行中時無法變更這些選項。",
+      "busy": "目前的翻譯或辨識完成後再變更模型。",
+      "modelIdPlaceholder": "輸入模型 ID"
+    }
   }
 }

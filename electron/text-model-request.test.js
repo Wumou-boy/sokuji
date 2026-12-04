@@ -106,23 +106,48 @@ describe('the text-model request: what it accepts', () => {
     }
   });
 
-  it('allows a larger body only for a valid fixed-model Beijing Bailian screenshot OCR image', () => {
+  it('allows a larger body only for one valid screenshot OCR image on the selected provider route', () => {
     const image = `data:image/png;base64,${Buffer.alloc(5 * 1024 * 1024).toString('base64')}`;
     const body = JSON.stringify({ model: 'qwen-vl-ocr', max_tokens: 4096, messages: [{ role: 'user', content: [
       { type: 'image_url', image_url: { url: image } }, { type: 'text', text: 'Extract readable text.' },
     ] }] });
     const ocr = (over = {}) => request({
       baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1',
-      purpose: 'screenshot-ocr', body, ...over,
+      purpose: 'screenshot-ocr', screenshotOcrProvider: 'bailian', body, ...over,
     });
     expect(checkTextModelRequest(ocr()).ok).toBe(true);
+    expect(checkTextModelRequest(ocr({ body: body.replace('qwen-vl-ocr', 'qwen3.5-ocr') })).ok).toBe(true);
     expect(checkTextModelRequest(ocr({ baseUrl: 'https://llm-team123.cn-beijing.maas.aliyuncs.com/compatible-mode/v1' })).ok).toBe(true);
     expect(checkTextModelRequest(ocr({ baseUrl: 'https://api.example.com/v1' })).ok).toBe(false);
     expect(checkTextModelRequest(ocr({ body: body.replace('qwen-vl-ocr', 'qwen-vl-plus') })).ok).toBe(false);
+    expect(checkTextModelRequest(ocr({ body: body.replace('qwen-vl-ocr', 'not-allowlisted') })).ok).toBe(false);
     expect(checkTextModelRequest(ocr({ body: body.replace(image, 'https://example.com/private.png') })).ok).toBe(false);
     const oversized = `data:image/png;base64,${Buffer.alloc(5 * 1024 * 1024 + 1).toString('base64')}`;
     expect(checkTextModelRequest(ocr({ body: body.replace(image, oversized) })).ok).toBe(false);
     expect(checkTextModelRequest(request({ body: 'x'.repeat(2 * 1024 * 1024 + 1) })).ok).toBe(false);
+
+    const openaiBody = body.replace('qwen-vl-ocr', 'gpt-4o-mini');
+    const openai = (over = {}) => ocr({ baseUrl: 'https://api.openai.com/v1', screenshotOcrProvider: 'openai', body: openaiBody, ...over });
+    expect(checkTextModelRequest(openai()).ok).toBe(true);
+    expect(checkTextModelRequest(openai({ headers: { 'Content-Type': 'application/json' } })).ok).toBe(false);
+    expect(checkTextModelRequest(openai({ body: openaiBody.replace('gpt-4o-mini', 'gpt-4.1-mini') })).ok).toBe(true);
+    expect(checkTextModelRequest(openai({ baseUrl: 'https://api.example.com/v1' })).ok).toBe(false);
+    expect(checkTextModelRequest(openai({ body: openaiBody.replace('gpt-4o-mini', 'not-a-vision-model') })).ok).toBe(false);
+
+    const compatible = (over = {}) => ocr({
+      baseUrl: 'https://vision.example.net/custom/v1', configuredBaseUrl: 'https://vision.example.net/custom/v1',
+      screenshotOcrProvider: 'openai_compatible', body: openaiBody.replace('gpt-4o-mini', 'user-vision-model'), ...over,
+    });
+    expect(checkTextModelRequest(compatible()).ok).toBe(true);
+    expect(checkTextModelRequest(compatible({ headers: { 'Content-Type': 'application/json' } })).ok).toBe(true);
+    expect(checkTextModelRequest(compatible({ headers: { 'Content-Type': 'application/json', Authorization: 'not-bearer' } })).ok).toBe(false);
+    expect(checkTextModelRequest(compatible({ configuredBaseUrl: 'https://other.example/v1' })).ok).toBe(false);
+    expect(checkTextModelRequest(compatible({ screenshotOcrProvider: 'openai' })).ok).toBe(false);
+    expect(checkTextModelRequest(compatible({ baseUrl: 'http://vision.example.net/v1', configuredBaseUrl: 'http://vision.example.net/v1' })).ok).toBe(false);
+    expect(checkTextModelRequest(compatible({ baseUrl: 'http://localhost:11434/v1', configuredBaseUrl: 'http://localhost:11434/v1' })).ok).toBe(true);
+    expect(checkTextModelRequest(compatible({ body: openaiBody.replace('gpt-4o-mini', 'bad\nmodel') })).ok).toBe(false);
+    expect(checkTextModelRequest(ocr({ screenshotOcrProvider: undefined })).ok).toBe(false);
+    expect(checkTextModelRequest(ocr({ path: '/models', method: 'GET', body: undefined }))).toMatchObject({ ok: false });
   });
 
   it('never repeats the key in a refusal', () => {
@@ -152,7 +177,7 @@ describe('the text-model request: sending it', () => {
     ] }] });
     const calls = [];
     const fetch = async (url, init) => { calls.push({ url, init }); return answer(302, [], { location: 'https://other.example/private' }); };
-    const checkedOcr = checkTextModelRequest(request({ baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', purpose: 'screenshot-ocr', body }));
+    const checkedOcr = checkTextModelRequest(request({ baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', purpose: 'screenshot-ocr', screenshotOcrProvider: 'bailian', body }));
     expect(checkedOcr.ok).toBe(true);
     await expect(performTextModelRequest(checkedOcr, { fetch })).resolves.toMatchObject({ error: 'refused' });
     expect(calls).toHaveLength(1);

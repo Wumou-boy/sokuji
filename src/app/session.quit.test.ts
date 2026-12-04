@@ -1,4 +1,4 @@
-// The app's own quit during a session with live notes: no last update, and the quit is not held up.
+// The app's own quit during a session follows normal Stop, including its live-notes final update.
 // The module mocks are the ones session.test.ts needs to build an app session in jsdom (copied, not shared).
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -144,6 +144,7 @@ import { runsOn } from '../stores/lineUpStore.testing';
 import { useSettingsStore } from '../stores/settingsStore';
 import { useLineUpStore } from '../stores/lineUpStore';
 import { useLiveNotes } from '../lib/notes/live/liveStore';
+import { useQuitQuestion } from '../lib/notes/quitQuestion';
 import { createAppSession, type AppSessionOptions } from './session';
 import type { HistoryPort } from '../lib/history/port';
 import type { LiveNotesDeps } from '../lib/notes/live/loop';
@@ -196,10 +197,11 @@ const historyPort = () => {
   return {
     openRecord: answer(undefined), putLeg: answer(undefined), createTranscript: answer(1), putSegments: answer(undefined),
     putNotices: answer(undefined), appendSentences: answer({ added: 0 }), reviseSentences: answer(undefined), closeRecord: answer({ kept: true }),
+    getRecord: answer({ title: 'Existing notes', startedAt: 1000 }),
   } as unknown as HistoryPort;
 };
 
-/** A live notes loop whose Stop (the last update) never finishes: a quit that waited for it would hang. */
+/** A live notes loop that records whether normal Stop or app-close disposal ended it. */
 function hangingLive() {
   const made: Array<{ deps: LiveNotesDeps; sentences: number; stopped: boolean; quiet: boolean; disposed: boolean }> = [];
   const factory = (deps: LiveNotesDeps) => {
@@ -208,15 +210,15 @@ function hangingLive() {
     return {
       sentences: (list: readonly unknown[]) => { one.sentences += list.length; },
       quiet: () => { one.quiet = true; },
-      stop: () => { one.stopped = true; return new Promise<void>(() => {}); },
+      stop: () => { one.stopped = true; return Promise.resolve(); },
       dispose: () => { one.disposed = true; },
     };
   };
   return { made, factory };
 }
 
-describe('the last update at Stop, and none at the app\'s own quit', () => {
-  it('lets the loop go without its last update when the app quits during a session, and answers the close', async () => {
+describe('the last update at Stop, including the app\'s own quit', () => {
+  it('ends the active meeting through normal Stop before answering the close', async () => {
     useSettingsStore.setState({ liveNotes: true, notesAfterSession: false } as never);
     useLineUpStore.setState({ lineUp: { transcription: 'fake', translation: 'fake', speech: 'fake', summarisation: 'openai' } } as never);
     useProviderStore.setState({ entries: { ...useProviderStore.getState().entries, openai_text: OPENAI_TEXT_ENTRY } } as never);
@@ -232,9 +234,37 @@ describe('the last update at Stop, and none at the app\'s own quit', () => {
     await closeRequested();
     await flush();
     expect(ipc.invoke).toHaveBeenCalledWith('app:close-ready');
-    expect(live.made[0].disposed).toBe(true);
-    expect(live.made[0].stopped).toBe(false);
+    expect(live.made[0].disposed).toBe(false);
+    expect(live.made[0].stopped).toBe(true);
     expect(useLiveNotes.getState()).toMatchObject({ recordId: 'run1', running: false, ended: true });
     detach();
+  });
+
+  it('cancels automatic exit when the user stays during the notes wait', async () => {
+    const { ipc, closeRequested } = electronIpc();
+    const running = new Set(['run-0001-aaaa']);
+    const listeners = new Set<() => void>();
+    const notes = {
+      start: vi.fn(), cancel: vi.fn(),
+      running: () => [...running],
+      subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    };
+    const { session } = await setup({ ipc, history: historyPort(), notes });
+    const detach = session.attach();
+    try {
+      const closing = closeRequested();
+      await vi.waitFor(() => expect(useQuitQuestion.getState().asking).not.toBeNull());
+      useQuitQuestion.getState().asking!.answer('wait');
+      await vi.waitFor(() => expect(useQuitQuestion.getState().waiting).not.toBeNull());
+      useQuitQuestion.getState().waiting!.stay();
+      await closing;
+
+      expect(notes.cancel).not.toHaveBeenCalled();
+      expect(ipc.invoke).toHaveBeenCalledWith('app:close-cancelled');
+      expect(ipc.invoke).not.toHaveBeenCalledWith('app:close-ready');
+    } finally {
+      useQuitQuestion.setState({ asking: null, waiting: null });
+      detach();
+    }
   });
 });

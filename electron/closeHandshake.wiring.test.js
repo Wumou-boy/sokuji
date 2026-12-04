@@ -49,9 +49,12 @@ describe('close handshake wiring', () => {
     expect(body).toContain('closeHandshake.setSessionBusy(');
   });
 
-  it("ignores both from anything but the main window's page (a popover child window)", () => {
+  it("only accepts close state changes from the main window", () => {
     for (const [channel, call] of [
       ['app:close-ready', 'closeHandshake.ready()'],
+      ['app:close-finalizing', 'closeHandshake.finalizing()'],
+      ['app:close-asking', 'closeHandshake.asking()'],
+      ['app:close-cancelled', 'closeHandshake.cancelled()'],
       ['app:session-busy', 'closeHandshake.setSessionBusy('],
     ]) {
       const body = handler(main, channel);

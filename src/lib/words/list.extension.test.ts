@@ -6,7 +6,7 @@ import { SettingsService } from '../../services/SettingsService';
 const current = vi.hoisted(() => ({ service: null as unknown }));
 vi.mock('../../services/ServiceFactory', () => ({ ServiceFactory: { getSettingsService: () => current.service } }));
 
-import { BACKGROUND_KEY, WORDS_KEY, useWordList, type WordEntry } from './list';
+import { WORDS_KEY, useWordList, type WordEntry } from './list';
 
 const QUOTA_BYTES_PER_ITEM = 8192;
 type Area = Record<string, unknown>;
@@ -42,8 +42,8 @@ describe('long word list still saves in the extension', () => {
     current.service = new SettingsService();
     expect(JSON.stringify({ version: 1, entries: LONG }).length).toBeGreaterThan(QUOTA_BYTES_PER_ITEM * 5);
     expect(await useWordList.getState().setEntries(LONG)).toBe(true);
-    expect(await useWordList.getState().setBackground('Agenda. '.repeat(2000))).toBe(true);
-    expect(Object.keys(areas.local).sort()).toEqual([BACKGROUND_KEY, WORDS_KEY].sort());
+    useWordList.getState().setBackground('Agenda. '.repeat(2000));
+    expect(Object.keys(areas.local).sort()).toEqual([WORDS_KEY]);
     expect(areas.sync).toEqual({});
 
     // Reload: a new page, a new settings service, the store empty until it loads.
@@ -52,6 +52,6 @@ describe('long word list still saves in the extension', () => {
     await useWordList.getState().load();
     expect(useWordList.getState().entries).toHaveLength(600);
     expect(useWordList.getState().entries).toEqual(LONG);
-    expect(useWordList.getState().background).toBe('Agenda. '.repeat(2000));
+    expect(useWordList.getState().background).toBe('');
   });
 });

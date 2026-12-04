@@ -36,7 +36,7 @@ const { registerScreenshotIpc } = require('./screenshot-ipc');
 const { applyLinuxGpuFlags } = require('./linux-gpu-flags');
 const { captureSourceMode, listCaptureSources, screenRecordingState, reaskScreenRecording, MAC_BUNDLE_ID } = require('./capture-sources');
 const { windowStateOf, watchWindowState } = require('./window-state');
-const { acquireSingleInstanceLock, createFocusRelay } = require('./single-instance');
+const { acquireSingleInstanceLock, createFocusRelay, focusWindow } = require('./single-instance');
 const { ignoreStdioErrors, createExitHandler } = require('./exit-handler');
 
 // Before anything logs: a stdout nobody reads any more must not crash the app.
@@ -190,6 +190,13 @@ let isDuplicateInstance = false;
 const focusRelay = createFocusRelay(() => mainWindow);
 if (!acquireSingleInstanceLock(app, {
   onSecondInstance: (argv) => {
+    if (process.platform === 'win32' && argv?.includes('--agent-control')
+        && argv[0]?.toLowerCase() === process.execPath.toLowerCase()) {
+      agentControlEnabled = true;
+      openMeetingControl();
+      focusRelay.onSecondInstance();
+      return;
+    }
     if (process.platform === 'win32' && argv?.includes('--meeting-diagnostics')
         && argv[0]?.toLowerCase() === process.execPath.toLowerCase()) {
       openMeetingControl();
@@ -253,7 +260,26 @@ const { resolveDistributionChannel } = require('./distribution-channel');
 // final lines are captured and auto-saved like any other Stop.
 // Both handlers answer the main window's page only: a popover child window is
 // another webContents with the same preload, and must not approve a close.
-const closeHandshake = createCloseHandshake({ quitApp: () => app.quit() });
+const closeHandshake = createCloseHandshake({
+  quitApp: () => app.quit(),
+  async askSlowClose(win, signal) {
+    const locale = app.getLocale().split('-')[0];
+    const copy = {
+      zh: ['会话仍在保存。现在退出可能会丢失尚未保存的内容。', '继续等待', '立即退出'],
+      ja: ['会話を保存中です。今終了すると未保存の内容が失われることがあります。', '待つ', '今すぐ終了'],
+      en: ['The session is still saving. Quitting now may lose unsaved work.', 'Keep waiting', 'Quit now'],
+    };
+    const [message, wait, quit] = copy[locale] || copy.en;
+    const result = await dialog.showMessageBox(win, {
+      type: 'warning', message, buttons: [wait, quit], defaultId: 0, cancelId: 0, signal,
+    });
+    return result.response === 1;
+  },
+});
+ipcMain.handle('app:close-finalizing', (event) => {
+  if (event.sender !== mainWindow?.webContents) return;
+  closeHandshake.finalizing();
+});
 ipcMain.handle('app:close-ready', (event) => {
   if (event.sender !== mainWindow?.webContents) return;
   closeHandshake.ready();
@@ -296,7 +322,7 @@ if (sandboxRecovery) {
 
 // Keep a global reference of the window object to prevent garbage collection
 let mainWindow;
-const agentControlEnabled = process.platform === 'win32' && process.argv.includes('--agent-control');
+let agentControlEnabled = process.platform === 'win32' && process.argv.includes('--agent-control');
 let agentControl;
 let openingAgentControl;
 let agentControlClosing = false;
@@ -325,6 +351,7 @@ function resetAgentPage() {
 }
 
 function dispatchAgentCommand(command, args) {
+  if (command === 'settings.open') focusWindow(mainWindow);
   if (command === 'voice.benchmark') {
     return dispatchAudioFixture(command, args, 'voice-benchmark-pcm', 8, 'benchmark');
   }
@@ -730,10 +757,11 @@ function createWindow() {
 // `historyUnavailable` then says why ('newer': written by a newer version of the app; 'error': anything else).
 let historyStore = null;
 let historyUnavailable = null;
+let recoveredAtLaunch = [];
 const HISTORY_PURGE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 function openHistoryStore(dir) {
-  ({ store: historyStore, unavailable: historyUnavailable } = openHistoryAtLaunch({ dir }));
+  ({ store: historyStore, unavailable: historyUnavailable, recovered: recoveredAtLaunch = [] } = openHistoryAtLaunch({ dir }));
 }
 
 function closeHistoryStore() {
@@ -852,6 +880,7 @@ app.whenReady().then(async () => {
     isTrustedSender: isMainPageSender,
     dir: historyDir,
     getUnavailableReason: () => historyUnavailable,
+    getRecovered: () => recoveredAtLaunch,
     // Saving a recording: the system's Save dialog over the window, opening in Downloads.
     showSaveDialog: (options) => (mainWindow ? dialog.showSaveDialog(mainWindow, options) : dialog.showSaveDialog(options)),
     getDownloadsDir: () => app.getPath('downloads'),

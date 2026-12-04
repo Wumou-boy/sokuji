@@ -27,11 +27,14 @@ let timer;
 let quitApp;
 let hs;
 let win;
+let askSlowClose;
 beforeEach(() => {
   timer = null;
   quitApp = vi.fn();
+  askSlowClose = vi.fn();
   hs = createCloseHandshake({
     quitApp,
+    askSlowClose,
     setTimer: (fn, ms) => { timer = { fn, ms }; return 1; },
     clearTimer: () => { timer = null; },
   });
@@ -117,6 +120,36 @@ describe('close handshake', () => {
   it('closes anyway when the renderer never answers', () => {
     hs.onWindowClose(event());
     timer.fn();
+    expect(win.close).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a slow save alive until the user explicitly chooses an early exit', async () => {
+    hs.onBeforeQuit(event());
+    hs.finalizing();
+    expect(timer.ms).toBeGreaterThan(DEFAULT_TIMEOUT_MS);
+    askSlowClose.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    await timer.fn();
+    expect(quitApp).not.toHaveBeenCalled();
+    expect(timer.ms).toBeGreaterThan(DEFAULT_TIMEOUT_MS);
+    await timer.fn();
+    expect(quitApp).toHaveBeenCalledTimes(1);
+  });
+
+  it('dismisses a pending save reminder as soon as the notes question takes over', async () => {
+    let answer;
+    askSlowClose.mockImplementation(() => new Promise(resolve => { answer = resolve; }));
+    hs.onWindowClose(event());
+    hs.finalizing();
+    const reminder = timer.fn();
+    const [, signal] = askSlowClose.mock.calls[0];
+    hs.asking();
+    hs.cancelled();
+    hs.onWindowClose(event());
+    expect(signal.aborted).toBe(true);
+    answer(true);
+    await reminder;
+    expect(win.close).not.toHaveBeenCalled();
+    hs.ready();
     expect(win.close).toHaveBeenCalledTimes(1);
   });
 

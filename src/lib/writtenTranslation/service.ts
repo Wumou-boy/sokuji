@@ -4,8 +4,10 @@ import type { AnyProvider } from '../provider/types';
 import { chatCompletion, type TextModelService } from '../textModel/client';
 import { platformTextModelTransport } from '../textModel/desktopTransport';
 import { TEXT_MODEL_PREFERENCES } from '../textModel/models';
+import { normaliseBaseUrl } from '../textModel/address';
 import { useProviderStore } from '../../stores/providerStore';
 import { useWordList, type WordEntry } from '../words/list';
+import { glossaryLanguageKey } from '../language/code';
 import { TEXT_MODEL_LANGUAGES } from '../textModel/languages';
 import { openaiTextProvider } from '../../providers/openai_text/provider';
 import { openaiCompatibleProvider } from '../../providers/openai_compatible/provider';
@@ -14,7 +16,8 @@ import { BAILIAN_ENDPOINT_ID, BAILIAN_WORKSPACE_CONNECTION, bailianWorkspaceNote
 import { platformTextModelStream } from '../textModel/desktopStream';
 import { bailianRequestBody, consumeWrittenSse, finishWrittenSse, writtenPrompt, type StreamState } from './wire';
 
-export type WrittenProvider = 'bailian' | 'openai' | 'openai_compatible';
+import { DEFAULT_BAILIAN_TEXT_MODEL, isBailianTextModel, type WrittenProvider } from './models';
+export type { WrittenProvider } from './models';
 
 export interface WrittenUsage {
   provider: string;
@@ -35,8 +38,6 @@ export interface TranslateWrittenRequest {
   onUsage: (usage: WrittenUsage) => void;
 }
 
-const bailianDefault = 'qwen-mt-flash';
-
 // Model Studio's Qwen-MT language tables, using app locale zh_TW for the zh_tw wire code.
 const mtFlashLanguages = (
   'en zh zh_TW ru ja ko es fr pt de it th vi id ms ar hi he my ta ur bn pl nl ro tr km lo yue cs el sv hu da ' +
@@ -46,13 +47,13 @@ const mtFlashLanguages = (
 const mtLiteLanguages = 'en zh zh_TW ru ja ko es fr pt de it th vi id ms ar hi he ur bn pl nl tr km cs sv hu da fi tl fa'.split(' ');
 const generalLanguages = TEXT_MODEL_LANGUAGES.map(language => language.value);
 
-export function writtenLanguages(provider: WrittenProvider, model = bailianDefault): readonly string[] {
+export function writtenLanguages(provider: WrittenProvider, model = DEFAULT_BAILIAN_TEXT_MODEL): readonly string[] {
   if (provider === 'bailian') return model === 'qwen-mt-lite' ? mtLiteLanguages : mtFlashLanguages;
   return generalLanguages;
 }
 
 function selectedModel(provider: WrittenProvider): string {
-  if (provider === 'bailian') return bailianDefault;
+  if (provider === 'bailian') return DEFAULT_BAILIAN_TEXT_MODEL;
   const id = provider === 'openai' ? 'openai_text' : 'openai_compatible';
   const entry = useProviderStore.getState().entries[id];
   const choice = (entry?.settings as { translationModel?: { listed?: string; typed?: string } } | undefined)?.translationModel;
@@ -82,7 +83,7 @@ export class WrittenTranslationError extends Error {
   }
 }
 
-async function route(provider: WrittenProvider): Promise<{ baseUrl: string; apiKey?: string; usageProvider: string }> {
+export async function resolveWrittenRoute(provider: WrittenProvider): Promise<{ baseUrl: string; apiKey?: string; usageProvider: string }> {
   if (provider === 'openai') {
     const entry = await loaded(openaiTextProvider as AnyProvider);
     if (!entry) throw credentialsError('Enter your OpenAI API key in Accounts and keys.');
@@ -95,7 +96,7 @@ async function route(provider: WrittenProvider): Promise<{ baseUrl: string; apiK
     if (!entry) throw credentialsError('Configure the compatible service in Accounts and keys.');
     const key = readCredentials(openaiCompatibleProvider, entry.settings, entry.credentials, currentAuth() ?? { signedIn: false, getToken: async () => null });
     if (isMissing(key)) throw credentialsError(key.missing);
-    const baseUrl = key.baseUrl?.trim();
+    const baseUrl = normaliseBaseUrl(key.baseUrl ?? '');
     if (!baseUrl) throw credentialsError('Configure the compatible service in Accounts and keys.');
     return { baseUrl, ...(key.apiKey ? { apiKey: key.apiKey } : {}), usageProvider: 'openai_compatible' };
   }
@@ -112,13 +113,6 @@ async function route(provider: WrittenProvider): Promise<{ baseUrl: string; apiK
   const baseUrl = workspace ? bailianWorkspaceNotesBaseUrl(settings?.workspaceId) : 'https://dashscope.aliyuncs.com/compatible-mode/v1';
   if (!baseUrl) throw credentialsError('The Bailian workspace ID is invalid.');
   return { baseUrl, apiKey: credentials.apiKey, usageProvider: workspace ? 'bailian-workspace-beijing' : 'bailian-beijing' };
-}
-
-/** OCR shares only the explicitly selected Bailian connection and credentials; it has its own fixed model. */
-export async function resolveBailianWrittenRoute(): Promise<{ baseUrl: string; apiKey: string; usageProvider: string }> {
-  const resolved = await route('bailian');
-  if (!resolved.apiKey) throw credentialsError('Enter a Bailian API key in Accounts and keys.');
-  return { baseUrl: resolved.baseUrl, apiKey: resolved.apiKey, usageProvider: resolved.usageProvider };
 }
 
 function bodyError(status: number, body: string, apiKey?: string): string {
@@ -138,7 +132,8 @@ function bodyError(status: number, body: string, apiKey?: string): string {
 
 function wordsForTarget(entries: readonly WordEntry[], target: string, text: string): WordEntry[] {
   // Send only source terms present in this text; legacy translations have no target and are ambiguous.
-  return entries.filter((entry) => text.includes(entry.written) && (!entry.translation || entry.targetLanguage === target));
+  const targetKey = glossaryLanguageKey(target);
+  return entries.filter((entry) => text.includes(entry.written) && (!entry.translation || glossaryLanguageKey(entry.targetLanguage) === targetKey));
 }
 
 function translatedText(text: string): string {
@@ -161,7 +156,7 @@ function notifyStreamUsage(state: StreamState, provider: string, model: string, 
   onUsage({ provider, model, inputTokens: state.inputTokens, outputTokens: state.outputTokens, ...(state.id ? { id: state.id } : {}) });
 }
 
-async function translateBailian(request: TranslateWrittenRequest, routeInfo: Awaited<ReturnType<typeof route>>, entries: readonly WordEntry[]): Promise<string> {
+async function translateBailian(request: TranslateWrittenRequest, routeInfo: Awaited<ReturnType<typeof resolveWrittenRoute>>, entries: readonly WordEntry[]): Promise<string> {
   if (!platformTextModelTransport()) throw new WrittenTranslationError('Standalone translation is available in the desktop app only.', 'request');
   const state: StreamState = { text: '', pending: '', done: false };
   const headers = { 'content-type': 'application/json', accept: 'text/event-stream', ...(routeInfo.apiKey ? { authorization: `Bearer ${routeInfo.apiKey}` } : {}) };
@@ -188,11 +183,11 @@ export async function translateWritten(request: TranslateWrittenRequest): Promis
   if (!text.trim()) throw new WrittenTranslationError('Enter text to translate.', 'request');
   if (!model) throw new WrittenTranslationError('Choose or enter a model before translating.', 'request');
   if (request.signal.aborted) throw new WrittenTranslationError('The request was cancelled.', 'cancelled');
-  if (request.provider === 'bailian' && !/^qwen-mt-(?:flash|lite|plus)$/.test(model)) {
+  if (request.provider === 'bailian' && !isBailianTextModel(model)) {
     throw new WrittenTranslationError('Choose a Bailian Qwen-MT model for standalone translation.', 'request');
   }
   if (!useWordList.getState().loaded) await useWordList.getState().load();
-  const routeInfo = await route(request.provider);
+  const routeInfo = await resolveWrittenRoute(request.provider);
   const entries = wordsForTarget(useWordList.getState().entries, request.target, text);
   if (request.provider === 'bailian') {
     return translateBailian({ ...request, text, model }, routeInfo, entries);

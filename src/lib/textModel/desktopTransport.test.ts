@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { TextModelTransportError } from './client';
-import { desktopTextModelTransport, platformTextModelTransport, TEXT_MODEL_CANCEL_CHANNEL, TEXT_MODEL_REQUEST_CHANNEL } from './desktopTransport';
+import { desktopScreenshotOcrTransport, desktopTextModelTransport, platformTextModelTransport, TEXT_MODEL_CANCEL_CHANNEL, TEXT_MODEL_REQUEST_CHANNEL } from './desktopTransport';
 
 /** The bridge's `invoke`, answering the request channel with `answer` and recording every call. */
 function bridge(answer: (data: Record<string, unknown>) => Promise<unknown>) {
@@ -43,6 +43,17 @@ describe("the desktop app's transport for a compatible service", () => {
     const answer = await desktopTextModelTransport(b.invoke)('https://api.example.com/v1/models', { method: 'GET', headers: {}, signal: new AbortController().signal });
     expect(answer.status).toBe(404);
     expect(b.calls[0].data).toEqual({ id: expect.any(String), baseUrl: 'https://api.example.com/v1', path: '/models', method: 'GET', headers: {} });
+  });
+
+  it('tags OCR with the chosen provider and carries the exact configured compatible route', async () => {
+    const b = bridge(async () => ({ status: 200, body: '{}' }));
+    const transport = desktopScreenshotOcrTransport(b.invoke, 'openai_compatible', 'https://vision.example.net/custom/v1');
+    await transport('https://vision.example.net/custom/v1/chat/completions', init());
+    expect(b.calls[0].data).toMatchObject({
+      purpose: 'screenshot-ocr', screenshotOcrProvider: 'openai_compatible',
+      configuredBaseUrl: 'https://vision.example.net/custom/v1',
+      baseUrl: 'https://vision.example.net/custom/v1', path: '/chat/completions', method: 'POST',
+    });
   });
 
   it("says the main process's failures with the client's codes", async () => {
