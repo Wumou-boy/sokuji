@@ -1963,7 +1963,7 @@
     "lockedLine": "Eine Sitzung läuft. Sprachen, Aufstellung, Wortliste, Modelle und Schlüssel sind gesperrt; Audio, Anzeige und der Rest lassen sich ändern.",
     "categories": {
       "lineup": "Sprachen und Aufstellung",
-      "words": "Wortliste und Hintergrund",
+      "words": "Wortliste",
       "accounts": "Konten und Schlüssel",
       "models": "Lokale Modelle und Speicher",
       "audio": "Audio",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "Sprache, Sprachen, Sprechmodus, Push-to-Talk, Transkription, Übersetzung, Sprachausgabe, Stimme, Anbieter, Modell, Aufstellung",
-      "words": "Wortliste, Begriffe, Glossar, Hintergrund",
+      "words": "Wortliste, Begriffe, Glossar",
       "accounts": "Konto, Anmelden, API-Schlüssel, Schlüssel, Zugangsdaten, Guthaben",
       "models": "Modelle, Download, Speicher, Löschen, Festplatte",
       "audio": "Mikrofon, Rauschunterdrückung, Echo, Lautsprecher, Kopfhörer, Mithören, Durchleitung, virtuelles Mikrofon, Systemaudio",
@@ -2175,7 +2175,7 @@
       "translation": "Übersetzung",
       "heardAs": "Oft gehört als",
       "background": "Hintergrund der Sitzung",
-      "backgroundHint": "Worum es in der Sitzung geht: eine Tagesordnung, ein Thema, wer teilnimmt.",
+      "backgroundHint": "Optional. Tagesordnung oder Teilnehmende nur für diese Besprechung.",
       "remove": "Entfernen",
       "addRow": "Zeile hinzufügen",
       "paste": "Mehrere einfügen: eine pro Zeile, „Schreibweise“ oder „Schreibweise = Übersetzung“",
@@ -2186,7 +2186,19 @@
       "others": "OpenAI Translate, OpenAI Live und Palabra haben kein Feld für eine Wortliste; sie erhalten keine.",
       "byModel": "Je nach Modell",
       "byModelNote": "Je nach Modell: OpenAI nimmt den Hintergrund nur mit seinen älteren Transkriptionsmodellen; Gemini Live nimmt die Begriffe nur mit gemini-3.8-live; dieses Gerät liest die Liste nur mit seinen Übersetzern auf Basis großer Sprachmodelle.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "CSV importieren",
+      "csvHint": "Verwende die exportierte CSV-Datei als Vorlage. Füge für jede Übersetzungssprache eine Zeile hinzu (z. B. zh, ja, en).",
+      "csvExport": "CSV exportieren",
+      "csvConfirm": "Import übernehmen",
+      "csvCounts": "Neu {{added}} · Aktualisiert {{updated}} · Unverändert {{unchanged}}",
+      "csvUpdates": "Änderungen prüfen",
+      "csvDone": "Glossar importiert.",
+      "csvReadError": "Öffne eine UTF-8-CSV-Datei.",
+      "csvHeaderError": "Zeile {{line}}: Prüfe die Spaltennamen anhand einer exportierten CSV-Datei.",
+      "csvRowError": "Zeile {{line}}: Gib eine Schreibweise ein und prüfe die Spaltenanzahl.",
+      "csvSyntaxError": "Zeile {{line}}: Prüfe die Anführungszeichen in der CSV-Datei.",
+      "csvSaveError": "Glossar konnte nicht gespeichert werden. Bitte versuche es erneut."
     },
     "textModel": {
       "automatic": "Automatisch",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "Die App wurde während einer Sitzung geschlossen. Der gespeicherte Teil ist im Verlauf verfügbar.",
     "title": "Verlauf",
     "back": "Zurück",
     "search": "Verlauf durchsuchen",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "Für „{{title}}“ werden gerade Notizen geschrieben. Trotzdem beenden? Sie werden als abgebrochen markiert.",
-    "unnamed": "Es werden gerade Notizen geschrieben. Trotzdem beenden? Sie werden als abgebrochen markiert.",
+    "named": "Für „{{title}}“ werden Notizen erstellt. Jetzt beenden und abbrechen, auf den Abschluss warten und dann beenden oder in der App bleiben?",
+    "unnamed": "Notizen werden erstellt. Jetzt beenden und abbrechen, auf den Abschluss warten und dann beenden oder in der App bleiben?",
     "quit": "Beenden",
-    "stay": "Bleiben"
+    "stay": "Bleiben",
+    "wait": "Auf Notizen warten",
+    "waitingNamed": "Warte, bis die Notizen für „{{title}}“ fertig sind. Danach wird die App geschlossen.",
+    "waitingUnnamed": "Warte, bis die Notizen fertig sind. Danach wird die App geschlossen.",
+    "waitingStatus": "Notizen werden erstellt…",
+    "stayInApp": "In der App bleiben",
+    "failed": "Die Notizen konnten nicht fertiggestellt werden. Die App bleibt geöffnet.",
+    "failedDetail": "Das automatische Schließen wurde abgebrochen. Du kannst in der App bleiben und die Notizen prüfen."
   },
   "liveNotes": {
     "title": "Live-Notizen",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

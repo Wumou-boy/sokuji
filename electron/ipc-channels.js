@@ -114,6 +114,7 @@ export const INVOKE_CHANNELS = [
   'popover-window:set-visible',
   // Window-close handshake: the renderer has ended its session.
   'app:close-ready',
+  'app:close-finalizing',
   // Window-close handshake: the page asks the user first (notes being written), or the user chose to stay.
   'app:close-asking',
   'app:close-cancelled',

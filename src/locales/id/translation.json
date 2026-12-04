@@ -1963,7 +1963,7 @@
     "lockedLine": "Sesi sedang berjalan. Bahasa, susunan, daftar kata, model, dan kunci terkunci; audio, tampilan, dan lainnya dapat diubah.",
     "categories": {
       "lineup": "Bahasa dan susunan",
-      "words": "Daftar kata dan latar",
+      "words": "Daftar kata",
       "accounts": "Akun dan kunci",
       "models": "Model lokal dan penyimpanan",
       "audio": "Audio",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "bahasa, mode bicara, tekan untuk bicara, transkripsi, terjemahan, ucapan, suara, penyedia, model, susunan",
-      "words": "daftar kata, istilah, glosarium, latar",
+      "words": "daftar kata, istilah, glosarium",
       "accounts": "akun, masuk, kunci API, kunci, kredensial, saldo",
       "models": "model, unduh, penyimpanan, hapus, disk",
       "audio": "mikrofon, peredam bising, gema, speaker, headphone, monitor, passthrough, mikrofon virtual, audio sistem",
@@ -2175,7 +2175,7 @@
       "translation": "Terjemahan",
       "heardAs": "Sering terdengar",
       "background": "Latar sesi",
-      "backgroundHint": "Tentang apa sesi ini: agenda, topik, siapa yang ikut.",
+      "backgroundHint": "Opsional. Agenda atau peserta hanya untuk rapat ini.",
       "remove": "Hapus",
       "addRow": "Tambah baris",
       "paste": "Tempel beberapa: satu per baris, \"tulisan\" atau \"tulisan = terjemahan\"",
@@ -2186,7 +2186,19 @@
       "others": "OpenAI Translate, OpenAI Live, dan Palabra tidak punya tempat untuk daftar kata; layanan ini tidak menerimanya.",
       "byModel": "Tergantung model",
       "byModelNote": "Tergantung model: OpenAI memakai latar belakang hanya dengan model transkripsi lamanya; Gemini Live memakai istilah hanya dengan gemini-3.8-live; perangkat ini membaca daftar hanya dengan penerjemah model bahasa besarnya.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "Impor CSV",
+      "csvHint": "Gunakan CSV yang diekspor sebagai templat. Tambahkan satu baris untuk setiap bahasa terjemahan (misalnya zh, ja, en).",
+      "csvExport": "Ekspor CSV",
+      "csvConfirm": "Terapkan impor",
+      "csvCounts": "Baru {{added}} · Diperbarui {{updated}} · Tidak berubah {{unchanged}}",
+      "csvUpdates": "Tinjau pembaruan",
+      "csvDone": "Glosarium diimpor.",
+      "csvReadError": "Buka file CSV UTF-8.",
+      "csvHeaderError": "Baris {{line}}: periksa nama kolom dengan CSV yang diekspor.",
+      "csvRowError": "Baris {{line}}: masukkan bentuk tulisan dan periksa jumlah kolom.",
+      "csvSyntaxError": "Baris {{line}}: periksa tanda kutip di CSV.",
+      "csvSaveError": "Glosarium tidak dapat disimpan. Coba lagi."
     },
     "textModel": {
       "automatic": "Otomatis",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "Aplikasi tertutup saat sesi berlangsung. Bagian yang tersimpan tersedia di Riwayat.",
     "title": "Riwayat",
     "back": "Kembali",
     "search": "Cari di Riwayat",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "Catatan untuk “{{title}}” sedang ditulis. Tetap keluar? Catatan akan ditandai dibatalkan.",
-    "unnamed": "Catatan sedang ditulis. Tetap keluar? Catatan akan ditandai dibatalkan.",
+    "named": "Catatan untuk “{{title}}” sedang ditulis. Keluar sekarang dan batalkan, tunggu sampai selesai lalu keluar, atau tetap di aplikasi?",
+    "unnamed": "Catatan sedang ditulis. Keluar sekarang dan batalkan, tunggu sampai selesai lalu keluar, atau tetap di aplikasi?",
     "quit": "Keluar",
-    "stay": "Tetap di sini"
+    "stay": "Tetap di sini",
+    "wait": "Tunggu sampai catatan selesai",
+    "waitingNamed": "Menunggu catatan untuk “{{title}}” selesai. Aplikasi akan ditutup setelah selesai.",
+    "waitingUnnamed": "Menunggu catatan selesai. Aplikasi akan ditutup setelah selesai.",
+    "waitingStatus": "Sedang menulis catatan…",
+    "stayInApp": "Tetap di aplikasi",
+    "failed": "Catatan tidak dapat diselesaikan. Aplikasi tetap terbuka.",
+    "failedDetail": "Penutupan otomatis dibatalkan. Anda dapat tetap di aplikasi dan memeriksa catatan."
   },
   "liveNotes": {
     "title": "Catatan langsung",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TranslateWrittenRequest } from '../lib/writtenTranslation/service';
+import { useProviderStore } from './providerStore';
 
 const f = vi.hoisted(() => ({
   call: vi.fn<(request: TranslateWrittenRequest) => Promise<string>>(),
@@ -16,13 +17,20 @@ import { useWrittenTranslationStore as store } from './writtenTranslationStore';
 
 const english = 'This is a sufficiently long English sentence for reliable language detection.';
 const usage = { provider: 'bailian-workspace-beijing', model: 'reported-qwen-mt', inputTokens: 9, outputTokens: 2 };
+let providerEntriesBeforeTest: ReturnType<typeof useProviderStore.getState>['entries'];
 
 beforeEach(() => {
+  providerEntriesBeforeTest = useProviderStore.getState().entries;
   vi.clearAllMocks();
   localStorage.clear();
   const state = store.getState();
+  state.stop('agent');
   for (const card of state.cards) state.removeCard(card.id);
   state.clear();
+  useProviderStore.setState({ entries: { ...providerEntriesBeforeTest, openai_compatible: {
+    settings: {}, credentials: { baseUrl: 'https://test-endpoint.example/v1', apiKey: 'test-key' },
+    pair: { source: 'en', target: 'zh' },
+  } as never } });
   state.setProvider('bailian');
   state.setModel('qwen-mt-flash');
   state.setSource('auto');
@@ -30,7 +38,31 @@ beforeEach(() => {
   store.setState({ lastCompleted: null, apiPhase: 'idle', apiError: null, phase: 'idle', result: '', text: '', cards: [] });
 });
 
+afterEach(() => useProviderStore.setState({ entries: providerEntriesBeforeTest }));
+
 describe('written translation cards', () => {
+  it('migrates the old shared OCR option to Bailian and remembers both models per provider across restarts', async () => {
+    localStorage.setItem('aed.written.preferences.v1', JSON.stringify({
+      provider: 'openai_compatible', source: 'en', target: 'zh', models: { openai_compatible: 'company-model' },
+      ocrModel: 'qwen3.5-ocr',
+    }));
+    vi.resetModules();
+    const { useWrittenTranslationStore: upgraded } = await import('./writtenTranslationStore');
+    expect(upgraded.getState()).toMatchObject({ provider: 'openai_compatible', source: 'en', target: 'zh', model: 'company-model', ocrModel: '' });
+    upgraded.getState().setOcrModel('company/vision');
+    upgraded.getState().setProvider('bailian');
+    expect(upgraded.getState().ocrModel).toBe('qwen3.5-ocr');
+    upgraded.getState().setProvider('openai');
+    expect(upgraded.getState().ocrModel).toBe('gpt-4o-mini');
+    upgraded.getState().setOcrModel('gpt-4.1-mini');
+    upgraded.getState().setModel('text-choice');
+    vi.resetModules();
+    const { useWrittenTranslationStore: reopened } = await import('./writtenTranslationStore');
+    expect(reopened.getState()).toMatchObject({ provider: 'openai', model: 'text-choice', ocrModel: 'gpt-4.1-mini' });
+    reopened.getState().setProvider('openai_compatible');
+    expect(reopened.getState()).toMatchObject({ provider: 'openai_compatible', model: 'company-model', ocrModel: 'company/vision' });
+  });
+
   it('creates one in-memory card per explicit success, snapshots usage, and resets the draft', async () => {
     f.call.mockImplementationOnce(async (request) => {
       request.onText('streamed partial');
@@ -79,6 +111,38 @@ describe('written translation cards', () => {
     expect(f.record).not.toHaveBeenCalled();
   });
 
+  it('aborts a draft when swapping direction, lets the new direction run, and ignores a late old response', async () => {
+    const requests: TranslateWrittenRequest[] = [];
+    const resolvers: Array<(value: string) => void> = [];
+    f.call.mockImplementation((request) => {
+      requests.push(request);
+      return new Promise((resolve) => resolvers.push(resolve));
+    });
+    store.getState().setSource('en');
+    store.getState().setTarget('zh');
+    store.getState().setText(english);
+
+    const oldRequest = store.getState().translate();
+    store.getState().swap();
+    expect(requests[0].signal.aborted).toBe(true);
+    expect(store.getState()).toMatchObject({ source: 'zh', target: 'en', phase: 'idle', text: english });
+
+    const newRequest = store.getState().translate();
+    expect(requests).toHaveLength(2);
+    expect(requests[1]).toMatchObject({ source: 'zh', target: 'en' });
+
+    resolvers[0]('late old direction');
+    await oldRequest;
+    expect(store.getState().cards).toEqual([]);
+    expect(store.getState().text).toBe(english);
+
+    resolvers[1]('new direction result');
+    await newRequest;
+    expect(store.getState().cards.map(({ source, target, result }) => ({ source, target, result }))).toEqual([
+      { source: 'zh', target: 'en', result: 'new direction result' },
+    ]);
+  });
+
   it('keeps CLI text and result separate from the page draft and deduplicates an identical CLI retry', async () => {
     f.call.mockImplementationOnce(async (request) => { request.onUsage(usage); return 'CLI result'; });
     store.getState().setText('unsent page draft');
@@ -90,6 +154,99 @@ describe('written translation cards', () => {
     expect(store.getState().lastCompleted).toMatchObject({ text: english, result: 'CLI result', inputTokens: 9, outputTokens: 2 });
     expect(store.getState().cards).toHaveLength(1);
     expect(f.record).toHaveBeenCalledOnce();
+  });
+
+  it('clears the prior Agent error when a successful request is served from cache', async () => {
+    const request = { text: 'A valid request that can be cached.', source: 'en', target: 'zh' };
+    f.call.mockResolvedValueOnce('cached translation');
+    store.setState({ provider: 'openai_compatible', model: 'same-model' });
+
+    await store.getState().translateRequest(request);
+    await store.getState().translateRequest({ text: 'invalid request', source: 'en', target: 'en' });
+    expect(store.getState()).toMatchObject({ apiPhase: 'error', apiError: 'invalidLanguages' });
+
+    await store.getState().translateRequest(request);
+    expect(f.call).toHaveBeenCalledOnce();
+    expect(store.getState()).toMatchObject({ apiPhase: 'done', apiError: null, lastCompleted: { result: 'cached translation' } });
+  });
+
+  it('keys compatible Agent translations by base URL without storing the API key', async () => {
+    const request = { text: 'Translate against the selected endpoint.', source: 'en', target: 'zh' };
+    const originalEntries = useProviderStore.getState().entries;
+    const compatibleEntry = (baseUrl: string) => ({
+      settings: {}, credentials: { baseUrl, apiKey: 'plaintext-secret-for-test' },
+      pair: { source: 'en', target: 'zh' },
+    });
+    useProviderStore.setState({ entries: { ...originalEntries, openai_compatible: compatibleEntry('https://endpoint-a.example/v1') } as never });
+    store.setState({ provider: 'openai_compatible', model: 'same-model' });
+    f.call.mockImplementation(async () => `translated by ${useProviderStore.getState().entries.openai_compatible?.credentials.baseUrl}`);
+
+    await store.getState().translateRequest(request);
+    useProviderStore.setState({ entries: { ...useProviderStore.getState().entries, openai_compatible: compatibleEntry('https://endpoint-b.example/v1') } as never });
+    await store.getState().translateRequest(request);
+
+    expect(f.call).toHaveBeenCalledTimes(2);
+    expect(store.getState().lastCompleted?.result).toContain('endpoint-b.example');
+    expect(store.getState().cards[0].key).toContain('https://endpoint-a.example/v1');
+    expect(store.getState().cards[0].key).not.toContain('plaintext-secret-for-test');
+  });
+
+  it('does not use a valid cached translation when the same route is changed to an invalid URL', async () => {
+    const request = { text: 'Same endpoint path, invalid address.', source: 'en', target: 'zh' };
+    const originalEntries = useProviderStore.getState().entries;
+    const compatibleEntry = (baseUrl: string) => ({
+      settings: {}, credentials: { baseUrl, apiKey: 'plaintext-secret-for-test' },
+      pair: { source: 'en', target: 'zh' },
+    });
+    useProviderStore.setState({ entries: { ...originalEntries, openai_compatible: compatibleEntry('https://endpoint-a.example/v1') } as never });
+    store.setState({ provider: 'openai_compatible', model: 'same-model' });
+    f.call.mockResolvedValueOnce('valid endpoint translation').mockRejectedValueOnce(Object.assign(new Error('invalid address'), { code: 'credentials' }));
+
+    await store.getState().translateRequest(request);
+    useProviderStore.setState({ entries: { ...useProviderStore.getState().entries, openai_compatible: compatibleEntry('https://user:password@endpoint-a.example/v1?token=query-secret#fragment') } as never });
+    await store.getState().translateRequest(request);
+
+    expect(f.call).toHaveBeenCalledTimes(2);
+    expect(store.getState()).toMatchObject({ apiPhase: 'error', apiError: 'credentials', lastCompleted: { result: 'valid endpoint translation' } });
+    expect(store.getState().cards[0].key).not.toMatch(/password|query-secret|fragment|plaintext-secret-for-test/);
+  });
+
+  it('does not cancel or replace an active Agent request when a different request arrives', async () => {
+    let finish!: (value: string) => void;
+    f.call.mockImplementation((request) => new Promise((resolve) => {
+      expect(request.signal.aborted).toBe(false);
+      finish = resolve;
+    }));
+    store.setState({ provider: 'openai_compatible', model: 'same-model' });
+
+    const active = store.getState().translateRequest({ text: 'First agent request.', source: 'en', target: 'zh' });
+    await store.getState().translateRequest({ text: 'Second agent request.', source: 'en', target: 'zh' });
+    expect(f.call).toHaveBeenCalledOnce();
+    finish('first translation');
+    await active;
+    expect(store.getState().cards.map(({ text, result }) => ({ text, result }))).toEqual([
+      { text: 'First agent request.', result: 'first translation' },
+    ]);
+  });
+
+  it('does not reuse a cache key made before a compatible endpoint is loaded', async () => {
+    const request = { text: 'Request before route load.', source: 'en', target: 'zh' };
+    const entries = { ...useProviderStore.getState().entries };
+    delete entries.openai_compatible;
+    useProviderStore.setState({ entries });
+    store.setState({ provider: 'openai_compatible', model: 'same-model' });
+    f.call.mockResolvedValueOnce('first endpoint result').mockResolvedValueOnce('loaded endpoint result');
+
+    await store.getState().translateRequest(request);
+    expect(store.getState().cards[0].key).toContain('unresolved:');
+    useProviderStore.setState({ entries: { ...entries, openai_compatible: {
+      settings: {}, credentials: { baseUrl: 'https://new-endpoint.example/v1', apiKey: 'secret' },
+      pair: { source: 'en', target: 'zh' },
+    } as never } });
+    await store.getState().translateRequest(request);
+
+    expect(f.call).toHaveBeenCalledTimes(2);
+    expect(store.getState().lastCompleted?.result).toBe('loaded endpoint result');
   });
 
   it('runs a CLI request and a page translation concurrently without aborting either', async () => {

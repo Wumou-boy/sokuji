@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 
 describe('word list edit and persistence', () => {
-  it('keeps every column of every row and the session background after a restart', async () => {
+  it('keeps every column of every glossary row after a restart', async () => {
     const first = render(<WordsCategory locked={false} />);
     fireEvent.click(screen.getByRole('button', { name: 'Add a row' }));
     fireEvent.change(screen.getByLabelText('Written as 1'), { target: { value: 'Kizuna AI' } });
@@ -48,9 +48,6 @@ describe('word list edit and persistence', () => {
     fireEvent.change(screen.getByLabelText('Written as 2'), { target: { value: 'Sokuji' } });
     fireEvent.blur(screen.getByLabelText('Written as 2'));
     await settle();
-    fireEvent.change(screen.getByLabelText('Session background'), { target: { value: 'Weekly design review of the mobile app.' } });
-    fireEvent.blur(screen.getByLabelText('Session background'));
-    await settle();
     first.unmount();
 
     restart();
@@ -59,7 +56,7 @@ describe('word list edit and persistence', () => {
     expect(rowCount()).toBe(2);
     expect([value('Written as 1'), value('Translation 1'), value('Often heard as 1')]).toEqual(['Kizuna AI', 'キズナAI', 'kizuna eye, kids una']);
     expect([value('Written as 2'), value('Translation 2'), value('Often heard as 2')]).toEqual(['Sokuji', '', '']);
-    expect(value('Session background')).toBe('Weekly design review of the mobile app.');
+    expect(screen.queryByLabelText('Session background')).toBeNull();
   });
 
   it('does not save a row without a written form, so it is gone after a restart', async () => {

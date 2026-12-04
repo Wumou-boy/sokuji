@@ -1963,7 +1963,7 @@
     "lockedLine": "세션이 진행 중입니다. 언어, 구성, 단어 목록, 모델, 키는 잠겨 있고 오디오, 표시 등 나머지는 바꿀 수 있습니다.",
     "categories": {
       "lineup": "언어와 구성",
-      "words": "단어 목록과 배경",
+      "words": "단어 목록",
       "accounts": "계정과 키",
       "models": "로컬 모델과 저장 공간",
       "audio": "오디오",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "언어, 말하기 모드, 눌러서 말하기, 전사, 번역, 음성, 목소리, 제공업체, 모델, 구성",
-      "words": "단어 목록, 용어, 용어집, 배경",
+      "words": "단어 목록, 용어, 용어집",
       "accounts": "계정, 로그인, API 키, 키, 자격 증명, 잔액",
       "models": "모델, 다운로드, 저장 공간, 삭제, 디스크",
       "audio": "마이크, 소음 억제, 에코, 스피커, 헤드폰, 모니터, 패스스루, 가상 마이크, 시스템 오디오",
@@ -2175,7 +2175,7 @@
       "translation": "번역",
       "heardAs": "자주 잘못 들리는 말",
       "background": "세션 배경",
-      "backgroundHint": "세션의 내용: 안건, 주제, 참석자 등.",
+      "backgroundHint": "선택 사항입니다. 이번 회의에만 사용할 안건이나 참석자를 입력하세요.",
       "remove": "삭제",
       "addRow": "행 추가",
       "paste": "여러 개 붙여넣기: 한 줄에 하나씩, \"표기\" 또는 \"표기 = 번역\"",
@@ -2186,7 +2186,19 @@
       "others": "OpenAI Translate, OpenAI Live, Palabra에는 단어 목록을 받을 자리가 없어 보내지 않습니다.",
       "byModel": "모델에 따라 다름",
       "byModelNote": "모델에 따라 다름: OpenAI는 이전 전사 모델에서만 배경을 받습니다. Gemini Live는 gemini-3.8-live에서만 용어를 받습니다. 이 기기는 대규모 언어 모델 번역기에서만 목록을 읽습니다.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "CSV 가져오기",
+      "csvHint": "내보낸 CSV를 서식으로 사용하세요. 번역 언어마다 한 행을 추가하고 대상 언어에 zh, ja, en 등의 언어 코드를 입력하세요.",
+      "csvExport": "CSV 내보내기",
+      "csvConfirm": "가져오기 적용",
+      "csvCounts": "새 항목 {{added}} · 업데이트 {{updated}} · 변경 없음 {{unchanged}}",
+      "csvUpdates": "업데이트 검토",
+      "csvDone": "용어집을 가져왔습니다.",
+      "csvReadError": "UTF-8 CSV 파일을 여세요.",
+      "csvHeaderError": "{{line}}행: 내보낸 CSV를 참고해 열 이름을 확인하세요.",
+      "csvRowError": "{{line}}행: 표기 형식을 입력하고 열 개수를 확인하세요.",
+      "csvSyntaxError": "{{line}}행: CSV의 따옴표를 확인하세요.",
+      "csvSaveError": "용어집을 저장하지 못했습니다. 다시 시도하세요."
     },
     "textModel": {
       "automatic": "자동",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "세션 중 앱이 종료되었습니다. 저장된 부분은 기록에서 확인할 수 있습니다.",
     "title": "기록",
     "back": "뒤로",
     "search": "기록 검색",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "“{{title}}”의 메모를 작성하는 중입니다. 그래도 종료할까요? 취소된 것으로 표시됩니다.",
-    "unnamed": "메모를 작성하는 중입니다. 그래도 종료할까요? 취소된 것으로 표시됩니다.",
+    "named": "“{{title}}” 메모를 작성 중입니다. 지금 종료해 메모를 취소하거나, 완료될 때까지 기다린 뒤 종료하거나, 앱에 머무를까요?",
+    "unnamed": "메모를 작성 중입니다. 지금 종료해 메모를 취소하거나, 완료될 때까지 기다린 뒤 종료하거나, 앱에 머무를까요?",
     "quit": "종료",
-    "stay": "머무르기"
+    "stay": "머무르기",
+    "wait": "메모 완료 대기",
+    "waitingNamed": "“{{title}}” 메모가 완료될 때까지 기다립니다. 완료되면 앱이 종료됩니다.",
+    "waitingUnnamed": "메모가 완료될 때까지 기다립니다. 완료되면 앱이 종료됩니다.",
+    "waitingStatus": "메모 작성 중…",
+    "stayInApp": "앱에 머무르기",
+    "failed": "메모를 완료하지 못했습니다. 앱은 계속 열려 있습니다.",
+    "failedDetail": "자동 종료가 취소되었습니다. 앱에 머물며 메모를 확인할 수 있습니다."
   },
   "liveNotes": {
     "title": "실시간 메모",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

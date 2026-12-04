@@ -169,6 +169,7 @@ import { transcriptionProvider } from '../lib/plan/read';
 import { useLiveNotes } from '../lib/notes/live/liveStore';
 import { useTurnModeStore } from '../stores/turnModeStore';
 import { useFaceToFaceStore } from '../stores/faceToFaceStore';
+import { useWordList } from '../lib/words/list';
 import { READINESS_DELAY_MS } from './readiness';
 import { createAppSession, type AppSessionOptions } from './session';
 import { currentSubtitleFeed } from './subtitleFeed';
@@ -470,6 +471,133 @@ describe('createAppSession', () => {
 
     expect(loaded.playback).toBe(playback);
     expect(getAppAudio).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('online meeting background lifecycle', () => {
+  function observeFakeBackgrounds() {
+    const seen: Array<string | undefined> = [];
+    const original = FAKE_WHOLE.build;
+    const spy = vi.spyOn(FAKE_WHOLE, 'build').mockImplementation((context, settings, shared) => {
+      seen.push(shared.words?.background);
+      return original(context, settings, shared);
+    });
+    return { seen, restore: () => spy.mockRestore() };
+  }
+
+  it('uses the draft for one meeting, then starts the next meeting without carrying it over', async () => {
+    const prior = useWordList.getState().background;
+    const observed = observeFakeBackgrounds();
+    try {
+      useWordList.setState({ background: 'Agenda for meeting one.' });
+      const { session } = await setup();
+
+      await session.runner.start();
+      expect(observed.seen).toEqual(['Agenda for meeting one.']);
+      expect(useWordList.getState().background).toBe('');
+      await session.runner.stop();
+
+      await session.runner.start();
+      expect(observed.seen).toEqual(['Agenda for meeting one.', undefined]);
+      expect(useWordList.getState().background).toBe('');
+      await session.runner.stop();
+    } finally {
+      observed.restore();
+      useWordList.setState({ background: prior });
+    }
+  });
+
+  it('keeps the draft after a failed connection and consumes it when retry succeeds', async () => {
+    const prior = useWordList.getState().background;
+    const observed = observeFakeBackgrounds();
+    try {
+      useWordList.setState({ background: 'Retry agenda.' });
+      const { session } = await setup();
+      useProviderStore.getState().updateSettings(fakeProvider, { startThrows: true });
+
+      await session.runner.start();
+      expect(session.runner.state.getState()).toMatchObject({ phase: 'idle', lastEnd: { reason: 'start-failed' } });
+      expect(useWordList.getState().background).toBe('Retry agenda.');
+
+      useProviderStore.getState().updateSettings(fakeProvider, { startThrows: false });
+      await session.runner.start();
+      expect(observed.seen).toEqual(['Retry agenda.', 'Retry agenda.']);
+      expect(useWordList.getState().background).toBe('');
+      await session.runner.stop();
+    } finally {
+      observed.restore();
+      useWordList.setState({ background: prior });
+    }
+  });
+
+  it('keeps the run on its frozen agenda through reconnect and preserves a newer draft', async () => {
+    const prior = useWordList.getState().background;
+    const observed = observeFakeBackgrounds();
+    try {
+      useWordList.setState({ background: 'Agenda at start.' });
+      const { session, clock } = await setup();
+      useProviderStore.getState().updateSettings(fakeProvider, { script: 'reconnect' });
+
+      await session.runner.start();
+      useWordList.setState({ background: 'Agenda for a later meeting.' });
+      for (let i = 0; i < 30; i += 1) { clock.advance(1000); await flush(); }
+
+      expect(observed.seen).toEqual(['Agenda at start.']);
+      expect(session.runner.conversation.snapshot()[0]?.segments.map((segment) => segment.text)).toContain('Still here?');
+      expect(useWordList.getState().background).toBe('Agenda for a later meeting.');
+      await session.runner.stop();
+    } finally {
+      observed.restore();
+      useWordList.setState({ background: prior });
+    }
+  });
+
+  it('consumes only the run snapshot when the editable draft changes during asynchronous startup', async () => {
+    const prior = useWordList.getState().background;
+    const observed = observeFakeBackgrounds();
+    try {
+      useWordList.setState({ background: 'First frozen agenda.' });
+      const { session, clock } = await setup();
+      useProviderStore.getState().updateSettings(fakeProvider, { startDelayMs: 1000 });
+
+      const starting = session.runner.start();
+      await vi.waitFor(() => expect(observed.seen).toContain('First frozen agenda.'));
+      useWordList.setState({ background: 'Edited while starting.' });
+      clock.advance(1000);
+      await starting;
+
+      expect(observed.seen).toEqual(['First frozen agenda.']);
+      expect(useWordList.getState().background).toBe('Edited while starting.');
+      await session.runner.stop();
+    } finally {
+      observed.restore();
+      useWordList.setState({ background: prior });
+    }
+  });
+
+  it('does not send or consume the online agenda on the legacy side-by-side path', async () => {
+    const prior = useWordList.getState().background;
+    const priorCapability = FAKE_WHOLE.faceToFace;
+    const observed = observeFakeBackgrounds();
+    try {
+      FAKE_WHOLE.faceToFace = true;
+      useAudioStore.setState({ mode: 'both', otherSide: 'beside' });
+      useProviderStore.setState({ incomingLanguage: 'ja' });
+      useWordList.setState({ background: 'Online meeting agenda.' });
+      const { session } = await setup();
+      useProviderStore.getState().setPair(fakeProvider, { source: 'en', target: 'ja' });
+      expect(readShapeFromStores(session.auth())?.faceToFace).toBe(true);
+
+      await session.runner.start();
+      if (session.runner.state.getState().phase !== 'running') throw new Error(JSON.stringify(session.runner.state.getState()));
+      expect(observed.seen).toEqual(['', '']);
+      expect(useWordList.getState().background).toBe('Online meeting agenda.');
+      await session.runner.stop();
+    } finally {
+      observed.restore();
+      FAKE_WHOLE.faceToFace = priorCapability;
+      useWordList.setState({ background: prior });
+    }
   });
 });
 
@@ -1620,6 +1748,22 @@ describe('attach', () => {
       detach();
     });
 
+    it('waits for selected notes to finish before closing', async () => {
+      const { ipc, closeRequested } = electronIpc();
+      const notes = writingNotes(['run-0001-aaaa']);
+      const { session } = await setup({ ipc, notes, askQuit: async () => 'wait', history: null });
+      const detach = session.attach();
+      const closing = closeRequested();
+      await vi.waitFor(() => expect(ipc.invoke).toHaveBeenCalledWith('app:close-finalizing'));
+      expect(ipc.invoke).not.toHaveBeenCalledWith('app:close-ready');
+      (notes.running as unknown as () => string[]) = () => [];
+      notes.notify();
+      await closing;
+      expect(ipc.invoke).toHaveBeenCalledWith('app:close-ready');
+      expect(notes.cancel).not.toHaveBeenCalled();
+      detach();
+    });
+
     it('asks, and on Stay keeps the app and the notes', async () => {
       const { ipc, closeRequested } = electronIpc();
       const notes = writingNotes(['run-0001-aaaa']);
@@ -1632,9 +1776,20 @@ describe('attach', () => {
       detach();
     });
 
-    it('writes no notes for a session the window closed, and asks nothing', async () => {
+    it('normal-stops the session and hands it to auto-notes when enabled', async () => {
       const { ipc, closeRequested } = electronIpc();
-      const notes = writingNotes([]);
+      const running = new Set<string>();
+      const listeners = new Set<() => void>();
+      const notify = () => { for (const listener of listeners) listener(); };
+      const notes = {
+        start: vi.fn((id: string) => { running.add(id); notify(); }),
+        cancel: vi.fn((id: string) => { running.delete(id); notify(); }),
+        running: () => [...running],
+        subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+        // An 8-second session remains in NotesRunner preflight briefly, then is correctly marked ineligible.
+        whenWriting: async (id: string) => { running.delete(id); notify(); return false; },
+        outcome: async () => 'skipped' as const,
+      };
       const askQuit = vi.fn(async () => 'quit' as const);
       const lineUpBefore = useLineUpStore.getState().lineUp;
       useSettingsStore.setState({ notesAfterSession: true } as never);
@@ -1655,7 +1810,7 @@ describe('attach', () => {
         await closeRequested();
         await flush();
         expect(port.calls.map((c) => c[0])).toContain('closeRecord');
-        expect(notes.start).not.toHaveBeenCalled();
+        expect(notes.start).toHaveBeenCalledWith('run1');
         expect(askQuit).not.toHaveBeenCalled();
         expect(ipc.invoke).toHaveBeenCalledWith('app:close-ready');
         detach();
@@ -2047,6 +2202,29 @@ describe('history', () => {
     clock.advance(1000);
     const closing = closeRequested();
     await flush();
+    await flush();
+    expect(order).not.toContain('app:close-ready');
+    port.release();
+    await closing;
+    expect(order).toContain('app:close-ready');
+    detach();
+  });
+
+  it('keeps the close gate busy after manual Stop until History finishes its final write', async () => {
+    const port = recordingPort();
+    port.slow('closeRecord');
+    const { ipc, order, closeRequested } = electronIpc();
+    const { session, clock } = await setup({ history: port.port, ipc });
+    const detach = session.attach();
+    await session.runner.start();
+    clock.advance(1000);
+    await session.runner.stop();
+    await session.runner.settled();
+    await flush();
+    expect(order.slice(order.lastIndexOf('app:session-busy'))).toContain('app:session-busy');
+    expect(ipc.invoke).toHaveBeenLastCalledWith('app:session-busy', true);
+
+    const closing = closeRequested();
     await flush();
     expect(order).not.toContain('app:close-ready');
     port.release();

@@ -3,27 +3,40 @@ import { detectAll } from 'tinyld';
 import { historyPort } from '../lib/history/port';
 import { recordUsage } from '../lib/usage/ledger';
 import { defaultWrittenModel, translateWritten, writtenLanguages, type WrittenProvider } from '../lib/writtenTranslation/service';
+import { compatibleAddressProblem, normaliseBaseUrl } from '../lib/textModel/address';
 import { getAppVersion } from '../utils/conversationExport';
+import { useProviderStore } from './providerStore';
+import { isBailianTextModel, WRITTEN_PROVIDERS } from '../lib/writtenTranslation/models';
+import { isValidScreenshotOcrModel, normalizeScreenshotOcrModelId } from '../lib/writtenTranslation/screenshotModels';
 
 type Phase = 'idle' | 'running' | 'done' | 'swapped' | 'cancelled' | 'error';
-type Prefs = { provider: WrittenProvider; source: string; target: string; models: Partial<Record<WrittenProvider, string>> };
+type ProviderModels = Partial<Record<WrittenProvider, string>>;
+type Prefs = { provider: WrittenProvider; source: string; target: string; models: ProviderModels; ocrModels: ProviderModels };
 const PREFS = 'aed.written.preferences.v1';
 export const WRITTEN_INPUT_LIMIT = 16000;
-const providers: WrittenProvider[] = ['bailian', 'openai', 'openai_compatible'];
 function loadPrefs(): Prefs {
-  const defaults: Prefs = { provider: 'bailian', source: 'auto', target: 'zh', models: {} };
+  const defaults: Prefs = { provider: 'bailian', source: 'auto', target: 'zh', models: {}, ocrModels: {} };
   try {
     const p = JSON.parse(globalThis.localStorage?.getItem(PREFS) ?? 'null');
-    if (!p || !providers.includes(p.provider)) return defaults;
-    const langs = writtenLanguages(p.provider, p.models?.[p.provider]);
+    if (!p || !WRITTEN_PROVIDERS.includes(p.provider)) return defaults;
     const models: Prefs['models'] = {};
-    for (const id of providers) if (typeof p.models?.[id] === 'string') models[id] = p.models[id];
-    return { provider: p.provider, source: langs.includes(p.source) ? p.source : 'auto', target: langs.includes(p.target) ? p.target : 'zh', models };
+    const ocrModels: ProviderModels = {};
+    for (const id of WRITTEN_PROVIDERS) {
+      const model = p.models?.[id];
+      if (typeof model === 'string' && (id !== 'bailian' || isBailianTextModel(model))) models[id] = model;
+      // Before V0.5.6 screenshots always used Bailian, including when the text provider was OpenAI.
+      const saved = p.ocrModels?.[id] ?? (id === 'bailian' ? p.ocrModel : undefined);
+      if (isValidScreenshotOcrModel(id, saved)) ocrModels[id] = saved.trim();
+    }
+    const provider: WrittenProvider = p.provider;
+    const langs = writtenLanguages(provider, models[provider]);
+    return { provider, source: langs.includes(p.source) ? p.source : 'auto', target: langs.includes(p.target) ? p.target : 'zh', models, ocrModels };
   } catch { return defaults; }
 }
 
 interface WrittenState {
   provider: WrittenProvider; model: string; source: string; target: string;
+  ocrModel: string; setOcrModel(value: string): void;
   text: string; result: string; phase: Phase; stale: boolean; saved: boolean; error: string | null;
   cards: WrittenTranslationCard[]; lastCompleted: WrittenTranslationCard | null; apiPhase: Phase; apiError: string | null;
   /** Locally detected source only when the active model explicitly supports that language. */
@@ -43,8 +56,28 @@ export interface WrittenTranslationCard {
 }
 type CompletedTranslation = WrittenTranslationCard;
 
+function routeIdentity(provider: WrittenProvider): string | null {
+  if (provider === 'openai') return 'https://api.openai.com/v1';
+  const entries = useProviderStore.getState().entries;
+  if (provider === 'openai_compatible') {
+    const baseUrl = entries.openai_compatible?.credentials.baseUrl;
+    if (typeof baseUrl !== 'string' || !baseUrl.trim()) return null;
+    if (compatibleAddressProblem(baseUrl)) return null;
+    try {
+      const url = new URL(normaliseBaseUrl(baseUrl));
+      return `${url.origin}${url.pathname}`;
+    } catch {
+      return null;
+    }
+  }
+  const settings = entries.qwen_livetranslate?.settings as { connection?: unknown; workspaceId?: unknown } | undefined;
+  return JSON.stringify([settings?.connection ?? null, settings?.workspaceId ?? null]);
+}
+
 function requestKey(request: { text: string; source: string; target: string; provider: WrittenProvider; model: string }): string {
-  return JSON.stringify([request.text, request.source, request.target, request.provider, request.model.trim()]);
+  // Route identity deliberately excludes credentials, especially plaintext API keys.
+  const route = routeIdentity(request.provider);
+  return JSON.stringify([request.text, request.source, request.target, request.provider, request.model.trim(), route ?? `unresolved:${crypto.randomUUID()}`]);
 }
 
 function detectedSupportedSource(text: string, provider: WrittenProvider, model: string): string | null {
@@ -79,11 +112,11 @@ export const useWrittenTranslationStore = create<WrittenState>((set, get) => {
   const prefs = loadPrefs();
   const active: Partial<Record<'draft' | 'agent', AbortController>> = {};
   const saving = new Set<string>();
-  let lastAgentKey: string | undefined;
   function persistPrefs() {
-    const { provider, source, target, model } = get();
+    const { provider, source, target, model, ocrModel } = get();
     prefs.models[provider] = model;
-    try { globalThis.localStorage?.setItem(PREFS, JSON.stringify({ provider, source, target, models: prefs.models })); } catch { /* preferences are optional */ }
+    prefs.ocrModels[provider] = ocrModel;
+    try { globalThis.localStorage?.setItem(PREFS, JSON.stringify({ provider, source, target, models: prefs.models, ocrModels: prefs.ocrModels })); } catch { /* preferences are optional */ }
   }
   function abort() {
     const pending = active.draft;
@@ -97,6 +130,14 @@ export const useWrittenTranslationStore = create<WrittenState>((set, get) => {
   }
   return {
     provider: prefs.provider, model: prefs.models[prefs.provider] ?? defaultWrittenModel(prefs.provider),
+    ocrModel: normalizeScreenshotOcrModelId(prefs.ocrModels[prefs.provider], prefs.provider),
+    setOcrModel(value) {
+      const { provider, ocrModel } = get();
+      if (value === ocrModel) return;
+      if (!isValidScreenshotOcrModel(provider, value) && !(provider === 'openai_compatible' && value === '')) return;
+      set({ ocrModel: value });
+      persistPrefs();
+    },
     source: prefs.source, target: prefs.target, text: '', result: '', stale: false, saved: false, phase: 'idle',
     cards: [], lastCompleted: null, apiPhase: 'idle', apiError: null,
     inputTokens: null, outputTokens: null, error: null, sourceDetected: null,
@@ -105,26 +146,34 @@ export const useWrittenTranslationStore = create<WrittenState>((set, get) => {
     setTarget(target) { if (target !== get().target) change({ target }, true); },
     setModel(model) {
       const s = get();
-      if (model === s.model) return;
+      if (model === s.model || (s.provider === 'bailian' && !isBailianTextModel(model))) return;
       const langs = writtenLanguages(s.provider, model);
       change({ model, source: langs.includes(s.source) ? s.source : 'auto', target: langs.includes(s.target) ? s.target : 'zh' }, true);
     },
     setProvider(provider) {
-      if (provider === get().provider || !providers.includes(provider)) return;
+      if (provider === get().provider || !WRITTEN_PROVIDERS.includes(provider)) return;
       const model = prefs.models[provider] ?? defaultWrittenModel(provider);
       const langs = writtenLanguages(provider, model);
       const { source, target } = get();
-      change({ provider, model,
+      change({ provider, model, ocrModel: normalizeScreenshotOcrModelId(prefs.ocrModels[provider], provider),
         source: langs.includes(source) ? source : 'auto', target: langs.includes(target) ? target : 'zh' }, true);
     },
     clear() { change({ text: '', result: '', stale: false, sourceDetected: null }); },
-    stop(channel = 'draft') { const pending = active[channel]; if (pending) { delete active[channel]; pending.abort(); if (channel === 'draft') set({ phase: 'cancelled' }); else set({ apiPhase: 'cancelled', apiError: null }); } },
+    stop(channel = 'draft') {
+      const pending = active[channel];
+      if (pending) {
+        delete active[channel];
+        pending.abort();
+        if (channel === 'draft') set({ phase: 'cancelled' }); else set({ apiPhase: 'cancelled', apiError: null });
+      }
+    },
     swap() {
       const s = get();
       const source = s.source === 'auto' ? detectedSupportedSource(s.text, s.provider, s.model) : s.source;
       if (!source || !writtenLanguages(s.provider, s.model).includes(source) || !writtenLanguages(s.provider, s.model).includes(s.target)) {
         set({ error: 'chooseSource' }); return;
       }
+      abort();
       set({ source: s.target, target: source, result: '', sourceDetected: null, inputTokens: null, outputTokens: null,
         phase: 'idle', stale: false, error: null, saved: false });
       persistPrefs();
@@ -135,9 +184,12 @@ export const useWrittenTranslationStore = create<WrittenState>((set, get) => {
       const source = request.source ?? state.source;
       const target = request.target ?? state.target;
       const key = requestKey({ text: request.text, source, target, provider: state.provider, model: state.model });
-      if (active.agent || (lastAgentKey === key && get().lastCompleted?.key === key)) return;
-      lastAgentKey = key;
-      await runTranslation({ force: false, channel: 'agent', request: { text: request.text, source, target } });
+      if (active.agent) return;
+      if (get().lastCompleted?.key === key) {
+        set({ apiPhase: 'done', apiError: null });
+        return;
+      }
+      await runTranslation({ force: false, channel: 'agent', request: { text: request.text, source, target }, key });
     },
     async retranslate() { return runTranslation({ force: true, channel: 'draft' }); },
     async save() {
@@ -188,7 +240,7 @@ export const useWrittenTranslationStore = create<WrittenState>((set, get) => {
     set({ cards, lastCompleted: lastCompleted ?? null });
   }
 
-  async function runTranslation(options: { force: boolean; channel: 'draft' | 'agent'; request?: { text: string; source: string; target: string } }): Promise<void> {
+  async function runTranslation(options: { force: boolean; channel: 'draft' | 'agent'; request?: { text: string; source: string; target: string }; key?: string }): Promise<void> {
     if (active[options.channel]) return;
     const state = get();
     const { provider, model } = state;
@@ -202,7 +254,7 @@ export const useWrittenTranslationStore = create<WrittenState>((set, get) => {
       else set({ apiPhase: 'error', apiError: invalid });
       return;
     }
-    const key = requestKey({ text, source, target, provider, model });
+    const key = options.key ?? requestKey({ text, source, target, provider, model });
     if (!options.force && get().lastCompleted?.key === key) return;
     const controller = new AbortController();
     active[options.channel] = controller;
@@ -246,6 +298,8 @@ export const useWrittenTranslationStore = create<WrittenState>((set, get) => {
         if (options.channel === 'draft') set({ phase: 'error', error: message });
         else set({ apiPhase: 'error', apiError: message });
       }
-    } finally { if (active[options.channel] === controller) delete active[options.channel]; }
+    } finally {
+      if (active[options.channel] === controller) delete active[options.channel];
+    }
   }
 });

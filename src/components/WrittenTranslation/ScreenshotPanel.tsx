@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ClipboardPaste, FolderOpen, ScanLine, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { canStartScreenSnip, readClipboardScreenshot, screenshotDataUrl, startScreenSnip } from '../../lib/writtenTranslation/screenshotInput';
-import { recognizeScreenshot } from '../../lib/writtenTranslation/screenshotOcr';
-import { BAILIAN_ENDPOINT_ID, BAILIAN_WORKSPACE_CONNECTION } from '../../providers/qwen_livetranslate/endpoints';
+import { recognizeScreenshot, resolveScreenshotOcrRoute } from '../../lib/writtenTranslation/screenshotOcr';
+import { isValidScreenshotOcrModel, getScreenshotOcrModelLabel } from '../../lib/writtenTranslation/screenshotModels';
 import { useProviderStore } from '../../stores/providerStore';
+import { useWrittenTranslationStore } from '../../stores/writtenTranslationStore';
+import { WrittenTranslationModels } from './WrittenTranslationModels';
 
 interface Props {
   initialFile?: File;
@@ -19,9 +21,10 @@ type Problem = 'badImage' | 'clipboard' | 'noImage' | 'launch' | 'credentials' |
 
 export default function ScreenshotPanel({ initialFile, translationRunning, onRecognizing, onInsert, onClose, onAccounts }: Props) {
   const { t } = useTranslation();
-  const connection = useProviderStore(state =>
-    (state.entries.qwen_livetranslate?.settings as { connection?: string } | undefined)?.connection);
-  const hasRoute = connection === BAILIAN_ENDPOINT_ID || connection === BAILIAN_WORKSPACE_CONNECTION;
+  const provider = useWrittenTranslationStore(state => state.provider);
+  const ocrModel = useWrittenTranslationStore(state => state.ocrModel);
+  const routeEntryId = provider === 'bailian' ? 'qwen_livetranslate' : provider === 'openai' ? 'openai_text' : 'openai_compatible';
+  const routeEntry = useProviderStore(state => state.entries[routeEntryId]);
   const fileInput = useRef<HTMLInputElement>(null);
   const submitArea = useRef<HTMLDivElement>(null);
   const operation = useRef(0);
@@ -30,12 +33,45 @@ export default function ScreenshotPanel({ initialFile, translationRunning, onRec
   const [phase, setPhase] = useState<'ready' | 'loading' | 'recognizing'>('ready');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [snipping, setSnipping] = useState(false);
+  const [modelSettingsOpen, setModelSettingsOpen] = useState(false);
+  const [routeBaseUrl, setRouteBaseUrl] = useState<string | null>(null);
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeUnavailable, setRouteUnavailable] = useState(false);
   const recognizing = phase === 'recognizing';
+  const validOcrModel = isValidScreenshotOcrModel(provider, ocrModel);
+  const providerLabel = provider === 'bailian' ? t('writtenTranslation.bailianName', 'Alibaba Bailian')
+    : provider === 'openai' ? 'OpenAI' : t(`providers.${provider}.name`, 'OpenAI compatible');
+  const visibleDestination = (value: string) => {
+    try {
+      const url = new URL(value);
+      return `${url.origin}${url.pathname.replace(/\/$/, '')}`;
+    } catch { return ''; }
+  };
+  const resolvedDestination = routeBaseUrl ? visibleDestination(routeBaseUrl) : '';
   const windowsSnip = canStartScreenSnip();
   useEffect(() => {
     const area = submitArea.current;
     if (image && area?.getClientRects().length) area.scrollIntoView({ block: 'nearest' });
   }, [image]);
+
+  useEffect(() => {
+    let current = true;
+    setRouteBaseUrl(null);
+    setRouteUnavailable(false);
+    if (!image) {
+      setRouteLoading(false);
+      return () => { current = false; };
+    }
+    setRouteLoading(true);
+    void resolveScreenshotOcrRoute(provider).then(route => {
+      if (current) setRouteBaseUrl(route.baseUrl);
+    }).catch(() => {
+      if (current) setRouteUnavailable(true);
+    }).finally(() => {
+      if (current) setRouteLoading(false);
+    });
+    return () => { current = false; };
+  }, [image, provider, routeEntry]);
 
   async function loadImage(read: () => Promise<string | null>, fallback: Problem) {
     const id = ++operation.current;
@@ -81,14 +117,14 @@ export default function ScreenshotPanel({ initialFile, translationRunning, onRec
   }
 
   async function recognize() {
-    if (!image || !hasRoute || phase !== 'ready' || pending.current || translationRunning) return;
+    if (!image || !routeBaseUrl || !validOcrModel || phase !== 'ready' || pending.current || translationRunning) return;
     const controller = new AbortController();
     pending.current = controller;
     setPhase('recognizing');
     onRecognizing(true);
     setProblem(null);
     try {
-      const text = await recognizeScreenshot(image, controller.signal);
+      const text = await recognizeScreenshot(image, controller.signal, ocrModel, provider, routeBaseUrl);
       if (!controller.signal.aborted) onInsert(text);
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -126,6 +162,16 @@ export default function ScreenshotPanel({ initialFile, translationRunning, onRec
         <X size={16} aria-hidden="true" />
       </button>
     </div>
+    <div className="written-translation__ocr-model">
+      <span>{t('writtenTranslation.models.ocr', 'Screenshot OCR model')}: <strong>{getScreenshotOcrModelLabel(ocrModel, provider) || t('writtenTranslation.models.modelIdPlaceholder', 'Enter a model ID')}</strong></span>
+      <button type="button" aria-expanded={modelSettingsOpen} aria-controls="written-screenshot-model-settings"
+        onClick={() => setModelSettingsOpen(open => !open)}>
+        {t(modelSettingsOpen ? 'writtenTranslation.models.hide' : 'writtenTranslation.models.change', modelSettingsOpen ? 'Hide model settings' : 'Change models')}
+      </button>
+    </div>
+    {modelSettingsOpen && <div id="written-screenshot-model-settings" className="written-translation__settings">
+      <WrittenTranslationModels inFlight={recognizing} translationInFlight={translationRunning} />
+    </div>}
     {image && <div className="written-translation__image-preview">
       <img src={image} alt={t('writtenTranslation.screenshot.preview')} />
     </div>}
@@ -133,11 +179,17 @@ export default function ScreenshotPanel({ initialFile, translationRunning, onRec
       {t(snipping ? 'writtenTranslation.screenshot.afterSnip' : windowsSnip ? 'writtenTranslation.screenshot.snipHint' : 'writtenTranslation.screenshot.hint')}
     </p>}
     {image && <div ref={submitArea} className="written-translation__image-submit">
-      <p className="written-translation__image-hint">{t(!hasRoute ? 'writtenTranslation.screenshot.needsRoute' :
-        connection === BAILIAN_WORKSPACE_CONNECTION ? 'writtenTranslation.screenshot.workspace' : 'writtenTranslation.screenshot.shared')}</p>
-      {hasRoute && <button className="written-translation__primary" type="button" disabled={recognizing || translationRunning}
+      <p className="written-translation__image-hint">
+        {routeLoading ? t('writtenTranslation.screenshot.routeLoading', 'Checking the selected provider route…')
+          : resolvedDestination ? t('writtenTranslation.screenshot.destination', 'Recognition destination: {{provider}} · {{url}}', { provider: providerLabel, url: resolvedDestination })
+          : t('writtenTranslation.screenshot.needsRoute', 'Configure the selected provider in Accounts and keys before recognizing screenshots.')}
+      </p>
+      {!validOcrModel && <p className="written-translation__image-hint" role="status">
+        {t('writtenTranslation.screenshot.needsOcrModel', 'Enter a screenshot recognition model ID before sending this image.')}
+      </p>}
+      {!!routeBaseUrl && validOcrModel && <button className="written-translation__primary" type="button" disabled={recognizing || translationRunning || routeLoading}
         onClick={() => void recognize()}>{t(recognizing ? 'writtenTranslation.screenshot.recognizing' : 'writtenTranslation.screenshot.recognize')}</button>}
-      {(!hasRoute || problem === 'credentials') && <button type="button" onClick={onAccounts}>{t('writtenTranslation.accountSettings')}</button>}
+      {(routeUnavailable || problem === 'credentials') && <button type="button" onClick={onAccounts}>{t('writtenTranslation.accountSettings')}</button>}
     </div>}
     {problem && <p role="alert" className="written-translation__error">{t(`writtenTranslation.screenshot.${problem}`)}</p>}
   </section>;

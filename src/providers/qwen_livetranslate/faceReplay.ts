@@ -1,5 +1,6 @@
 import { SAMPLE_RATE, type AdapterEvents, type AdapterSession } from '../../lib/contract/adapter';
 import type { FaceToFaceLanguage } from '../../stores/faceToFaceStore';
+import { qwenDropAction } from './adapter';
 
 /** Keep one replay below Qwen's documented/probed 30-second audio turn ceiling. */
 export const QWEN_FACE_REPLAY_MAX_SAMPLES = SAMPLE_RATE * 30;
@@ -40,6 +41,7 @@ interface ActiveTurn {
   onText?: (text: string) => void;
   emittedText: Map<number, string>;
   lastPublishedText?: string;
+  sessionErrorCode?: string;
   finish: (error?: unknown) => void;
   done: Promise<void>;
   timer: ReturnType<typeof setTimeout>;
@@ -55,6 +57,9 @@ function errorFromEvent(event: unknown): Error {
   }
   return new Error('Qwen face replay session ended.');
 }
+
+/** A closed connection may have lost a committed response; one bounded replay is safe because each socket has its own generation. */
+class RetryableDisconnectError extends Error {}
 
 /**
  * A deliberately small, app-configured manual-turn transport for face-to-face audio.
@@ -140,6 +145,28 @@ export function createQwenFaceReplay(options: QwenFaceReplayOptions): QwenFaceRe
     frame(event) {
       const turn = active;
       if (generation !== id || !turn || turn.generation !== id) return;
+      if (event.type === 'session.error') {
+        const payload = typeof event.payload === 'object' && event.payload !== null ? event.payload as { code?: unknown } : {};
+        if (typeof payload.code === 'string') turn.sessionErrorCode = payload.code;
+        return;
+      }
+      if (event.type === 'session.closed') {
+        const payload = typeof event.payload === 'object' && event.payload !== null
+          ? event.payload as { code?: unknown; reason?: unknown }
+          : {};
+        const close = typeof payload.code === 'number' && Number.isInteger(payload.code) ? payload.code : undefined;
+        const reason = typeof payload.reason === 'string' ? payload.reason : undefined;
+        const action = qwenDropAction({
+          close,
+          reason,
+          ...(turn.sessionErrorCode ? { recent: { code: turn.sessionErrorCode } } : {}),
+        });
+        if (action === 'reconnect') retireSession(id, new RetryableDisconnectError('Qwen face replay connection was lost.'));
+        return;
+      }
+      if (event.type === 'session.connection_lost') {
+        return;
+      }
       if (event.type === 'response.text.delta' || event.type === 'response.text.done') {
         const payload = typeof event.payload === 'object' && event.payload !== null
           ? event.payload as { itemId?: unknown; delta?: unknown; text?: unknown }
@@ -223,6 +250,9 @@ export function createQwenFaceReplay(options: QwenFaceReplayOptions): QwenFaceRe
     requestSignal: AbortSignal | undefined,
     onText?: (text: string) => void,
     onSourceEndedEarly?: () => void,
+    retryBudget = 1,
+    publishedTexts = new Set<string>(),
+    cachedChunks?: readonly Int16Array[],
   ): Promise<string> => {
     if (requestSignal?.aborted) throw abortError(requestSignal);
     if (options.signal.aborted || lifetime.signal.aborted || stopped) throw abortError(options.signal.aborted ? options.signal : lifetime.signal);
@@ -243,7 +273,11 @@ export function createQwenFaceReplay(options: QwenFaceReplayOptions): QwenFaceRe
       generation: id,
       segments: new Map<number, TranslationSegment>(),
       frameSegments: new Map<string, TranslationSegment>(),
-      onText,
+      onText: onText ? (text) => {
+        if (publishedTexts.has(text)) return;
+        publishedTexts.add(text);
+        onText(text);
+      } : undefined,
       emittedText: new Map<number, string>(),
       finish: settle,
       done,
@@ -256,14 +290,17 @@ export function createQwenFaceReplay(options: QwenFaceReplayOptions): QwenFaceRe
     active = turn;
     const timeoutMs = options.responseTimeoutMs ?? QWEN_FACE_REPLAY_RESPONSE_TIMEOUT_MS;
     let responseEndedEarly = false;
+    let totalSamples = 0;
+    let sourceExhausted = !source || Boolean(cachedChunks);
+    const replayChunks: Int16Array[] = cachedChunks ? [...cachedChunks] : [];
 
     try {
       live.beginTurn();
-      let totalSamples = 0;
       const appendChunk = (chunk: Int16Array) => {
         if (requestSignal?.aborted) throw abortError(requestSignal);
         totalSamples += chunk.length;
         if (totalSamples >= QWEN_FACE_REPLAY_MAX_SAMPLES) throw new Error('Qwen face replay audio must be shorter than 30 seconds.');
+        if (!cachedChunks && source) replayChunks.push(chunk.slice());
         for (let offset = 0; offset < chunk.length; offset += REPLAY_FRAME_SAMPLES) {
           live.appendAudio(chunk.subarray(offset, Math.min(offset + REPLAY_FRAME_SAMPLES, chunk.length)));
         }
@@ -272,10 +309,11 @@ export function createQwenFaceReplay(options: QwenFaceReplayOptions): QwenFaceRe
         for (let offset = 0; offset < pcm.length; offset += REPLAY_FRAME_SAMPLES) {
           appendChunk(pcm.subarray(offset, Math.min(offset + REPLAY_FRAME_SAMPLES, pcm.length)));
         }
+      } else if (cachedChunks) {
+        for (const chunk of cachedChunks) appendChunk(chunk);
       } else if (source) {
         const iterator = source[Symbol.asyncIterator]();
         let streaming = true;
-        let sourceExhausted = false;
         let abortListener: (() => void) | undefined;
         const aborted = requestSignal && new Promise<never>((_, reject) => {
           abortListener = () => reject(abortError(requestSignal));
@@ -309,6 +347,9 @@ export function createQwenFaceReplay(options: QwenFaceReplayOptions): QwenFaceRe
           // Retire it so a later replay cannot consume the partial response as its own.
           try { live.cancelTurn(); } catch { /* the session is retired below */ }
           retireSession(id, error instanceof Error ? error : new Error('Qwen face replay stream failed.'));
+          if (error instanceof RetryableDisconnectError && !sourceExhausted) {
+            throw new Error('Qwen face replay connection was lost before all audio was submitted; this turn was released without retry.');
+          }
           throw error;
         } finally {
           if (abortListener) requestSignal?.removeEventListener('abort', abortListener);
@@ -335,7 +376,24 @@ export function createQwenFaceReplay(options: QwenFaceReplayOptions): QwenFaceRe
       throw error;
     }
 
-    await done;
+    try {
+      await done;
+    } catch (error) {
+      // Only retry after the full bounded turn was submitted. A partial stream cannot be
+      // reconstructed reliably, so fail it now and let the queue advance.
+      const submittedAllAudio = Boolean(pcm) || (Boolean(source) && sourceExhausted && !responseEndedEarly && replayChunks.length > 0);
+      if (retryBudget > 0 && submittedAllAudio && error instanceof RetryableDisconnectError && !requestSignal?.aborted && !stopped && !lifetime.signal.aborted) {
+        // Keep streaming snapshots idempotent across the replacement socket.
+        return runTurn(pcm, undefined, requestSignal, onText, undefined, retryBudget - 1, publishedTexts, pcm ? undefined : replayChunks);
+      }
+      if (error instanceof RetryableDisconnectError && Boolean(source) && !submittedAllAudio) {
+        throw new Error('Qwen face replay connection was lost before all audio was submitted; this turn was released without retry.');
+      }
+      if (error instanceof RetryableDisconnectError && retryBudget === 0) {
+        throw new Error('Qwen face replay connection was lost after one bounded retry; this turn was released.');
+      }
+      throw error;
+    }
     if (active === turn) active = null;
     const segments = [...turn.segments.values()];
     if (segments.length === 0) {

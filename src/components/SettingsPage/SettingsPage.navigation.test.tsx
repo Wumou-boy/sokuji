@@ -16,12 +16,12 @@ import useSettingsStore from '../../stores/settingsStore';
 import type { CategoryId } from './categories';
 
 // Each category's body stands in as a marker, so the test sees which body is showing.
-const IDS: CategoryId[] = ['lineup', 'words', 'accounts', 'models', 'audio', 'display', 'history', 'usage', 'general'];
+const IDS: CategoryId[] = ['lineup', 'words', 'accounts', 'models', 'written-models', 'audio', 'display', 'history', 'usage', 'general'];
 const bodies: CategoryBodies = Object.fromEntries(IDS.map((id) => [id, () => <div data-testid={`body-${id}`} />]));
 
 const EN_GROUPS = [
-  ['Session', ['Languages and line-up', 'Word list and background']],
-  ['Providers and models', ['Accounts and keys', 'Local models and storage']],
+  ['Session', ['Languages and line-up', 'Word list']],
+  ['Providers and models', ['Accounts and keys', 'Local models and storage', 'Text and screenshot translation']],
   ['Devices and display', ['Audio', 'Display']],
   ['Data', ['History and notes', 'Token quota']],
   ['App', ['General']],
@@ -41,7 +41,7 @@ const shownBody = () => screen.getByTestId(/^body-/).dataset.testid;
 beforeEach(async () => {
   env.extension = false; env.locked = false;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
-  useSettingsStore.setState({ settingsNavigationTarget: null });
+  useSettingsStore.setState({ settingsNavigationTarget: null, settingsActiveCategory: null, settingsRenderedCategory: null });
   await changeLanguageWithLoad('en');
 });
 afterEach(() => cleanup());
@@ -50,18 +50,18 @@ afterAll(async () => { await i18n.changeLanguage('en'); });
 describe('settings categories and groups', () => {
   // categories.ts shows all nine on the desktop, History, Usage and Word list included; the first two are desktop-only
   // (absent in the extension), the word list is in both.
-  it('lists 9 categories on the desktop in 5 groups, in the agreed order, under their group titles', () => {
+  it('lists 10 categories on the desktop in 5 groups, in the agreed order, under their group titles', () => {
     render(<SettingsPage onClose={vi.fn()} bodies={bodies} />);
     expect(drawnGroups()).toEqual(EN_GROUPS.map(([g, cs]) => [g, [...cs]]));
-    expect(screen.getByRole('navigation').querySelectorAll('button[data-category]')).toHaveLength(9);
+    expect(screen.getByRole('navigation').querySelectorAll('button[data-category]')).toHaveLength(10);
   });
 
   it('names the groups in the interface language (Chinese)', async () => {
     await changeLanguageWithLoad('zh_CN');
     render(<SettingsPage onClose={vi.fn()} bodies={bodies} />);
     expect(drawnGroups()).toEqual([
-      ['会话', ['语言与会话组成', '词表与背景']],
-      ['服务商与模型', ['账号与密钥', '本地模型与存储']],
+      ['会话', ['语言与会话组成', '词表']],
+      ['服务商与模型', ['账号与密钥', '本地模型与存储', '文字与截图翻译']],
       ['设备与显示', ['音频', '显示']],
       ['数据', ['历史与纪要', 'Token 额度']],
       ['应用', ['通用']],
@@ -73,8 +73,8 @@ describe('settings categories and groups', () => {
     render(<SettingsPage onClose={vi.fn()} bodies={bodies} />);
     const groups = drawnGroups();
     expect(groups.map(([g]) => g)).toEqual(['Session', 'Providers and models', 'Devices and display', 'App']);
-    expect(groups.flatMap(([, cs]) => cs)).toHaveLength(7);
-    expect(groups.flatMap(([, cs]) => cs)).toContain('Word list and background');
+    expect(groups.flatMap(([, cs]) => cs)).toHaveLength(8);
+    expect(groups.flatMap(([, cs]) => cs)).toContain('Word list');
   });
 
   it('clicking each category swaps the content on the right while the navigation stays as it was', () => {
@@ -154,7 +154,7 @@ describe('search in the settings', () => {
     render(<SettingsPage onClose={vi.fn()} bodies={bodies} />);
     fireEvent.change(search(), { target: { value: 'font' } });
     fireEvent.change(search(), { target: { value: '' } });
-    expect(listed()).toHaveLength(9);
+    expect(listed()).toHaveLength(10);
   });
 });
 
@@ -165,7 +165,7 @@ describe('locked during a session (page level)', () => {
     env.locked = true;
     render(<SettingsPage onClose={vi.fn()} bodies={bodies} />);
     expect(note(/^Languages and line-up/)).toBe('Locked during a session');
-    expect(note(/^Word list and background/)).toBe('Locked during a session');
+    expect(note(/^Word list/)).toBe('Locked during a session');
     expect(note(/^Local models and storage/)).toBe('Locked during a session');
     expect(note(/^Accounts and keys/)).toBe('Partly locked during a session');
     expect(note(/^Audio/)).toBe('Partly locked during a session');

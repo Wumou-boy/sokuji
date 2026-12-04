@@ -1963,7 +1963,7 @@
     "lockedLine": "ஒரு அமர்வு நடைபெறுகிறது. மொழிகள், வரிசை, சொல் பட்டியல், மாதிரிகள், விசைகள் பூட்டப்பட்டுள்ளன; ஒலி, காட்சி மற்றவற்றை மாற்றலாம்.",
     "categories": {
       "lineup": "மொழிகளும் வரிசையும்",
-      "words": "சொல் பட்டியலும் பின்னணியும்",
+      "words": "சொல் பட்டியல்",
       "accounts": "கணக்குகளும் விசைகளும்",
       "models": "உள்ளூர் மாதிரிகளும் சேமிப்பும்",
       "audio": "ஒலி",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "மொழி, மொழிகள், பேச்சு முறை, அழுத்திப் பேசு, எழுத்துப்படி, மொழிபெயர்ப்பு, பேச்சு, குரல், வழங்குநர், மாதிரி, வரிசை",
-      "words": "சொல் பட்டியல், சொற்கள், கலைச்சொல் தொகுப்பு, பின்னணி",
+      "words": "சொல் பட்டியல், சொற்கள், கலைச்சொல் தொகுப்பு",
       "accounts": "கணக்கு, உள்நுழை, API விசை, விசைகள், சான்றுகள், இருப்பு",
       "models": "மாதிரிகள், பதிவிறக்கம், சேமிப்பு, நீக்கு, வட்டு",
       "audio": "ஒலிவாங்கி, இரைச்சல் அடக்கம், எதிரொலி, ஒலிபெருக்கி, தலையணி, கண்காணிப்பு, நேரடி அனுப்புதல், மெய்நிகர் ஒலிவாங்கி, கணினி ஒலி",
@@ -2175,7 +2175,7 @@
       "translation": "மொழிபெயர்ப்பு",
       "heardAs": "அடிக்கடி இப்படிக் கேட்கப்படும்",
       "background": "அமர்வின் பின்னணி",
-      "backgroundHint": "அமர்வு எதைப் பற்றியது: நிகழ்ச்சி நிரல், தலைப்பு, யார் பங்கேற்கிறார்கள்.",
+      "backgroundHint": "விருப்பத்தேர்வு. இந்தக் கூட்டத்திற்கான நிகழ்ச்சி நிரல் அல்லது பங்கேற்பாளர்கள்.",
       "remove": "நீக்கு",
       "addRow": "வரிசையைச் சேர்",
       "paste": "பலவற்றை ஒட்டவும்: வரிக்கு ஒன்று, \"எழுத்து\" அல்லது \"எழுத்து = மொழிபெயர்ப்பு\"",
@@ -2186,7 +2186,19 @@
       "others": "OpenAI Translate, OpenAI Live, Palabra ஆகியவற்றில் சொற்பட்டியலுக்கு இடமில்லை; அவை எதையும் பெறாது.",
       "byModel": "மாதிரியைப் பொறுத்தது",
       "byModelNote": "மாதிரியைப் பொறுத்தது: OpenAI பின்னணியை அதன் பழைய எழுத்தாக்க மாதிரிகளுடன் மட்டுமே எடுக்கும்; Gemini Live சொற்களை gemini-3.8-live உடன் மட்டுமே எடுக்கும்; இந்தச் சாதனம் பெரிய மொழி மாதிரி மொழிபெயர்ப்பிகளுடன் மட்டுமே பட்டியலைப் படிக்கும்.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "CSV-ஐ இறக்குமதி செய்",
+      "csvHint": "ஏற்றுமதி செய்யப்பட்ட CSV-ஐ மாதிரியாகப் பயன்படுத்தவும். ஒவ்வொரு மொழிபெயர்ப்பு மொழிக்கும் ஒரு வரியைச் சேர்க்கவும் (எ.கா. zh, ja, en).",
+      "csvExport": "CSV-ஐ ஏற்றுமதி செய்",
+      "csvConfirm": "இறக்குமதியைப் பயன்படுத்து",
+      "csvCounts": "புதியவை {{added}} · புதுப்பிக்கப்பட்டவை {{updated}} · மாற்றமில்லை {{unchanged}}",
+      "csvUpdates": "புதுப்பிப்புகளைப் பார்க்கவும்",
+      "csvDone": "சொற்களஞ்சியம் இறக்குமதி செய்யப்பட்டது.",
+      "csvReadError": "UTF-8 CSV கோப்பைத் திறக்கவும்.",
+      "csvHeaderError": "வரி {{line}}: ஏற்றுமதி செய்த CSV-ஐ வைத்து நெடுவரிசைப் பெயர்களைச் சரிபார்க்கவும்.",
+      "csvRowError": "வரி {{line}}: எழுதப்பட்ட வடிவத்தை உள்ளிட்டு நெடுவரிசைகளின் எண்ணிக்கையைச் சரிபார்க்கவும்.",
+      "csvSyntaxError": "வரி {{line}}: CSV-இல் உள்ள மேற்கோள் குறிகளைச் சரிபார்க்கவும்.",
+      "csvSaveError": "சொற்களஞ்சியத்தைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்."
     },
     "textModel": {
       "automatic": "தானியங்கு",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "அமர்வு நடந்துகொண்டிருந்தபோது செயலி மூடப்பட்டது. சேமிக்கப்பட்ட பகுதியை வரலாற்றில் பார்க்கலாம்.",
     "title": "வரலாறு",
     "back": "பின்செல்",
     "search": "வரலாற்றில் தேடு",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "“{{title}}” க்கான குறிப்புகள் எழுதப்படுகின்றன. இருந்தாலும் வெளியேறவா? அவை ரத்தானவையாகக் குறிக்கப்படும்.",
-    "unnamed": "குறிப்புகள் எழுதப்படுகின்றன. இருந்தாலும் வெளியேறவா? அவை ரத்தானவையாகக் குறிக்கப்படும்.",
+    "named": "“{{title}}”க்கான குறிப்புகள் எழுதப்படுகின்றன. இப்போதே வெளியேறி அவற்றை ரத்துசெய்யவா, முடியும் வரை காத்திருந்து வெளியேறவா, அல்லது செயலியில் இருக்கவா?",
+    "unnamed": "குறிப்புகள் எழுதப்படுகின்றன. இப்போதே வெளியேறி அவற்றை ரத்துசெய்யவா, முடியும் வரை காத்திருந்து வெளியேறவா, அல்லது செயலியில் இருக்கவா?",
     "quit": "வெளியேறு",
-    "stay": "இரு"
+    "stay": "இரு",
+    "wait": "குறிப்புகள் முடியும்வரை காத்திருக்கவும்",
+    "waitingNamed": "“{{title}}”க்கான குறிப்புகள் முடிவடையும் வரை காத்திருக்கிறது. முடிந்ததும் செயலி மூடப்படும்.",
+    "waitingUnnamed": "குறிப்புகள் முடிவடையும் வரை காத்திருக்கிறது. முடிந்ததும் செயலி மூடப்படும்.",
+    "waitingStatus": "குறிப்புகள் எழுதப்படுகின்றன…",
+    "stayInApp": "செயலியில் இருங்கள்",
+    "failed": "குறிப்புகளை முடிக்க முடியவில்லை. செயலி இன்னும் திறந்துள்ளது.",
+    "failedDetail": "தானியங்கி வெளியேற்றம் ரத்துசெய்யப்பட்டது. செயலியில் இருந்து குறிப்புகளைப் பார்க்கலாம்."
   },
   "liveNotes": {
     "title": "நேரலைக் குறிப்புகள்",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

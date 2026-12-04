@@ -20,7 +20,7 @@ const bodies = { audio: AudioBody, accounts: AccountsBody };
 beforeEach(() => {
   env.extension = false; env.locked = false;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
-  useSettingsStore.setState({ settingsNavigationTarget: null });
+  useSettingsStore.setState({ settingsNavigationTarget: null, settingsActiveCategory: null, settingsRenderedCategory: null });
 });
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
@@ -28,7 +28,7 @@ describe('the settings page', () => {
   it('shows the navigation and the content side by side on a wide desktop window', () => {
     render(<SettingsPage onClose={vi.fn()} bodies={bodies} />);
     const nav = screen.getByRole('navigation');
-    expect(within(nav).getAllByRole('button', { name: /^(Languages and line-up|Accounts and keys|Local models and storage|Audio|Display|General)/ })).toHaveLength(6);
+    expect(within(nav).getAllByRole('button', { name: /^(Languages and line-up|Accounts and keys|Local models and storage|Text and screenshot translation|Audio|Display|General)/ })).toHaveLength(7);
     expect(within(nav).getByRole('button', { name: /Word list/ })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 2, name: 'Languages and line-up' })).toBeInTheDocument();
   });

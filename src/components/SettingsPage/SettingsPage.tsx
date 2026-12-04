@@ -20,6 +20,7 @@ import { GeneralCategory } from './GeneralCategory';
 import { HistoryCategory } from './HistoryCategory';
 import { UsageCategory } from './UsageCategory';
 import { WordsCategory } from './WordsCategory';
+import { WrittenModelsCategory } from './WrittenModelsCategory';
 import { useWideForm } from './useWideForm';
 import { reveal } from './reveal';
 // Today's sections (rows, selects, key fields) are styled there; the old panel that loaded it is gone.
@@ -39,6 +40,7 @@ export const CATEGORY_BODIES: CategoryBodies = {
   words: WordsCategory,
   accounts: AccountsCategory,
   models: ModelsCategory,
+  'written-models': WrittenModelsCategory,
   audio: AudioCategory,
   display: DisplayCategory,
   history: HistoryCategory,
@@ -48,7 +50,8 @@ export const CATEGORY_BODIES: CategoryBodies = {
 
 
 const TITLES: Record<CategoryId, string> = {
-  lineup: 'Languages and line-up', words: 'Word list and background', accounts: 'Accounts and keys', models: 'Models and storage',
+  lineup: 'Languages and line-up', words: 'Word list', accounts: 'Accounts and keys', models: 'Models and storage',
+  'written-models': 'Text and screenshot translation',
   audio: 'Audio', display: 'Display', history: 'History and notes', usage: 'Token quota', general: 'General',
 };
 /** The line under a category's title (the mock's): what the category is for. Categories without one show none. */
@@ -84,16 +87,32 @@ export function SettingsPage({ onClose, bodies = CATEGORY_BODIES, backLabel }: {
   const navigateToSettings = useNavigateToSettings();
   const shown = useMemo(() => CATEGORIES.filter((c) => c.shown() && !(c.desktopOnly && isExtension())), []);
   const [query, setQuery] = useState('');
-  /** The open category; null in the narrow form means the list. */
-  const [open, setOpenState] = useState<CategoryId | null>(null);
+  /** Shared selected category: the agent reads the same selection the page renders. */
+  const open = useSettingsStore((state) => state.settingsActiveCategory);
   const [openedBy, setOpenedBy] = useState<string | null>(null);
   /** The user's own pick: no target opened it. */
-  const setOpen = (id: CategoryId | null) => { setOpenedBy(null); setOpenState(id); };
+  const setOpen = (id: CategoryId | null) => {
+    setOpenedBy(null);
+    useSettingsStore.getState().setSettingsActiveCategory(id);
+  };
   const navigationRun = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   /** The category last open in the narrow form: Back returns the focus to its entry in the list. */
   const lastOpen = useRef<CategoryId | null>(null);
   const current: CategoryId | null = open ?? (wide ? shown[0]?.id ?? null : null);
+
+  // On a wide page the first category is already the content being shown when
+  // no explicit category has been selected. Keep the shared route in step.
+  useEffect(() => {
+    if (open === null && wide && shown[0]) useSettingsStore.getState().setSettingsActiveCategory(shown[0].id);
+  }, [open, wide, shown]);
+
+  // This acknowledges the body that React actually committed, rather than a
+  // requested store value. The agent checks this alongside the rendered DOM.
+  useEffect(() => {
+    useSettingsStore.getState().setSettingsRenderedCategory(current);
+    return () => useSettingsStore.getState().setSettingsRenderedCategory(null);
+  }, [current]);
 
   const title = (c: Category) => t(c.titleKey, TITLES[c.id]);
   const listed = filterCategories(query, (key) => t(key, ''), shown);
@@ -103,7 +122,7 @@ export function SettingsPage({ onClose, bodies = CATEGORY_BODIES, backLabel }: {
     if (!target) return;
     const run = ++navigationRun.current;
     const { category, anchor } = targetToCategory(target);
-    setOpenState(category);
+    useSettingsStore.getState().setSettingsActiveCategory(category);
     setOpenedBy(target);
     if (!anchor) {
       navigateToSettings(null);
@@ -210,7 +229,7 @@ export function SettingsPage({ onClose, bodies = CATEGORY_BODIES, backLabel }: {
         <h2 ref={heading} tabIndex={-1}>{title(currentCategory)}</h2>
         {INTROS[currentCategory.id] && <p className="settings-page__intro">{t(`settingsPage.intro.${currentCategory.id}`, INTROS[currentCategory.id]!)}</p>}
       </header>
-      <div className="settings-page__body">{Body ? <Body locked={locked} openedBy={openedBy} /> : null}</div>
+      <div className="settings-page__body" data-active-category={currentCategory.id}>{Body ? <Body locked={locked} openedBy={openedBy} /> : null}</div>
     </section>
   );
 

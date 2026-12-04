@@ -52,12 +52,16 @@ function validateDimensions({ width, height }: Dimensions): Dimensions {
   return { width, height };
 }
 
-async function verifyBrowserDecode(blob: Blob, expected: Dimensions): Promise<void> {
+async function verifyBrowserDecode(blob: Blob, expected: Dimensions, mime: ScreenshotMime): Promise<void> {
+  // A JPEG decoder applies EXIF orientation; a quarter-turn exchanges the two validated axes.
+  const matchesHeader = (width: number, height: number) =>
+    (width === expected.width && height === expected.height)
+    || (mime === 'image/jpeg' && width === expected.height && height === expected.width);
   if (typeof createImageBitmap === 'function') {
     let bitmap: ImageBitmap | undefined;
     try {
       bitmap = await createImageBitmap(blob);
-      if (bitmap.width !== expected.width || bitmap.height !== expected.height) fail('decoded dimensions do not match the image header');
+      if (!matchesHeader(bitmap.width, bitmap.height)) fail('decoded dimensions do not match the image header');
     } catch { return fail('image could not be decoded'); }
     finally { bitmap?.close(); }
     return;
@@ -68,7 +72,7 @@ async function verifyBrowserDecode(blob: Blob, expected: Dimensions): Promise<vo
   try {
     await new Promise<void>((resolve, reject) => {
       const image = new Image();
-      image.onload = () => image.naturalWidth === expected.width && image.naturalHeight === expected.height
+      image.onload = () => matchesHeader(image.naturalWidth, image.naturalHeight)
         ? resolve() : reject(new Error('decoded dimensions do not match the image header'));
       image.onerror = () => reject(new Error('image could not be decoded'));
       image.src = url;
@@ -108,7 +112,7 @@ export async function screenshotDataUrl(file: Blob): Promise<string> {
       : fail('only PNG and JPEG images are supported');
   if (file.type && file.type.toLowerCase() !== mime) return fail('file type does not match its signature');
   const dimensions = validateDimensions(dimensionsOf(bytes, mime));
-  await verifyBrowserDecode(file, dimensions);
+  await verifyBrowserDecode(file, dimensions, mime);
   return `data:${mime};base64,${bytesToBase64(bytes)}`;
 }
 

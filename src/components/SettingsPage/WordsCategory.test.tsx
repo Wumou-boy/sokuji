@@ -1,6 +1,6 @@
 // The word list in the settings: the table, pasting several, the session background, who uses what, the lock.
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { render, screen, fireEvent, act, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, act, cleanup, within } from '@testing-library/react';
 
 const { stored, getSetting, setSetting } = vi.hoisted(() => {
   const stored = new Map<string, unknown>();
@@ -13,8 +13,9 @@ const { stored, getSetting, setSetting } = vi.hoisted(() => {
 vi.mock('../../services/ServiceFactory', () => ({ ServiceFactory: { getSettingsService: () => ({ getSetting, setSetting }) } }));
 
 import '../../locales';
-import { BACKGROUND_KEY, WORDS_KEY, useWordList } from '../../lib/words/list';
+import { WORDS_KEY, useWordList } from '../../lib/words/list';
 import { WordsCategory, parsePasted } from './WordsCategory';
+import * as exportUtils from '../../utils/conversationExport';
 
 const settle = () => act(async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); });
 const storedEntries = () => (stored.get(WORDS_KEY) as { entries: unknown[] } | undefined)?.entries;
@@ -75,13 +76,9 @@ describe('the word list in the settings', () => {
     expect(storedEntries()).toEqual([{ written: 'Soniox', translation: 'ソニオックス' }, { written: 'Sokuji' }]);
   });
 
-  it('saves the session background when it is left', async () => {
+  it('keeps the meeting background editor out of persistent settings', async () => {
     render(<WordsCategory locked={false} />);
-    const field = screen.getByLabelText('Session background');
-    fireEvent.change(field, { target: { value: 'A design review.' } });
-    fireEvent.blur(field);
-    await settle();
-    expect(stored.get(BACKGROUND_KEY)).toBe('A design review.');
+    expect(screen.queryByLabelText('Session background')).toBeNull();
   });
 
   it('says which services use which column', () => {
@@ -106,6 +103,65 @@ describe('the word list in the settings', () => {
     render(<WordsCategory locked />);
     expect(screen.getByLabelText('Written as 1')).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Add a row' })).toBeDisabled();
-    expect(screen.getByLabelText('Session background')).toBeDisabled();
+    expect(screen.queryByLabelText('Session background')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Import CSV' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Export CSV' })).toBeEnabled();
+  });
+
+  const selectCsv = (body: string) => fireEvent.change(screen.getByLabelText('Import CSV', { selector: 'input' }), {
+    target: { files: [new File([body], 'project.csv', { type: 'text/csv' })] },
+  });
+
+  it('previews new terms and replacements, supports cancellation and applies only on confirmation', async () => {
+    useWordList.setState({ entries: [{ written: 'sensor', translation: '旧译', targetLanguage: 'zh' }] });
+    render(<WordsCategory locked={false} />);
+    const csv = 'Written,Translation,Target Language,Heard As\nsensor,传感器,zh,\nsensor,センサー,ja,';
+    selectCsv(csv);
+    const preview = await screen.findByRole('region', { name: 'project.csv' });
+    expect(preview).toHaveTextContent('New 1 · Updated 1 · Unchanged 0');
+    expect(preview).toHaveTextContent('旧译 → 传感器');
+    fireEvent.click(within(preview).getByRole('button', { name: 'Cancel' }));
+    expect(storedEntries()).toBeUndefined();
+    selectCsv(csv);
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply import' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Glossary imported.');
+    expect(storedEntries()).toEqual([
+      { written: 'sensor', translation: '传感器', targetLanguage: 'zh' },
+      { written: 'sensor', translation: 'センサー', targetLanguage: 'ja' },
+    ]);
+  });
+
+  it('reports the line in a broken file without storing a partial import', async () => {
+    render(<WordsCategory locked={false} />);
+    selectCsv('Written,Translation,Target Language,Heard As\ngood,,,\nbad,row');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Line 3');
+    expect(screen.queryByRole('button', { name: 'Apply import' })).toBeNull();
+    expect(storedEntries()).toBeUndefined();
+  });
+
+  it('keeps the preview available for retry after a failed save', async () => {
+    render(<WordsCategory locked={false} />);
+    selectCsv('Written\nOIS');
+    setSetting.mockResolvedValueOnce({ success: false });
+    fireEvent.click(await screen.findByRole('button', { name: 'Apply import' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save the glossary');
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(storedEntries()).toBeUndefined();
+    fireEvent.click(screen.getByRole('button', { name: 'Apply import' }));
+    expect(await screen.findByRole('status')).toHaveTextContent('Glossary imported.');
+    expect(storedEntries()).toEqual([{ written: 'Soniox' }, { written: 'OIS' }]);
+  });
+
+  it('exports just the current glossary, including a header-only template when empty', () => {
+    const download = vi.spyOn(exportUtils, 'downloadFile').mockImplementation(() => {});
+    try {
+      useWordList.setState({ background: 'private-context' });
+      render(<WordsCategory locked={false} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+      expect(download).toHaveBeenCalledWith('\uFEFFWritten,Translation,Target Language,Heard As\r\nSoniox,,,\r\n', 'AED-glossary.csv', 'text/csv;charset=utf-8');
+      act(() => useWordList.setState({ entries: [] }));
+      fireEvent.click(screen.getByRole('button', { name: 'Export CSV' }));
+      expect(download.mock.lastCall?.[0]).toBe('\uFEFFWritten,Translation,Target Language,Heard As\r\n');
+    } finally { download.mockRestore(); }
   });
 });

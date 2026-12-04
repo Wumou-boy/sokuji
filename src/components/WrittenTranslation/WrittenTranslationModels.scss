@@ -1,0 +1,22 @@
+@use '../Settings/shared/variables' as v;
+
+.written-models {
+  min-width: 0;
+  color: v.$text-primary;
+  &__intro, &__account, &__locked { margin: 0; color: v.$text-secondary; font-size: 12px; line-height: 1.5; }
+  &__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-block: 10px; }
+  &__fields > label:first-child { grid-column: 1 / -1; }
+  &__provider { font-weight: 600; }
+  label { display: grid; min-width: 0; gap: 4px; color: v.$text-secondary; font-size: 12px; }
+  select, input {
+    box-sizing: border-box; width: 100%; min-width: 0; padding: 7px 9px;
+    border: 1px solid v.$border-default; border-radius: 6px; background: v.$bg-page; color: v.$text-primary;
+    font: inherit; font-size: 13px;
+  }
+  :where(select, input, button):focus-visible { outline: 2px solid v.$color-primary; outline-offset: 1px; }
+  :where(select, input, button):disabled { opacity: .5; cursor: default; }
+  &__account button, &__settings-link { padding: 2px 4px; color: v.$color-primary; }
+  &__locked { margin-block-start: 8px; }
+  &__selected { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 520px) { &__fields { grid-template-columns: minmax(0, 1fr); } }
+}

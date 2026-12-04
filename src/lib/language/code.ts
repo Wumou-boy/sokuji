@@ -10,6 +10,11 @@ export type LanguageCode = string;
 /** The source value that asks the provider to detect the language. Never a target. */
 export const AUTO = 'auto';
 
+/** Comparison only: providers may spell the same glossary language zh_TW or zh-TW. */
+export function glossaryLanguageKey(tag: string | undefined): string {
+  return tag?.trim().replace(/_/g, '-').toLowerCase() ?? '';
+}
+
 export type ParsedCode =
   | { kind: 'auto' }
   | { kind: 'tag'; tag: string }

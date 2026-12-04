@@ -32,8 +32,9 @@ import { historyPort } from '../history/port';
 import { reportError } from '../diagnostics/report';
 import { appNotesRunner } from '../notes/appNotes';
 import { startLocalDiarization } from './localDiarization';
+import { useWordList } from '../words/list';
 
-let activeStop: ((normalEnd?: boolean) => Promise<void>) | null = null;
+let activeStop: ((normalEnd?: boolean, writeNotes?: boolean) => Promise<void>) | null = null;
 let activeStarting = false;
 let activePreparing: AbortController | null = null;
 type StartStage = 'provider' | 'microphone';
@@ -92,6 +93,7 @@ function faceToFaceMicrophoneError(settings = micSettings()): AdapterStartError 
 function replayFailure(error: unknown): string {
   if (error instanceof AdapterStartError && /^[a-z0-9_]{1,40}$/.test(error.code)) return `realtime_start_${error.code}`;
   if (!(error instanceof Error)) return 'realtime_replay_failed';
+  if (error.message.includes('connection was lost')) return 'realtime_replay_connection_lost';
   if (error.message.includes('response timed out')) return 'realtime_replay_timeout';
   if (error.message.includes('without a translation segment')) return 'realtime_replay_empty';
   if (error.message.includes('multiple translation segments')) return 'realtime_replay_multiple';
@@ -185,9 +187,9 @@ export function getFaceToFaceDiagnostics() {
 }
 
 /** Stops the one standalone mic/socket owner; idempotent while it is opening or live. */
-export async function stopFaceToFaceRuntime(options: { normalEnd?: boolean } = {}): Promise<void> {
+export async function stopFaceToFaceRuntime(options: { normalEnd?: boolean; writeNotes?: boolean } = {}): Promise<void> {
   activePreparing?.abort();
-  await activeStop?.(options.normalEnd);
+  await activeStop?.(options.normalEnd, options.writeNotes);
 }
 
 export function startFaceToFaceNotesAfterSession(input: {
@@ -219,7 +221,17 @@ export async function startFaceToFaceRuntime(
   preparing.signal.addEventListener('abort', onPreparationAbort, { once: true });
   if (signal.aborted) abortPreparing();
   try {
-    await Promise.race([ensureFaceToFaceSettings(), preparationCancelled]);
+    const prepare = async () => {
+      await ensureFaceToFaceSettings();
+      if (!useWordList.getState().loaded) {
+        try {
+          await useWordList.getState().load();
+        } catch (error) {
+          reportError('FaceToFace', 'The shared word list could not be loaded; this session will start without its glossary.', { cause: error });
+        }
+      }
+    };
+    await Promise.race([prepare(), preparationCancelled]);
     if (signal.aborted || preparing.signal.aborted) throw new DOMException('Face-to-face session cancelled.', 'AbortError');
   } catch (error) {
     activeStarting = false;
@@ -305,6 +317,7 @@ export async function startFaceToFaceRuntime(
   let removePcm: (() => void) | undefined;
   let removeEnd: (() => void) | undefined;
   let stopping: Promise<void> | null = null;
+  let notesAllowed = true;
   let finishStarting!: () => void;
   const startingSettled = new Promise<void>((resolve) => { finishStarting = resolve; });
   const lifecycle = new AbortController();
@@ -376,7 +389,8 @@ export async function startFaceToFaceRuntime(
     onCaption: (caption) => history?.caption(caption, realClock.now()),
   });
 
-  const dispose = async (normalEnd = false) => {
+  const dispose = async (normalEnd = false, writeNotes = true) => {
+    if (!writeNotes) notesAllowed = false;
     if (stopping) {
       // A workspace switch or unmount can supersede a user-requested drain.
       if (!normalEnd) {
@@ -417,7 +431,7 @@ export async function startFaceToFaceRuntime(
         const result = await history.close(realClock.now());
         if (result.kept) linkSessionTokens('face-to-face', tokenSession, tokenSession);
         else unlinkSessionTokens(tokenSession);
-        startFaceToFaceNotesAfterSession({
+        if (notesAllowed) startFaceToFaceNotesAfterSession({
           recordId: tokenSession,
           notesAfterSession: useSettingsStore.getState().notesAfterSession,
           normalEnd,
@@ -471,6 +485,11 @@ export async function startFaceToFaceRuntime(
         },
         reversed: () => true,
         models: [],
+        words: {
+          entries: useWordList.getState().entries,
+          // The app-wide background belongs to meeting sessions, not this independent conversation.
+          background: '',
+        },
       };
       const translationRefs = new Set<number>();
       const events: AdapterEvents = {

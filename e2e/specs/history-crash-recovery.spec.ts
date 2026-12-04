@@ -59,6 +59,11 @@ test('after a crash, a session comes back ended with what it had, and an empty r
 
   const again = await launchApp({ userData });
   await expect(mainAction(again.page)).toBeEnabled({ timeout: 30_000 });
+  await expect(again.page.getByText('The app closed during a session. The saved part is available in History.')).toBeVisible();
+  await again.page.getByRole('button', { name: 'Open History', exact: true }).click();
+  await expect(again.page.locator('.record-page__transcript').getByText('Hello, how are you?')).toBeVisible();
+  // Close the recovered record, then reopen History at its ordinary list.
+  await again.page.getByRole('button', { name: 'History', exact: true }).click();
   await again.page.getByRole('button', { name: 'History', exact: true }).click();
   const after = again.page.locator('.history-list [data-record]');
   await expect(after).toHaveCount(1);

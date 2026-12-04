@@ -6,6 +6,7 @@
 // no field gets nothing in this version.
 // Types only from the list: the services' builders import this module, and must not pull the settings storage in.
 import type { WordEntry } from './list';
+import { glossaryLanguageKey } from '../language/code';
 import { isTextModelProvider } from '../textModel/ids';
 
 /** Where several "often heard as" forms are told apart: any comma, the full-width and ideographic ones too. */
@@ -102,10 +103,13 @@ function mapped(columns: readonly Column[], entries: readonly WordEntry[], backg
 }
 
 export function wordsFor(service: string, allEntries: readonly WordEntry[], background: string, target?: string): ServiceWords {
-  const matches = (tag: string) => tag.replace(/_/g, '-').toLowerCase();
-  const entries = allEntries.filter(e => !e.targetLanguage || (target && matches(e.targetLanguage) === matches(target)));
   const limit = WORD_LIMITS[service];
   if (!limit) return { leftOut: 0 };
+  // Transcription-only consumers use the source spelling regardless of its translation language.
+  const targetKey = glossaryLanguageKey(target);
+  const entries = limit.columns.includes('translations')
+    ? allEntries.filter(e => !e.targetLanguage || glossaryLanguageKey(e.targetLanguage) === targetKey)
+    : allEntries;
   const trimmed = background.trim();
   const text = limit.backgroundChars !== undefined && trimmed.length > limit.backgroundChars
     ? trimmed.slice(0, limit.backgroundChars).replace(/[\uD800-\uDBFF]$/, '') : trimmed;

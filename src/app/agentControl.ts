@@ -22,6 +22,12 @@ import { QWEN_MODEL, type QwenSettings } from '../providers/qwen_livetranslate/s
 import { isLoopbackInput, isVirtualMic, isVirtualSpeaker } from '../utils/audioDevices';
 import { getEnvironment } from '../utils/environment';
 import { getAppVersion } from '../utils/conversationExport';
+import { CATEGORIES } from '../components/SettingsPage/categories';
+import { getAgentNavigationState, openSettings } from './agentNavigation';
+import { applyGlossaryImport, glossaryImportCounts, previewGlossaryImport, useWordList } from '../lib/words/list';
+import { encodeGlossaryCsv, GlossaryCsvError, parseGlossaryCsv } from '../lib/words/glossaryCsv';
+import { meetingSupportsBackground } from '../lib/words/meetingBackgroundSupport';
+import { faceToFaceFromStores } from '../lib/session/appShape';
 import { createAppRouting } from '../lib/audio/appAudio';
 import { systemAudioSettings } from '../lib/audio/appCapture';
 import { routesFor } from '../lib/audio/routes';
@@ -41,6 +47,8 @@ type ElectronBridge = Pick<Window['electron'], 'invoke' | 'receive' | 'removeLis
 import { useLayoutStore } from '../stores/layoutStore';
 import { useWrittenViewStore } from '../stores/writtenViewStore';
 import { useWrittenTranslationStore } from '../stores/writtenTranslationStore';
+import { isBailianTextModel, WRITTEN_PROVIDERS } from '../lib/writtenTranslation/models';
+import { isValidScreenshotOcrModel } from '../lib/writtenTranslation/screenshotModels';
 
 function writtenStatus() {
   const state = useWrittenTranslationStore.getState();
@@ -51,7 +59,8 @@ function writtenStatus() {
     inputTokens: last?.inputTokens ?? null, outputTokens: last?.outputTokens ?? null,
     stale: false, saved: last?.saved ?? false, ...(state.apiError ? { error: state.apiError } : {}) };
 }
-type Command = 'text.translate' | 'text.status' | 'text.result' | 'text.cancel' | 'status' | 'view.set-mode' | 'audio.inputs' | 'audio.system-check' | 'session.start' | 'session.stop' | 'logs.enable' | 'logs.list' | 'captions.list'
+type Command = 'settings.open' | 'settings.status' | 'glossary.preview' | 'glossary.apply' | 'glossary.export' | 'meeting.background' | 'text.models'
+  | 'text.translate' | 'text.status' | 'text.result' | 'text.cancel' | 'status' | 'view.set-mode' | 'audio.inputs' | 'audio.system-check' | 'session.start' | 'session.stop' | 'logs.enable' | 'logs.list' | 'captions.list'
   | 'provider.configure-qwen-beijing' | 'provider.configure-qwen-workspace' | 'provider.configure-qwen-defaults' | 'credentials.status' | 'notes.check'
   | 'voice.benchmark' | 'face-to-face.start' | 'face-to-face.stop' | 'face-to-face.replay' | 'usage.summary';
 type Request = { id: string; command: Command; args?: unknown };
@@ -99,8 +108,10 @@ function requestOf(value: unknown): Request | null {
     && command !== 'provider.configure-qwen-beijing' && command !== 'provider.configure-qwen-workspace'
     && command !== 'provider.configure-qwen-defaults' && command !== 'credentials.status' && command !== 'notes.check'
     && command !== 'voice.benchmark' && command !== 'face-to-face.start' && command !== 'face-to-face.stop' && command !== 'face-to-face.replay'
-    && command !== 'text.translate' && command !== 'text.status' && command !== 'text.result' && command !== 'text.cancel'
-    && command !== 'usage.summary') return null;
+    && command !== 'text.translate' && command !== 'text.status' && command !== 'text.result' && command !== 'text.cancel' && command !== 'text.models'
+    && command !== 'settings.open' && command !== 'settings.status'
+    && command !== 'glossary.preview' && command !== 'glossary.apply' && command !== 'glossary.export'
+    && command !== 'meeting.background' && command !== 'usage.summary') return null;
   return { id: value.id, command, args: value.args };
 }
 
@@ -248,7 +259,7 @@ export function attachAgentControl(
       appVersion: getAppVersion(),
       appReady,
       appMode,
-      activeView: useWrittenViewStore.getState().visible ? 'text' : appMode,
+      activeView: getAgentNavigationState().view,
       faceToFacePhase,
       ...(appMode === 'face-to-face' ? {
         faceToFace: getFaceToFaceDiagnostics(), faceToFaceLanguages, faceToFaceProvider, faceToFaceTranslationService,
@@ -276,6 +287,10 @@ export function attachAgentControl(
   const reply = (id: string, result: Reply['result']) => {
     void electron.invoke('agent-control:response', { id, result }).catch(() => {});
   };
+  const glossaryLocked = () => {
+    const face = useFaceToFaceStore.getState().phase;
+    return session.runner.state.getState().phase !== 'idle' || (face !== 'idle' && face !== 'error');
+  };
   const endpointSourceForLabel = async (label: string): Promise<string | undefined> => {
     const available: unknown = await electron.invoke('list-system-audio-sources');
     const matches = (Array.isArray(available) ? available : []).flatMap((item) => isObject(item)
@@ -298,6 +313,68 @@ export function attachAgentControl(
           case 'status':
             reply(request.id, { ok: true, data: status() });
             return;
+          case 'settings.status':
+            reply(request.id, { ok: true, data: getAgentNavigationState() });
+            return;
+          case 'meeting.background': {
+            const supported = meetingSupportsBackground(planFromStores()) && !faceToFaceFromStores() && useFaceToFaceStore.getState().mode === 'meeting';
+            const draft = isObject(request.args) ? request.args.draft : undefined;
+            if (typeof draft === 'string') {
+              if (glossaryLocked()) {
+                reply(request.id, { ok: false, error: { code: 'session_busy', message: 'The current session has already started.' } });
+                return;
+              }
+              if (draft.trim() && !supported) {
+                reply(request.id, { ok: false, error: { code: 'background_unsupported', message: 'The selected meeting service does not take a meeting agenda.' } });
+                return;
+              }
+              useWordList.getState().setBackground(draft.trim());
+            }
+            reply(request.id, { ok: true, data: { supported, hasDraft: !!useWordList.getState().background.trim() } });
+            return;
+          }
+          case 'settings.open': {
+            const categoryId = isObject(request.args) ? request.args.category : undefined;
+            const category = CATEGORIES.find(item => item.id === categoryId && item.shown());
+            if (!category) {
+              reply(request.id, { ok: false, error: { code: 'invalid_category', message: 'Unknown settings category.' } });
+              return;
+            }
+            try {
+              await openSettings(category.id);
+              const navigation = getAgentNavigationState();
+              if (navigation.view !== 'settings' || navigation.category !== category.id) throw new Error();
+              reply(request.id, { ok: true, data: navigation });
+            } catch {
+              reply(request.id, { ok: false, error: { code: 'navigation_unavailable', message: 'Settings could not be shown. Use settings status to check the current view.' } });
+            }
+            return;
+          }
+          case 'glossary.preview':
+          case 'glossary.apply':
+          case 'glossary.export': {
+            if (!useWordList.getState().loaded) await useWordList.getState().load();
+            const { entries } = useWordList.getState();
+            if (request.command === 'glossary.export') {
+              reply(request.id, { ok: true, data: { csv: encodeGlossaryCsv(entries), total: entries.length } });
+              return;
+            }
+            if (!isObject(request.args) || typeof request.args.csv !== 'string') {
+              reply(request.id, { ok: false, error: { code: 'invalid_request', message: 'Supply UTF-8 glossary CSV.' } });
+              return;
+            }
+            const rows = parseGlossaryCsv(request.args.csv);
+            if (request.command === 'glossary.preview') {
+              reply(request.id, { ok: true, data: glossaryImportCounts(previewGlossaryImport(entries, rows)) });
+              return;
+            }
+            const result = await applyGlossaryImport(rows, glossaryLocked);
+            reply(request.id, result.ok ? { ok: true, data: result.counts } : { ok: false, error: {
+              code: result.error,
+              message: result.error === 'session_busy' ? 'End the current session before importing a glossary.' : 'The glossary could not be saved.',
+            } });
+            return;
+          }
           case 'text.translate': {
             const state = useWrittenTranslationStore.getState();
             if (state.apiPhase === 'running' || !isObject(request.args) || typeof request.args.text !== 'string') {
@@ -316,6 +393,27 @@ export function attachAgentControl(
             useWrittenTranslationStore.getState().stop('agent');
             reply(request.id, { ok: true, data: writtenStatus() });
             return;
+          case 'text.models': {
+            const state = useWrittenTranslationStore.getState();
+            const args = isObject(request.args) ? request.args : {};
+            const provider = args.provider === undefined ? state.provider : WRITTEN_PROVIDERS.find(p => p === args.provider);
+            const { model, ocrModel } = args;
+            if (!provider || (model !== undefined && (typeof model !== 'string' || !model.trim() || (provider === 'bailian' && !isBailianTextModel(model))))
+                || (ocrModel !== undefined && !isValidScreenshotOcrModel(provider, ocrModel))) {
+              reply(request.id, { ok: false, error: { code: 'invalid_model', message: 'Choose a supported provider and model.' } });
+              return;
+            }
+            if ((args.provider !== undefined || model !== undefined) && (state.phase === 'running' || state.apiPhase === 'running')) {
+              reply(request.id, { ok: false, error: { code: 'translation_busy', message: 'Wait for the active text translation to finish.' } });
+              return;
+            }
+            if (args.provider !== undefined) state.setProvider(provider);
+            if (typeof model === 'string') state.setModel(model.trim());
+            if (typeof ocrModel === 'string') state.setOcrModel(ocrModel.trim());
+            const selected = useWrittenTranslationStore.getState();
+            reply(request.id, { ok: true, data: { provider: selected.provider, model: selected.model, ocrModel: selected.ocrModel } });
+            return;
+          }
           case 'text.status':
             reply(request.id, { ok: true, data: writtenStatus() });
             return;
@@ -517,18 +615,18 @@ export function attachAgentControl(
               return;
             }
             const faceToFace = useFaceToFaceStore.getState();
-            if (useWrittenViewStore.getState().visible && faceToFace.mode === mode) {
-              useWrittenViewStore.getState().setVisible(false);
-              reply(request.id, { ok: true, data: status() });
-              return;
-            }
-            if (session.runner.state.getState().phase !== 'idle' || (faceToFace.phase !== 'idle' && faceToFace.phase !== 'error')) {
+            const returningFromText = useWrittenViewStore.getState().visible && faceToFace.mode === mode;
+            if (!returningFromText && (session.runner.state.getState().phase !== 'idle' || (faceToFace.phase !== 'idle' && faceToFace.phase !== 'error'))) {
               reply(request.id, { ok: false, error: { code: 'session_busy', message: 'Stop the current session before switching modes.' } });
               return;
             }
+            useLayoutStore.getState().setHistoryOpen(false);
+            useLayoutStore.getState().setShowSettings(false);
             useWrittenViewStore.getState().setVisible(false);
-            faceToFace.setMode(mode);
-            if (mode === 'face-to-face') await ensureFaceToFaceSettings();
+            if (!returningFromText) {
+              faceToFace.setMode(mode);
+              if (mode === 'face-to-face') await ensureFaceToFaceSettings();
+            }
             reply(request.id, { ok: true, data: status() });
             return;
           }
@@ -806,7 +904,11 @@ export function attachAgentControl(
             return;
           }
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof GlossaryCsvError) {
+          reply(request.id, { ok: false, error: { code: error.code, message: `CSV line ${error.line}: ${error.message}` } });
+          return;
+        }
         reply(request.id, { ok: false, error: { code: 'control_request_failed', message: 'The agent-control request failed.' } });
       }
     })();

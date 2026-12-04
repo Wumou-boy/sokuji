@@ -1963,7 +1963,7 @@
     "lockedLine": "هناك جلسة قيد التشغيل. اللغات والتشكيلة وقائمة الكلمات والنماذج والمفاتيح مقفلة؛ ويمكن تغيير الصوت والعرض وبقية الإعدادات.",
     "categories": {
       "lineup": "اللغات والتشكيلة",
-      "words": "قائمة الكلمات والخلفية",
+      "words": "قائمة الكلمات",
       "accounts": "الحسابات والمفاتيح",
       "models": "النماذج المحلية والتخزين",
       "audio": "الصوت",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "لغة، لغات، وضع الكلام، اضغط للتحدث، نسخ، ترجمة، كلام، صوت، مزوّد، نموذج، تشكيلة",
-      "words": "قائمة الكلمات، مصطلحات، مسرد، خلفية",
+      "words": "قائمة الكلمات، مصطلحات، مسرد",
       "accounts": "حساب، تسجيل الدخول، مفتاح API، مفاتيح، بيانات اعتماد، رصيد",
       "models": "نماذج، تنزيل، تخزين، حذف، قرص",
       "audio": "ميكروفون، كبت الضوضاء، صدى، مكبر صوت، سماعات، مراقبة، تمرير الصوت، ميكروفون افتراضي، صوت النظام",
@@ -2175,7 +2175,7 @@
       "translation": "الترجمة",
       "heardAs": "يُسمَع غالبًا",
       "background": "خلفية الجلسة",
-      "backgroundHint": "موضوع الجلسة: جدول أعمال أو موضوع أو المشاركون فيها.",
+      "backgroundHint": "اختياري. جدول الأعمال أو المشاركون لهذا الاجتماع فقط.",
       "remove": "إزالة",
       "addRow": "إضافة صف",
       "paste": "الصق عدة إدخالات: واحد في كل سطر، «الكتابة» أو «الكتابة = الترجمة»",
@@ -2186,7 +2186,19 @@
       "others": "لا مكان لقائمة الكلمات في OpenAI Translate وOpenAI Live وPalabra، فلا تُرسَل إليها.",
       "byModel": "حسب النموذج",
       "byModelNote": "حسب النموذج: لا يأخذ OpenAI الخلفية إلا مع نماذج التفريغ الأقدم؛ ولا يأخذ Gemini Live المصطلحات إلا مع gemini-3.8-live؛ ولا يقرأ هذا الجهاز القائمة إلا مع مترجميه من النماذج اللغوية الكبيرة.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "استيراد CSV",
+      "csvHint": "استخدم ملف CSV المُصدَّر كقالب. أضف صفًا لكل لغة ترجمة (مثل zh وja وen).",
+      "csvExport": "تصدير CSV",
+      "csvConfirm": "تطبيق الاستيراد",
+      "csvCounts": "جديد {{added}} · تم تحديثه {{updated}} · دون تغيير {{unchanged}}",
+      "csvUpdates": "مراجعة التحديثات",
+      "csvDone": "تم استيراد المسرد.",
+      "csvReadError": "افتح ملف CSV بترميز UTF-8.",
+      "csvHeaderError": "السطر {{line}}: تحقق من أسماء الأعمدة بمقارنتها بملف CSV مُصدَّر.",
+      "csvRowError": "السطر {{line}}: أدخل الصيغة المكتوبة وتحقق من عدد الأعمدة.",
+      "csvSyntaxError": "السطر {{line}}: تحقق من علامات الاقتباس في CSV.",
+      "csvSaveError": "تعذر حفظ المسرد. حاول مرة أخرى."
     },
     "textModel": {
       "automatic": "تلقائي",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "أُغلق التطبيق أثناء جلسة. يمكنك الاطلاع على الجزء المحفوظ في السجل.",
     "title": "السجل",
     "back": "رجوع",
     "search": "البحث في السجل",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "تُكتب الآن ملاحظات «{{title}}». هل تريد الخروج على أي حال؟ ستُعلَّم بأنها أُلغيت.",
-    "unnamed": "تُكتب الملاحظات الآن. هل تريد الخروج على أي حال؟ ستُعلَّم بأنها أُلغيت.",
+    "named": "تُكتب الملاحظات لـ «{{title}}». هل تريد الإغلاق الآن وإلغاءها، أم الانتظار حتى تكتمل ثم الإغلاق، أم البقاء في التطبيق؟",
+    "unnamed": "تُكتب الملاحظات. هل تريد الإغلاق الآن وإلغاءها، أم الانتظار حتى تكتمل ثم الإغلاق، أم البقاء في التطبيق؟",
     "quit": "خروج",
-    "stay": "البقاء"
+    "stay": "البقاء",
+    "wait": "انتظار اكتمال الملاحظات",
+    "waitingNamed": "جارٍ انتظار اكتمال ملاحظات «{{title}}». سيُغلق التطبيق بعد اكتمالها.",
+    "waitingUnnamed": "جارٍ انتظار اكتمال الملاحظات. سيُغلق التطبيق بعد اكتمالها.",
+    "waitingStatus": "جارٍ إنشاء الملاحظات…",
+    "stayInApp": "البقاء في التطبيق",
+    "failed": "تعذّر إكمال الملاحظات. لا يزال التطبيق مفتوحًا.",
+    "failedDetail": "أُلغي الإغلاق التلقائي. يمكنك البقاء في التطبيق ومراجعة الملاحظات."
   },
   "liveNotes": {
     "title": "ملاحظات مباشرة",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

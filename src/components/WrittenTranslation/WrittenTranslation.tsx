@@ -9,19 +9,15 @@ import { useRunPhase } from '../../app/useRun';
 import { useFaceToFaceStore } from '../../stores/faceToFaceStore';
 import { englishLanguageName, languageLabel } from '../../lib/language/label';
 import { writtenLanguages } from '../../lib/writtenTranslation/service';
+import { BAILIAN_MODELS } from '../../lib/writtenTranslation/models';
 import { copyToClipboard } from '../../utils/conversationExport';
 import ScreenshotPanel from './ScreenshotPanel';
+import { WrittenTranslationModels } from './WrittenTranslationModels';
 import './WrittenTranslation.scss';
 
 interface Props { onReturn?: () => void; returnLabel?: string }
 
 const QUICK_LANGUAGES = ['zh', 'en', 'ja'];
-const PROVIDERS = ['bailian', 'openai', 'openai_compatible'] as const;
-const BAILIAN_MODELS: Record<string, string> = {
-  'qwen-mt-flash': 'Qwen-MT Flash',
-  'qwen-mt-plus': 'Qwen-MT Plus',
-  'qwen-mt-lite': 'Qwen-MT Lite',
-};
 
 interface LanguagePickerProps {
   value: string;
@@ -160,8 +156,6 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
   const setText = useWrittenTranslationStore(s => s.setText);
   const setSource = useWrittenTranslationStore(s => s.setSource);
   const setTarget = useWrittenTranslationStore(s => s.setTarget);
-  const setProvider = useWrittenTranslationStore(s => s.setProvider);
-  const setModel = useWrittenTranslationStore(s => s.setModel);
   const translate = useWrittenTranslationStore(s => s.translate);
   const stop = useWrittenTranslationStore(s => s.stop);
   const clear = useWrittenTranslationStore(s => s.clear);
@@ -228,6 +222,10 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
     setScreenshot(null);
     sourceTextRef.current?.focus();
   };
+  const openScreenshot = (file?: File) => {
+    setSettingsOpen(false);
+    setScreenshot({ id: ++sequence.current, file });
+  };
   const insertRecognized = (recognized: string) => {
     // The user may have edited the draft while the image was being recognized.
     const draft = useWrittenTranslationStore.getState();
@@ -279,24 +277,13 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
           />
         </div>
         <button className="written-translation__service-toggle" type="button"
-          aria-label={`${t('writtenTranslation.currentService', 'Translation service')}: ${serviceSummary}`}
+          aria-label={`${t('writtenTranslation.models.title', 'Text and screenshot translation')}: ${serviceSummary}`}
+          disabled={!!screenshot}
           title={serviceSummary} aria-expanded={settingsOpen} onClick={() => setSettingsOpen(open => !open)}>
-          <Settings2 size={15} aria-hidden="true" /><span>{serviceSummary}</span>
+          <Settings2 size={15} aria-hidden="true" /><span>{t('writtenTranslation.models.title', 'Models')} · {serviceSummary}</span>
         </button>
       </div>
-      {settingsOpen && <div className="written-translation__settings">
-        <label>{t('writtenTranslation.provider', 'Provider')}
-          <select value={provider} onChange={e => setProvider(e.target.value as typeof provider)}>
-            {PROVIDERS.map(value => <option key={value} value={value}>{nameOfProvider(value)}</option>)}
-          </select>
-        </label>
-        <label>{t('writtenTranslation.model', 'Model')}
-          {provider === 'bailian' ? <select value={model} onChange={e => setModel(e.target.value)}>
-            {Object.entries(BAILIAN_MODELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select> : <input value={model} onChange={e => setModel(e.target.value)} />}
-        </label>
-        <p>{t('writtenTranslation.sharedCredentials', 'Uses the provider credentials already saved in account settings.')} <button type="button" onClick={() => navigateToSettings('accounts')}>{t('writtenTranslation.accountSettings', 'Open account settings')}</button></p>
-      </div>}
+      {settingsOpen && <div className="written-translation__settings"><WrittenTranslationModels inFlight={recognizing} translationInFlight={busy} /></div>}
 
       <div className="written-translation__columns">
         <section ref={draftCard} className="written-translation__input-card" aria-labelledby="written-translation-source-heading"
@@ -306,7 +293,7 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
               ?? Array.from(event.clipboardData.items ?? []).find(item => item.kind === 'file' && item.type.startsWith('image/'))?.getAsFile();
             if (!file) return;
             event.preventDefault();
-            if (!busy && !recognizing) setScreenshot({ id: ++sequence.current, file });
+            if (!busy && !recognizing) openScreenshot(file);
           }}>
           <h2 id="written-translation-source-heading">{t('writtenTranslation.source', 'Original text')}</h2>
           <textarea dir="auto" rows={2} ref={sourceTextRef} className="written-translation__source-text"
@@ -323,7 +310,7 @@ export default function WrittenTranslation({ onReturn, returnLabel }: Props) {
               {!busy && <kbd aria-hidden="true">Ctrl ↵</kbd>}
             </button>
             {screenshotAvailable && <button type="button" aria-expanded={!!screenshot} aria-controls="written-screenshot-panel" disabled={busy}
-              onClick={() => screenshot ? closeScreenshot() : setScreenshot({ id: ++sequence.current })}>
+              onClick={() => screenshot ? closeScreenshot() : openScreenshot()}>
               <ImagePlus size={15} aria-hidden="true" />{t('writtenTranslation.screenshot.title')}
             </button>}
             {(text || result) && <button type="button" onClick={() => { clear(); sourceTextRef.current?.focus(); }}>

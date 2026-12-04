@@ -34,6 +34,7 @@ import { reportError, reportWarning, describeCause } from '../lib/diagnostics/re
 import { persistSetting } from '../services/persistSetting';
 import { setUsageSharing } from '../lib/usageSharing';
 import { isThemeSetting, type ThemeSetting } from '../lib/theme/theme';
+import type { CategoryId } from '../components/SettingsPage/categories';
 
 /** Map a native readiness reason to its user-facing message. Verbatim port of
  * the messages the inline LOCAL_NATIVE gate produced. */
@@ -261,6 +262,10 @@ export interface SettingsStore {
 
   // Navigation state
   settingsNavigationTarget: string | null;
+  /** The selected Settings category, shared with the app's agent navigation surface. */
+  settingsActiveCategory: CategoryId | null;
+  /** Last Settings category committed by the mounted page; used as a renderer acknowledgement. */
+  settingsRenderedCategory: CategoryId | null;
   /** Ephemeral: raised by a surface that wants the title-bar account popover
    *  opened (the provider sign-in notice does). Never persisted — AccountButton
    *  reads it, opens the popover, and immediately clears it back to false. */
@@ -408,6 +413,8 @@ export interface SettingsStore {
   getProcessedLocalPrompt: (forParticipant?: boolean) => string;
   createSessionConfig: (systemInstructions: string) => SessionConfig;
   navigateToSettings: (target: string | null) => void;
+  setSettingsActiveCategory: (category: CategoryId | null) => void;
+  setSettingsRenderedCategory: (category: CategoryId | null) => void;
   setEngineSlotTarget: (t: { dir: string; stage: Stage } | null) => void;
   setAccountPopoverRequested: (next: boolean) => void;
   setAuthOverlay: (next: AuthOverlayKind, reason?: AuthOverlayReason) => void;
@@ -493,6 +500,8 @@ const useSettingsStore = create<SettingsStore>()(
     availableModels: [],
 
     settingsNavigationTarget: null,
+    settingsActiveCategory: null,
+    settingsRenderedCategory: null,
     engineSlotTarget: null,
     accountPopoverRequested: false,
     authOverlay: null,
@@ -989,6 +998,8 @@ const useSettingsStore = create<SettingsStore>()(
     navigateToSettings: (target) => {
       set({settingsNavigationTarget: target});
     },
+    setSettingsActiveCategory: (category) => set({ settingsActiveCategory: category }),
+    setSettingsRenderedCategory: (category) => set({ settingsRenderedCategory: category }),
 
     setEngineSlotTarget: (t: { dir: string; stage: Stage } | null) => {
       set({engineSlotTarget: t});

@@ -1963,7 +1963,7 @@
     "lockedLine": "A session is running. Languages, the line-up, the word list, models and keys are locked; audio, display and the rest can be changed.",
     "categories": {
       "lineup": "Languages and line-up",
-      "words": "Word list and background",
+      "words": "Word list",
       "accounts": "Accounts and keys",
       "models": "Local models and storage",
       "audio": "Audio",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "language, languages, speech mode, push to talk, transcription, translation, speech, voice, provider, model, line-up",
-      "words": "word list, terms, glossary, background",
+      "words": "word list, terms, glossary",
       "accounts": "account, api key, keys, credential, Alibaba Cloud, Bailian",
       "models": "models, download, storage, delete, disk",
       "audio": "microphone, noise suppression, echo, speaker, headphones, monitor, passthrough, virtual microphone, system audio",
@@ -2176,7 +2176,7 @@
       "targetLanguage": "Translation language",
       "heardAs": "Often heard as",
       "background": "Session background",
-      "backgroundHint": "What the session is about: an agenda, a topic, who takes part.",
+      "backgroundHint": "Optional. Add the agenda or participants for this meeting only.",
       "remove": "Remove",
       "addRow": "Add a row",
       "paste": "Paste several: one per line, \"written\" or \"written = translation\"",
@@ -2186,7 +2186,19 @@
       "thisDevice": "This device",
       "others": "OpenAI Translate, OpenAI Live and Palabra have no place for a word list; they get none.",
       "byModel": "Depends on model",
-      "byModelNote": "Depends on model: OpenAI takes the background with its older transcription models only; Gemini Live takes the terms with gemini-3.8-live only; this device reads the list with its large language model translators only."
+      "byModelNote": "Depends on model: OpenAI takes the background with its older transcription models only; Gemini Live takes the terms with gemini-3.8-live only; this device reads the list with its large language model translators only.",
+      "csvImport": "Import CSV",
+      "csvHint": "Use the exported CSV as a template. Add a row for each translation language (e.g. zh, ja, en).",
+      "csvExport": "Export CSV",
+      "csvConfirm": "Apply import",
+      "csvCounts": "New {{added}} · Updated {{updated}} · Unchanged {{unchanged}}",
+      "csvUpdates": "Review updates",
+      "csvDone": "Glossary imported.",
+      "csvReadError": "Open a UTF-8 CSV file.",
+      "csvHeaderError": "Line {{line}}: Check the column names against an exported CSV.",
+      "csvRowError": "Line {{line}}: Enter a written form and check the number of columns.",
+      "csvSyntaxError": "Line {{line}}: Check the quotation marks in the CSV.",
+      "csvSaveError": "Could not save the glossary. Try again."
     },
     "textModel": {
       "automatic": "Automatic",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "The app closed during a session. The saved part is available in History.",
     "title": "History",
     "back": "Back",
     "search": "Search History",
@@ -2541,10 +2554,17 @@
     "notesExplainCompatible": "The configured endpoint receives transcript text, sentence numbers, speaker labels and word-list spellings. Live updates also include the notes so far."
   },
   "notesQuit": {
-    "named": "Notes are being written for “{{title}}”. Quit anyway? They will be marked cancelled.",
-    "unnamed": "Notes are being written. Quit anyway? They will be marked cancelled.",
+    "named": "Notes are being written for “{{title}}”. Quit now and cancel them, wait for them to finish, then quit, or stay in the app?",
+    "unnamed": "Notes are being written. Quit now and cancel them, wait for them to finish, then quit, or stay in the app?",
     "quit": "Quit",
-    "stay": "Stay"
+    "stay": "Stay",
+    "wait": "Wait for notes",
+    "waitingNamed": "Waiting for notes for “{{title}}” to finish. The app will close when they are done.",
+    "waitingUnnamed": "Waiting for notes to finish. The app will close when they are done.",
+    "waitingStatus": "Writing notes…",
+    "stayInApp": "Stay in app",
+    "failed": "Notes could not be completed. The app is still open.",
+    "failedDetail": "Automatic exit was cancelled. You can stay in the app and check the notes."
   },
   "liveNotes": {
     "title": "Live notes",
@@ -2624,6 +2644,19 @@
     "outputHint": "Your translation will appear here.",
     "cancelled": "Translation stopped. You can try again.",
     "currentService": "Translation service",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "The selected provider handles both text translation and screenshot recognition. Each provider remembers its two models.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Service provider",
+      "translationModel": "Written translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    },
     "searchLanguages": "Search languages",
     "noLanguagesFound": "No languages found",
     "swappedPreview": "Languages swapped. This is a preview; it has not been translated again.",
@@ -2641,7 +2674,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,7 +2686,7 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",

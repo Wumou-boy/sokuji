@@ -1963,7 +1963,7 @@
     "lockedLine": "ఒక సెషన్ నడుస్తోంది. భాషలు, లైన్-అప్, పదాల జాబితా, మోడల్‌లు, కీలు లాక్ అయ్యాయి; ఆడియో, ప్రదర్శన మిగతావి మార్చవచ్చు.",
     "categories": {
       "lineup": "భాషలు, లైన్-అప్",
-      "words": "పదాల జాబితా, నేపథ్యం",
+      "words": "పదాల జాబితా",
       "accounts": "ఖాతాలు, కీలు",
       "models": "స్థానిక మోడల్‌లు, నిల్వ",
       "audio": "ఆడియో",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "భాష, భాషలు, మాట్లాడే విధానం, నొక్కి మాట్లాడండి, లిప్యంతరీకరణ, అనువాదం, ప్రసంగం, గొంతు, ప్రొవైడర్, మోడల్, లైన్-అప్",
-      "words": "పదాల జాబితా, పదాలు, పదకోశం, నేపథ్యం",
+      "words": "పదాల జాబితా, పదాలు, పదకోశం",
       "accounts": "ఖాతా, సైన్ ఇన్, API కీ, కీలు, ఆధారాలు, బ్యాలెన్స్",
       "models": "మోడల్‌లు, డౌన్‌లోడ్, నిల్వ, తొలగించు, డిస్క్",
       "audio": "మైక్రోఫోన్, శబ్ద నియంత్రణ, ప్రతిధ్వని, స్పీకర్, హెడ్‌ఫోన్‌లు, మానిటర్, పాస్‌త్రూ, వర్చువల్ మైక్రోఫోన్, సిస్టమ్ ఆడియో",
@@ -2175,7 +2175,7 @@
       "translation": "అనువాదం",
       "heardAs": "తరచుగా ఇలా వినిపిస్తుంది",
       "background": "సెషన్ నేపథ్యం",
-      "backgroundHint": "సెషన్ దేని గురించి: అజెండా, విషయం, ఎవరు పాల్గొంటారు.",
+      "backgroundHint": "ఐచ్ఛికం. ఈ సమావేశానికి మాత్రమే అజెండా లేదా పాల్గొనేవారి పేర్లు.",
       "remove": "తొలగించు",
       "addRow": "వరుసను జోడించు",
       "paste": "కొన్నింటిని ఒకేసారి అతికించండి: పంక్తికి ఒకటి, \"రాసే విధం\" లేదా \"రాసే విధం = అనువాదం\"",
@@ -2186,7 +2186,19 @@
       "others": "OpenAI Translate, OpenAI Live, Palabraలో పదజాబితాకు చోటు లేదు; వాటికి ఏమీ పంపబడదు.",
       "byModel": "మోడల్‌పై ఆధారపడుతుంది",
       "byModelNote": "మోడల్‌పై ఆధారపడుతుంది: OpenAI నేపథ్యాన్ని తన పాత ట్రాన్స్‌క్రిప్షన్ మోడళ్లతో మాత్రమే తీసుకుంటుంది; Gemini Live పదాలను gemini-3.8-live‌తో మాత్రమే తీసుకుంటుంది; ఈ పరికరం జాబితాను తన పెద్ద భాషా మోడల్ అనువాదకాలతో మాత్రమే చదువుతుంది.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "CSVని దిగుమతి చేయండి",
+      "csvHint": "ఎగుమతి చేసిన CSVని నమూనాగా ఉపయోగించండి. ప్రతి అనువాద భాషకు ఒక వరుసను జోడించండి (ఉదా. zh, ja, en).",
+      "csvExport": "CSVని ఎగుమతి చేయండి",
+      "csvConfirm": "దిగుమతిని వర్తింపజేయండి",
+      "csvCounts": "కొత్తవి {{added}} · నవీకరించినవి {{updated}} · మారనివి {{unchanged}}",
+      "csvUpdates": "నవీకరణలను సమీక్షించండి",
+      "csvDone": "పదకోశం దిగుమతి అయింది.",
+      "csvReadError": "UTF-8 CSV ఫైల్‌ను తెరవండి.",
+      "csvHeaderError": "వరుస {{line}}: ఎగుమతి చేసిన CSVతో నిలువు వరుస పేర్లను సరిపోల్చండి.",
+      "csvRowError": "వరుస {{line}}: లిఖిత రూపాన్ని నమోదు చేసి నిలువు వరుసల సంఖ్యను తనిఖీ చేయండి.",
+      "csvSyntaxError": "వరుస {{line}}: CSVలోని కొటేషన్ గుర్తులను తనిఖీ చేయండి.",
+      "csvSaveError": "పదకోశాన్ని సేవ్ చేయలేకపోయాం. మళ్లీ ప్రయత్నించండి."
     },
     "textModel": {
       "automatic": "స్వయంచాలకం",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "సెషన్ సమయంలో యాప్ మూసివేయబడింది. సేవ్ చేసిన భాగం చరిత్రలో అందుబాటులో ఉంది.",
     "title": "చరిత్ర",
     "back": "వెనుకకు",
     "search": "చరిత్రలో వెతకండి",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "“{{title}}” కోసం గమనికలు రాస్తోంది. అయినా నిష్క్రమించాలా? అవి రద్దయినవిగా గుర్తించబడతాయి.",
-    "unnamed": "గమనికలు రాస్తోంది. అయినా నిష్క్రమించాలా? అవి రద్దయినవిగా గుర్తించబడతాయి.",
+    "named": "“{{title}}” కోసం గమనికలు రాస్తున్నారు. ఇప్పుడే నిష్క్రమించి వాటిని రద్దు చేయాలా, పూర్తయ్యే వరకు వేచి తర్వాత నిష్క్రమించాలా, లేదా యాప్‌లో ఉండాలా?",
+    "unnamed": "గమనికలు రాస్తున్నారు. ఇప్పుడే నిష్క్రమించి వాటిని రద్దు చేయాలా, పూర్తయ్యే వరకు వేచి తర్వాత నిష్క్రమించాలా, లేదా యాప్‌లో ఉండాలా?",
     "quit": "నిష్క్రమించు",
-    "stay": "ఉండు"
+    "stay": "ఉండు",
+    "wait": "గమనికలు పూర్తయ్యే వరకు వేచి ఉండండి",
+    "waitingNamed": "“{{title}}” కోసం గమనికలు పూర్తయ్యే వరకు వేచి ఉంది. పూర్తయ్యాక యాప్ మూసివేయబడుతుంది.",
+    "waitingUnnamed": "గమనికలు పూర్తయ్యే వరకు వేచి ఉంది. పూర్తయ్యాక యాప్ మూసివేయబడుతుంది.",
+    "waitingStatus": "గమనికలు రాస్తోంది…",
+    "stayInApp": "యాప్‌లో ఉండండి",
+    "failed": "గమనికలు పూర్తి కాలేదు. యాప్ ఇంకా తెరిచి ఉంది.",
+    "failedDetail": "ఆటోమేటిక్‌గా మూసివేయడం రద్దయింది. యాప్‌లో ఉండి గమనికలను తనిఖీ చేయవచ్చు."
   },
   "liveNotes": {
     "title": "లైవ్ గమనికలు",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

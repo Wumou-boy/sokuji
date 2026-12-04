@@ -1,9 +1,6 @@
 // src/components/SettingsPage/WordsCategory.tsx
 //
-// "Word list and background" (spec §9): one table for the whole app — written as (required), translation, often
-// heard as — and the session background beside it, both sent to each service at the start of a session in the field
-// it has for them. A small table says which services use which column. Locked during a session, like the line-up:
-// what is sent is read at the start.
+// Shared terms are stored across sessions. A meeting's optional agenda is entered on the meeting page.
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Plus, Trash2 } from 'lucide-react';
@@ -12,6 +9,7 @@ import { WORD_LIMITS } from '../../lib/words/forService';
 import { TEXT_MODEL_PROVIDERS } from '../../lib/textModel/ids';
 import FormInput from '../Settings/shared/FormInput';
 import type { CategoryBodyProps } from './SettingsPage';
+import { GlossaryFiles } from './GlossaryFiles';
 import './WordsCategory.scss';
 
 /** The services' own names: brands, not words to translate. "This device" is the local engines. */
@@ -33,10 +31,8 @@ export function parsePasted(text: string): WordEntry[] {
 export function WordsCategory({ locked }: CategoryBodyProps) {
   const { t } = useTranslation();
   const entries = useWordList((s) => s.entries);
-  const background = useWordList((s) => s.background);
   const loaded = useWordList((s) => s.loaded);
   const [rows, setRows] = useState<Draft[]>(() => entries.map(toDraft));
-  const [backgroundDraft, setBackgroundDraft] = useState(background);
   const [pasted, setPasted] = useState('');
 
   useEffect(() => { if (!loaded) void useWordList.getState().load(); }, [loaded]);
@@ -45,7 +41,6 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
   useEffect(() => {
     setRows((now) => (JSON.stringify(normaliseEntries(now)) === JSON.stringify(entries) ? now : entries.map(toDraft)));
   }, [entries]);
-  useEffect(() => { setBackgroundDraft(background); }, [background]);
 
   const save = (next: Draft[]) => {
     setRows(next);
@@ -60,11 +55,11 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
   };
 
   const byModel = t('settingsPage.wordList.byModel', 'Depends on model');
+  const targetLanguageLabel = t('settingsPage.wordList.targetLanguage', 'Translation language');
   const columnName: Record<string, string> = {
     terms: t('settingsPage.wordList.written', 'Written as'),
     translations: t('settingsPage.wordList.translation', 'Translation'),
     heardAs: t('settingsPage.wordList.heardAs', 'Often heard as'),
-    targetLanguage: t('settingsPage.wordList.targetLanguage', 'Translation language'),
     background: t('settingsPage.wordList.background', 'Session background'),
   };
 
@@ -79,7 +74,7 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
           <tr>
             <th scope="col">{columnName.terms}</th>
             <th scope="col">{columnName.translations}</th>
-            <th scope="col">{columnName.targetLanguage}</th>
+            <th scope="col">{targetLanguageLabel}</th>
             <th scope="col">{columnName.heardAs}</th>
             <th scope="col"><span className="visually-hidden">{t('settingsPage.wordList.remove', 'Remove')}</span></th>
           </tr>
@@ -90,7 +85,7 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
               {(['written', 'translation', 'targetLanguage', 'heardAs'] as const).map((field) => (
                 <td key={field}>
                   <FormInput
-                    aria-label={`${field === 'written' ? columnName.terms : field === 'translation' ? columnName.translations : field === 'targetLanguage' ? columnName.targetLanguage : columnName.heardAs} ${i + 1}`}
+                    aria-label={`${field === 'written' ? columnName.terms : field === 'translation' ? columnName.translations : field === 'targetLanguage' ? targetLanguageLabel : columnName.heardAs} ${i + 1}`}
                     value={r[field]} disabled={locked} spellCheck={false}
                     onChange={(e) => edit(i, field, e.target.value)} onBlur={() => save(rows)}
                   />
@@ -106,10 +101,13 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
           ))}
         </tbody>
       </table>
-      <button type="button" className="model-row__btn words-category__add" disabled={locked}
-        onClick={() => setRows([...rows, { written: '', translation: '', targetLanguage: '', heardAs: '' }])}>
-        <Plus size={14} aria-hidden="true" /> {t('settingsPage.wordList.addRow', 'Add a row')}
-      </button>
+      <div className="words-category__actions">
+        <button type="button" className="model-row__btn" disabled={locked}
+          onClick={() => setRows([...rows, { written: '', translation: '', targetLanguage: '', heardAs: '' }])}>
+          <Plus size={14} aria-hidden="true" /> {t('settingsPage.wordList.addRow', 'Add a row')}
+        </button>
+        <GlossaryFiles entries={entries} locked={locked} loaded={loaded} />
+      </div>
 
       <div className="words-category__paste">
         <label htmlFor="words-paste">{t('settingsPage.wordList.paste', 'Paste several: one per line, "written" or "written = translation"')}</label>
@@ -117,13 +115,6 @@ export function WordsCategory({ locked }: CategoryBodyProps) {
         <button type="button" className="model-row__btn" disabled={locked || !pasted.trim()} onClick={() => void addPasted()}>
           {t('settingsPage.wordList.addPasted', 'Add these')}
         </button>
-      </div>
-
-      <div className="words-category__background">
-        <label htmlFor="words-background">{columnName.background}</label>
-        <small>{t('settingsPage.wordList.backgroundHint', 'What the session is about: an agenda, a topic, who takes part.')}</small>
-        <textarea id="words-background" rows={4} value={backgroundDraft} disabled={locked}
-          onChange={(e) => setBackgroundDraft(e.target.value)} onBlur={() => void useWordList.getState().setBackground(backgroundDraft)} />
       </div>
 
       <table className="words-category__usage">

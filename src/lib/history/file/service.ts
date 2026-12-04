@@ -50,10 +50,10 @@ export async function fileRecognitionFromStores(): Promise<FileRecognitionServic
     if (provider.kind === 'managed') throw new Error(`The settings of ${id} could not be loaded`);
     return { missing: 'no-key' };
   }
-  // The word list as a session reads it at start: what the user has now.
+  // File recognition is an independent task: retain glossary terms, but never carry over a meeting background.
   if (!useWordList.getState().loaded) await useWordList.getState().load();
-  const { entries, background } = useWordList.getState();
-  const words: SessionWords = { entries, background };
+  const { entries } = useWordList.getState();
+  const words: SessionWords = { entries, background: '' };
   const spec = (provider.fileRecognition as (s: unknown, k: unknown, w: SessionWords) => FileRecognitionSpec | { missing: 'no-key' })(entry.settings, entry.credentials, words);
   if ('missing' in spec || !('hosted' in spec)) return spec;
   // Kizuna AI's service takes the sign-in for a key, and charges the payer hosted notes name.

@@ -1,8 +1,11 @@
 # Local agent control on Windows
 
-Start the Windows portable app with `& '.\AED Translator.exe' --agent-control`. The command interface
-is disabled by default. It uses a Windows named pipe and a temporary credential
-in the app's current user-data directory. A normal launch does not accept agent
+The command interface is disabled by default. To enable it while Sokuji is
+already running, launch the same installed executable again with
+`--agent-control`, for example `& 'C:\Program Files\Sokuji\AED Translator.exe' --agent-control`.
+Electron forwards that exact-executable launch to the running app, which starts
+an authenticated Windows named pipe in its current user-data directory. A
+normal launch and the diagnostics-only launch do not accept general agent
 commands.
 
 To package the Windows portable app, set `AED_WINDOWS_PORTABLE=1` when running
@@ -25,7 +28,28 @@ sokuji-agent start
 sokuji-agent captions --limit 10
 sokuji-agent stop
 sokuji-agent logs list --limit 20
+sokuji-agent settings open words
+sokuji-agent meeting background
+sokuji-agent settings status
+sokuji-agent glossary import .\terms.csv
+sokuji-agent glossary import .\terms.csv --apply
+sokuji-agent glossary export .\terms-export.csv
 ```
+
+`meeting background` reports whether the active online meeting service supports an agenda and whether a draft exists. Pipe UTF-8 text to `meeting background --stdin` to set it, or an empty string to clear it. A successful Start consumes the draft. It is kept in memory only.
+
+`settings open <category>` opens the selected Settings category and restores,
+shows, and focuses the existing app window. Categories are `lineup`, `words`,
+`accounts`, `written-models`, `models`, `audio`, `display`, `history`, `usage`, and `general`.
+`settings status` reads the current category and does not focus or show the
+window.
+
+`glossary import <file>` reads a UTF-8 CSV and previews it without changing the
+glossary. Add `--apply` to commit the import. The CLI reports numeric summary
+fields only. `glossary export <file>` writes the current glossary as UTF-8 with
+a BOM, refuses to overwrite an existing file, and prints only the output path
+and byte and entry counts. CSV is sent through the existing authenticated local pipe and
+is limited by its request and response frame sizes.
 
 `usage summary` reads the current month by default. It returns current and recent
 session Token counts, monthly use and the latest free-quota snapshots. It makes
@@ -118,5 +142,7 @@ without the flag or the CLI is using the wrong profile.
 node scripts/sokuji-agent.cjs text status
 node scripts/sokuji-agent.cjs text result
 ```
+
+`text models` reports the current provider and its two models. Selecting a provider restores that provider's text and screenshot OCR selections for the next request. For example, `text models --provider bailian --model qwen-mt-plus --ocr-model qwen3.5-ocr` configures Bailian. A compatible server requires its own vision model ID for screenshots. Use `settings open written-models` to show the same controls in the app.
 
 The first command submits using the selected text provider and returns immediately. Poll status for completion, or use `text cancel` to stop. Status contains request state and reported usage. Only `text result` returns the translated contents. To keep a translation in local History, use **Save** on the text tab. To resume the live view, use `mode meeting` or `mode face-to-face`.

@@ -11,8 +11,12 @@ const fixture = vi.hoisted(() => ({
   image: vi.fn(),
   clipboard: vi.fn(),
   snip: vi.fn(),
+  resolveRoute: vi.fn(),
 }));
-vi.mock('../../lib/writtenTranslation/screenshotOcr', () => ({ recognizeScreenshot: fixture.inspect }));
+vi.mock('../../lib/writtenTranslation/screenshotOcr', () => ({
+  recognizeScreenshot: fixture.inspect,
+  resolveScreenshotOcrRoute: fixture.resolveRoute,
+}));
 vi.mock('../../lib/writtenTranslation/screenshotInput', () => ({
   canStartScreenSnip: () => true, startScreenSnip: fixture.snip,
   readClipboardScreenshot: fixture.clipboard, screenshotDataUrl: fixture.image,
@@ -20,10 +24,10 @@ vi.mock('../../lib/writtenTranslation/screenshotInput', () => ({
 vi.mock('../../lib/writtenTranslation/service', () => ({
   writtenLanguages: () => ['zh', 'en', 'ja'], defaultWrittenModel: () => 'qwen-mt-flash', translateWritten: fixture.translate,
 }));
-vi.mock('../../stores/providerStore', () => ({
-  useProviderStore: (selector: (s: unknown) => unknown) =>
-    selector({ entries: { qwen_livetranslate: { settings: { connection: fixture.route } } } }),
-}));
+vi.mock('../../stores/providerStore', () => {
+  const getState = () => ({ entries: { qwen_livetranslate: { settings: { connection: fixture.route } } } });
+  return { useProviderStore: Object.assign((select: (s: unknown) => unknown) => select(getState()), { getState }) };
+});
 vi.mock('../../stores/settingsStore', () => ({ useNavigateToSettings: () => vi.fn() }));
 vi.mock('../../app/useRun', () => ({ useRunPhase: () => 'idle' }));
 vi.mock('../../stores/faceToFaceStore', () => ({ useFaceToFaceStore: (s: (v: unknown) => unknown) => s({ phase: 'idle', mode: 'meeting' }) }));
@@ -41,12 +45,76 @@ beforeEach(async () => {
   vi.stubGlobal('electron', { invoke: vi.fn() });
   fixture.route = 'bailian-cn';
   fixture.image.mockResolvedValue(image);
-  draft.setState({ cards: [], text: '', result: '', source: 'en', target: 'zh', phase: 'idle', error: null });
+  fixture.resolveRoute.mockImplementation(async (provider: string) => {
+    if (fixture.route === 'intl') throw new Error('No selected route');
+    return { baseUrl: provider === 'openai' ? 'https://api.openai.com/v1'
+      : provider === 'openai_compatible' ? 'https://models.example.internal/custom/v1'
+      : fixture.route === 'bailian-workspace' ? 'https://dashscope.aliyuncs.com/compatible-mode/v1'
+        : 'https://dashscope.aliyuncs.com/compatible-mode/v1', usageProvider: provider };
+  });
+  draft.setState({ provider: 'bailian', model: 'qwen-mt-flash', ocrModel: 'qwen-vl-ocr', cards: [], text: '', result: '', source: 'en', target: 'zh', phase: 'idle', error: null });
 });
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('screenshot translation in the text workspace', () => {
+  it('switches the OCR model beside the loaded screenshot without replacing its image or text draft', async () => {
+    fixture.inspect.mockResolvedValue('Recognized words');
+    fixture.clipboard.mockResolvedValue(image);
+    render(<WrittenTranslation />);
+    fireEvent.change(field(), { target: { value: 'Existing text draft' } });
+    fireEvent.click(btn('Screenshot translation'));
+    fireEvent.click(btn('Paste image'));
+    expect(await screen.findByRole('img', { name: 'Screenshot to recognize' })).toHaveAttribute('src', image);
+    expect(screen.getByText(/Screenshot OCR model/)).toBeInTheDocument();
+    expect(screen.getByText('Qwen VL OCR')).toBeInTheDocument();
+    fireEvent.click(btn('Change models'));
+    fireEvent.change(screen.getByRole('combobox', { name: 'Screenshot OCR model' }), { target: { value: 'qwen3.5-ocr' } });
+    expect(screen.getByText('Qwen3.5 OCR', { selector: 'strong' })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'Screenshot to recognize' })).toHaveAttribute('src', image);
+    expect(field()).toHaveValue('Existing text draft');
+    await screen.findByText(/Recognition destination: Alibaba Bailian/);
+    fireEvent.click(btn('Recognize text'));
+    await waitFor(() => expect(field()).toHaveValue('Existing text draft\n\nRecognized words'));
+    expect(fixture.inspect.mock.calls[0][2]).toBe('qwen3.5-ocr');
+  });
+
+  it('shows the destination for the selected provider and sends only to that visible route', async () => {
+    fixture.inspect.mockResolvedValue('Recognized words');
+    fixture.clipboard.mockResolvedValue(image);
+    render(<WrittenTranslation />);
+    fireEvent.click(btn('Screenshot translation'));
+    fireEvent.click(btn('Paste image'));
+    expect(await screen.findByText(/Recognition destination: Alibaba Bailian · https:\/\/dashscope\.aliyuncs\.com/)).toBeInTheDocument();
+    act(() => draft.setState({ provider: 'openai', ocrModel: 'gpt-4o-mini' }));
+    expect(await screen.findByText(/Recognition destination: OpenAI · https:\/\/api\.openai\.com\/v1/)).toBeInTheDocument();
+    fireEvent.click(btn('Recognize text'));
+    await waitFor(() => expect(fixture.inspect).toHaveBeenCalledTimes(1));
+    expect(fixture.inspect.mock.calls[0][3]).toBe('openai');
+    expect(fixture.inspect.mock.calls[0][4]).toBe('https://api.openai.com/v1');
+  });
+
+  it('requires an explicit compatible vision model and shows the endpoint path before sending', async () => {
+    fixture.inspect.mockResolvedValue('Recognized words');
+    fixture.clipboard.mockResolvedValue(image);
+    render(<WrittenTranslation />);
+    act(() => draft.setState({ provider: 'openai_compatible', ocrModel: '' }));
+    fireEvent.click(btn('Screenshot translation'));
+    fireEvent.click(btn('Paste image'));
+    expect(await screen.findByText(/Recognition destination: OpenAI-Compatible Service · https:\/\/models\.example\.internal\/custom\/v1/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Recognize text' })).toBeNull();
+    fireEvent.click(btn('Change models'));
+    const modelInput = screen.getByRole('textbox', { name: 'Screenshot OCR model' });
+    expect(modelInput).toHaveValue('');
+    fireEvent.change(modelInput, { target: { value: 'vision-mini' } });
+    expect(await screen.findByRole('button', { name: 'Recognize text' })).toBeEnabled();
+    fireEvent.click(btn('Recognize text'));
+    await waitFor(() => expect(fixture.inspect).toHaveBeenCalledTimes(1));
+    expect(fixture.inspect.mock.calls[0][2]).toBe('vision-mini');
+    expect(fixture.inspect.mock.calls[0][3]).toBe('openai_compatible');
+    expect(fixture.inspect.mock.calls[0][4]).toBe('https://models.example.internal/custom/v1');
+  });
+
   it('previews locally, appends to the latest draft, and sends only reviewed text on explicit translate', async () => {
     let resolve!: (text: string) => void;
     fixture.inspect.mockImplementation(() => new Promise<string>(done => { resolve = done; }));
@@ -101,7 +169,7 @@ describe('screenshot translation in the text workspace', () => {
     render(<WrittenTranslation />);
     fireEvent.click(btn('Screenshot translation'));
     fireEvent.click(btn('Paste image'));
-    await screen.findByText(/configured Bailian workspace/);
+    await screen.findByText(/Recognition destination: Alibaba Bailian · https:\/\/dashscope\.aliyuncs\.com/);
     fireEvent.click(btn('Recognize text'));
     expect(await screen.findByRole('alert')).toHaveTextContent(/incomplete/i);
     expect(field()).toHaveValue('');

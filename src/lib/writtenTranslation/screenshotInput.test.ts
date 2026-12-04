@@ -48,6 +48,35 @@ describe('written translation screenshot input', () => {
     expect(decode).not.toHaveBeenCalled();
   });
 
+  it('allows JPEG display orientation to exchange the two validated axes', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 3, height: 2, close: vi.fn() })));
+    await expect(screenshotDataUrl(jpeg(2, 3))).resolves.toMatch(/^data:image\/jpeg/);
+    await expect(screenshotDataUrl(png(2, 3))).rejects.toThrow('could not be decoded');
+    await expect(screenshotDataUrl(jpeg(2, 4))).rejects.toThrow('could not be decoded');
+  });
+
+  it('applies the same rotated JPEG dimensions check with the Image fallback', async () => {
+    const revoke = vi.fn();
+    vi.stubGlobal('createImageBitmap', undefined);
+    vi.stubGlobal('URL', class extends URL {
+      static createObjectURL() { return 'blob:jpeg-preview'; }
+      static revokeObjectURL = revoke;
+    });
+    vi.stubGlobal('Image', class {
+      naturalWidth = 3;
+      naturalHeight = 2;
+      onload?: () => void;
+      set src(_url: string) { this.onload?.(); }
+    });
+    try {
+      await expect(screenshotDataUrl(jpeg())).resolves.toMatch(/^data:image\/jpeg/);
+      await expect(screenshotDataUrl(jpeg(4, 2))).rejects.toThrow('could not be decoded');
+      expect(revoke).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('reads only an explicitly supplied paste event or clipboard API result', async () => {
     vi.stubGlobal('createImageBitmap', vi.fn(async () => ({ width: 2, height: 3, close: vi.fn() })));
     const file = png();

@@ -1963,7 +1963,7 @@
     "lockedLine": "May tumatakbong session. Naka-lock ang mga wika, ang line-up, ang listahan ng salita, ang mga model at ang mga key; mababago ang audio, ang display at ang iba pa.",
     "categories": {
       "lineup": "Mga wika at line-up",
-      "words": "Listahan ng salita at background",
+      "words": "Listahan ng salita",
       "accounts": "Mga account at key",
       "models": "Mga lokal na model at storage",
       "audio": "Audio",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "wika, mga wika, speech mode, pindutin para magsalita, transkripsyon, salin, pagsasalita, boses, provider, model, line-up",
-      "words": "listahan ng salita, mga termino, glosaryo, background",
+      "words": "listahan ng salita, mga termino, glosaryo",
       "accounts": "account, mag-sign in, API key, mga key, kredensyal, balanse",
       "models": "mga model, i-download, storage, burahin, disk",
       "audio": "mikropono, pagpigil ng ingay, echo, speaker, headphones, monitor, passthrough, virtual na mikropono, audio ng system",
@@ -2175,7 +2175,7 @@
       "translation": "Salin",
       "heardAs": "Madalas marinig bilang",
       "background": "Background ng session",
-      "backgroundHint": "Tungkol saan ang session: isang agenda, isang paksa, sino ang kasali.",
+      "backgroundHint": "Opsyonal. Agenda o mga kalahok para sa pulong na ito lamang.",
       "remove": "Alisin",
       "addRow": "Magdagdag ng hilera",
       "paste": "Mag-paste ng ilan: isa bawat linya, \"isinusulat\" o \"isinusulat = salin\"",
@@ -2186,7 +2186,19 @@
       "others": "Walang lugar para sa listahan ng salita ang OpenAI Translate, OpenAI Live at Palabra; wala silang natatanggap.",
       "byModel": "Depende sa model",
       "byModelNote": "Depende sa model: kinukuha ng OpenAI ang background sa mas lumang transcription model nito lang; kinukuha ng Gemini Live ang mga termino sa gemini-3.8-live lang; binabasa ng device na ito ang listahan sa mga tagasaling large language model lang nito.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "Mag-import ng CSV",
+      "csvHint": "Gamitin ang na-export na CSV bilang template. Magdagdag ng isang row para sa bawat wika ng salin (hal. zh, ja, en).",
+      "csvExport": "Mag-export ng CSV",
+      "csvConfirm": "Ilapat ang import",
+      "csvCounts": "Bago {{added}} · Na-update {{updated}} · Walang pagbabago {{unchanged}}",
+      "csvUpdates": "Suriin ang mga update",
+      "csvDone": "Na-import ang talahuluganan.",
+      "csvReadError": "Magbukas ng UTF-8 CSV file.",
+      "csvHeaderError": "Linya {{line}}: tingnan ang mga pangalan ng column batay sa na-export na CSV.",
+      "csvRowError": "Linya {{line}}: maglagay ng nakasulat na anyo at tingnan ang bilang ng mga column.",
+      "csvSyntaxError": "Linya {{line}}: tingnan ang mga panipi sa CSV.",
+      "csvSaveError": "Hindi na-save ang talahuluganan. Subukan muli."
     },
     "textModel": {
       "automatic": "Awtomatiko",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "Nagsara ang app habang may session. Makikita sa History ang bahaging na-save.",
     "title": "Kasaysayan",
     "back": "Bumalik",
     "search": "Maghanap sa Kasaysayan",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "Isinusulat ang mga tala para sa “{{title}}”. Isara pa rin? Mamarkahan itong kinansela.",
-    "unnamed": "May isinusulat na mga tala. Isara pa rin? Mamarkahan itong kinansela.",
+    "named": "Isinusulat ang mga tala para sa “{{title}}”. Umalis ngayon at kanselahin ang mga ito, maghintay hanggang matapos saka umalis, o manatili sa app?",
+    "unnamed": "Isinusulat ang mga tala. Umalis ngayon at kanselahin ang mga ito, maghintay hanggang matapos saka umalis, o manatili sa app?",
     "quit": "Isara",
-    "stay": "Manatili"
+    "stay": "Manatili",
+    "wait": "Hintayin ang pagtatapos ng mga tala",
+    "waitingNamed": "Hinihintay matapos ang mga tala para sa “{{title}}”. Magsasara ang app kapag tapos na.",
+    "waitingUnnamed": "Hinihintay matapos ang mga tala. Magsasara ang app kapag tapos na.",
+    "waitingStatus": "Isinusulat ang mga tala…",
+    "stayInApp": "Manatili sa app",
+    "failed": "Hindi natapos ang mga tala. Nananatiling bukas ang app.",
+    "failedDetail": "Kinansela ang awtomatikong pagsasara. Maaari kang manatili sa app at tingnan ang mga tala."
   },
   "liveNotes": {
     "title": "Live na tala",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

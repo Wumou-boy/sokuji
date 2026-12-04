@@ -843,3 +843,13 @@
     min-height: 0;
   }
 }
+.meeting-background {
+  margin: 0 12px 6px;
+  font-size: 0.85rem;
+  summary { cursor: pointer; width: fit-content; }
+  textarea {
+    box-sizing: border-box; width: 100%; margin-top: 4px; padding: 6px 8px;
+    resize: vertical; font: inherit; background: vars.$bg-surface;
+    color: vars.$text-primary; border: 1px solid vars.$border-default; border-radius: 4px;
+  }
+}

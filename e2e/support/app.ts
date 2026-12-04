@@ -47,6 +47,8 @@ export function baseStorage(provider = 'fake'): Record<string, string> {
     // enhanced mode (the app's default) now and then takes the injected microphone's steady tone for noise and
     // removes seconds of it. A spec about noise suppression sets its own mode.
     'audio.noiseSuppressionMode': 'off',
+    // The user's already-configured Windows profile has seen the one-time audio routing introduction.
+    'audio.vbCableIntroSeen': 'true',
   };
 }
 
@@ -62,8 +64,11 @@ export function newUserData(): string {
 }
 
 /** Deletes a user-data directory. For the end of a test that passed: a failed test leaves its directory behind to be looked at. */
-export function removeUserData(userData: string): void {
-  if (isTestUserData(userData)) fs.rmSync(userData, { recursive: true, force: true });
+export async function removeUserData(userData: string): Promise<void> {
+  const target = path.resolve(userData);
+  if (isTestUserData(target) && path.dirname(target) === path.resolve(os.tmpdir())) {
+    await fs.promises.rm(target, { recursive: true, force: true, maxRetries: 8, retryDelay: 150 });
+  }
 }
 
 /**
@@ -114,6 +119,7 @@ export async function launch(options: {
   const kill = async () => {
     if (ended) return;
     ended = true;
+    if (process.platform === 'win32' && (child.exitCode !== null || child.signalCode !== null)) return;
     const gone = new Promise<void>((resolve) => { if (child.exitCode !== null || child.signalCode !== null) resolve(); else child.once('exit', () => resolve()); });
     // Playwright starts the app as the leader of its own process group: the group goes first, all at once.
     // (Killing the main process alone leaves the runner waiting two minutes at teardown.)

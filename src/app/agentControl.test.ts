@@ -15,6 +15,10 @@ import { useSessionTokenStore } from '../lib/usage/sessionTokens';
 import * as environment from '../utils/environment';
 import * as faceToFaceRuntime from '../lib/faceToFace/runtime';
 import { useWrittenTranslationStore } from '../stores/writtenTranslationStore';
+import { useWordList } from '../lib/words/list';
+import * as meetingContext from '../lib/words/meetingBackgroundSupport';
+import { ServiceFactory } from '../services/ServiceFactory';
+import * as navigation from './agentNavigation';
 
 vi.mock('../providers/registry', async (importOriginal) => {
   const registry = await importOriginal<typeof import('../providers/registry')>();
@@ -44,6 +48,7 @@ function dataOf(reply: ControlReply): any {
 }
 
 const initial = {
+  words: useWordList.getState(),
   audio: useAudioStore.getState(),
   provider: useProviderStore.getState(),
   lineUp: useLineUpStore.getState(),
@@ -57,6 +62,7 @@ const initial = {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  useWordList.setState(initial.words, true);
   useAudioStore.setState(initial.audio, true);
   useProviderStore.setState(initial.provider, true);
   useLineUpStore.setState(initial.lineUp, true);
@@ -108,6 +114,78 @@ function setup() {
 }
 
 describe('agent control bridge', () => {
+  it('checks the meeting capability, accepts an idle draft, and returns status without its text', async () => {
+    const { handler, replies, detach } = setup();
+    const capability = vi.spyOn(meetingContext, 'meetingSupportsBackground').mockReturnValue(false);
+    useFaceToFaceStore.setState({ mode: 'meeting', phase: 'idle' });
+    useWordList.getState().setBackground('');
+    async function request(id: string, draft?: string) {
+      handler({ id, command: 'meeting.background', args: draft === undefined ? {} : { draft } });
+      await vi.waitFor(() => expect(replies.some(r => r.id === id)).toBe(true));
+      return replyFor(replies, id).result;
+    }
+    expect(await request('read')).toEqual({ ok: true, data: { supported: false, hasDraft: false } });
+    expect(await request('unsupported', 'Private agenda')).toMatchObject({ ok: false, error: { code: 'background_unsupported' } });
+    capability.mockReturnValue(true);
+    expect(await request('write', 'Private agenda')).toEqual({ ok: true, data: { supported: true, hasDraft: true } });
+    expect(useWordList.getState().background).toBe('Private agenda');
+    useFaceToFaceStore.setState({ phase: 'live' });
+    expect(await request('busy', 'Other agenda')).toMatchObject({ ok: false, error: { code: 'session_busy' } });
+    useFaceToFaceStore.setState({ phase: 'idle' });
+    capability.mockReturnValue(false);
+    expect(await request('clear', '')).toEqual({ ok: true, data: { supported: false, hasDraft: false } });
+    detach();
+  });
+
+  it('reports the actual settings category, including failed navigation and invalid IDs', async () => {
+    const { handler, replies, start, detach } = setup();
+    const go = vi.spyOn(navigation, 'openSettings').mockResolvedValue();
+    const read = vi.spyOn(navigation, 'getAgentNavigationState').mockReturnValue({ view: 'settings', category: 'words' });
+    handler({ id: 'open', command: 'settings.open', args: { category: 'words' } });
+    await vi.waitFor(() => expect(replies).toHaveLength(1));
+    expect(go).toHaveBeenCalledWith('words');
+    expect(dataOf(replyFor(replies, 'open'))).toEqual({ view: 'settings', category: 'words' });
+    read.mockReturnValue({ view: 'history', category: null });
+    handler({ id: 'read', command: 'settings.status' });
+    handler({ id: 'bad', command: 'settings.open', args: { category: 'bogus' } });
+    handler({ id: 'blocked', command: 'settings.open', args: { category: 'words' } });
+    await vi.waitFor(() => expect(replies).toHaveLength(4));
+    expect(dataOf(replyFor(replies, 'read'))).toEqual({ view: 'history', category: null });
+    expect(replyFor(replies, 'bad').result).toMatchObject({ ok: false, error: { code: 'invalid_category' } });
+    expect(replyFor(replies, 'blocked').result).toMatchObject({ ok: false, error: { code: 'navigation_unavailable' } });
+    expect(start).not.toHaveBeenCalled();
+    detach();
+  });
+
+  it('previews, persists and exports through the shared glossary, honoring meeting and face-to-face locks', async () => {
+    const { handler, replies, session, detach } = setup();
+    useWordList.setState({ loaded: true, entries: [], background: 'private meeting background' });
+    const save = vi.spyOn(ServiceFactory.getSettingsService(), 'setSetting').mockResolvedValue({ success: true });
+    const csv = '\uFEFFWritten,Translation,Target Language,Heard As\r\nOIS,光学防抖,zh,\r\n';
+    async function call(id: string, command: string, args?: unknown) {
+      handler({ id, command, args });
+      await vi.waitFor(() => expect(replies.some(r => r.id === id)).toBe(true));
+      return replyFor(replies, id);
+    }
+    expect(dataOf(await call('preview', 'glossary.preview', { csv }))).toEqual({ added: 1, updated: 0, unchanged: 0, total: 1 });
+    expect(save).not.toHaveBeenCalled();
+    useFaceToFaceStore.setState({ phase: 'live' });
+    expect((await call('busy', 'glossary.apply', { csv })).result).toMatchObject({ ok: false, error: { code: 'session_busy' } });
+    useFaceToFaceStore.setState({ phase: 'idle' });
+    const phase = vi.spyOn(session.runner.state, 'getState').mockReturnValueOnce({ phase: 'stopping' } as never);
+    expect((await call('locked', 'glossary.apply', { csv })).result).toMatchObject({ ok: false, error: { code: 'session_busy' } });
+    phase.mockRestore();
+    expect(save).not.toHaveBeenCalled();
+    save.mockRejectedValueOnce(new Error('unavailable'));
+    expect((await call('retry', 'glossary.apply', { csv })).result).toMatchObject({ ok: false, error: { code: 'persist_failed' } });
+    expect(dataOf(await call('apply', 'glossary.apply', { csv }))).toMatchObject({ added: 1, total: 1 });
+    expect(dataOf(await call('repeat', 'glossary.apply', { csv }))).toMatchObject({ added: 0, unchanged: 1, total: 1 });
+    expect(dataOf(await call('export', 'glossary.export'))).toEqual({ csv, total: 1 });
+    const bad = await call('invalid', 'glossary.apply', { csv: 'Written\n\"unterminated' });
+    expect(bad.result).toMatchObject({ ok: false, error: { code: 'invalid_csv', message: expect.stringMatching(/line 2/) } });
+    expect(JSON.stringify(replies)).not.toContain('private meeting background');
+    detach();
+  });
   it('keeps CLI text requests away from the page draft and exposes the last completed result and usage', async () => {
     const { handler, replies, detach } = setup();
     useWrittenTranslationStore.getState().setText('page draft stays here');
@@ -123,6 +201,7 @@ describe('agent control bridge', () => {
     });
     handler({ id: 'translate', command: 'text.translate', args: { text: 'new CLI source', source: 'en', target: 'ja' } });
     await vi.waitFor(() => expect(replies).toHaveLength(1));
+    expect(dataOf(replyFor(replies, 'translate'))).toMatchObject({ phase: 'running' });
     expect(translateRequest).toHaveBeenCalledExactlyOnceWith({ text: 'new CLI source', source: 'en', target: 'ja' });
     expect(useWrittenTranslationStore.getState().text).toBe('page draft stays here');
 
@@ -132,6 +211,39 @@ describe('agent control bridge', () => {
     expect(dataOf(replyFor(replies, 'status'))).toMatchObject({ phase: 'running', source: 'en', target: 'zh', inputTokens: 12, outputTokens: 4 });
     expect(dataOf(replyFor(replies, 'result'))).toMatchObject({ result: 'CLI result', inputTokens: 12, outputTokens: 4 });
     expect(useWrittenTranslationStore.getState().text).toBe('page draft stays here');
+    detach();
+  });
+
+  it('keeps Agent submission single-flight and replies cannot_submit while a request is active', async () => {
+    const { handler, replies, detach } = setup();
+    useWrittenTranslationStore.setState({ apiPhase: 'running' });
+    const translateRequest = vi.spyOn(useWrittenTranslationStore.getState(), 'translateRequest');
+    translateRequest.mockClear();
+
+    handler({ id: 'busy-translate', command: 'text.translate', args: { text: 'another request', source: 'en', target: 'zh' } });
+    await vi.waitFor(() => expect(replies).toHaveLength(1));
+
+    expect(replyFor(replies, 'busy-translate').result).toMatchObject({ ok: false, error: { code: 'cannot_submit' } });
+    expect(translateRequest).not.toHaveBeenCalled();
+    detach();
+  });
+
+  it('returns the refreshed successful status synchronously when Agent translation resolves from cache', async () => {
+    const { handler, replies, detach } = setup();
+    useWrittenTranslationStore.setState({ apiPhase: 'error', apiError: 'invalidLanguages', lastCompleted: {
+      id: 'cached-card', at: 10, key: 'internal-key', text: 'cached source', result: 'cached translation',
+      source: 'en', sourceDetected: null, target: 'zh', provider: 'openai_compatible', model: 'same-model',
+      inputTokens: null, outputTokens: null, saved: false, saveError: null,
+    } });
+    vi.spyOn(useWrittenTranslationStore.getState(), 'translateRequest').mockImplementation(async () => {
+      useWrittenTranslationStore.setState({ apiPhase: 'done', apiError: null });
+    });
+
+    handler({ id: 'cached-translate', command: 'text.translate', args: { text: 'cached source', source: 'en', target: 'zh' } });
+    await vi.waitFor(() => expect(replies).toHaveLength(1));
+
+    expect(replyFor(replies, 'cached-translate').result).toMatchObject({ ok: true, data: { phase: 'done' } });
+    expect(dataOf(replyFor(replies, 'cached-translate'))).not.toHaveProperty('error');
     detach();
   });
 

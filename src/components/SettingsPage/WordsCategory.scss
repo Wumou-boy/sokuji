@@ -1,6 +1,6 @@
 @use '../Settings/shared/variables' as vars;
 
-// The word list: one table, a paste box, the session background, and which services use what.
+// The shared word list, its import controls, and the fields used by each service.
 .words-category {
   display: flex;
   flex-direction: column;
@@ -22,9 +22,17 @@
     td, thead th:not(:first-child) { text-align: center; }
   }
 
-  &__add { align-self: flex-start; display: inline-flex; align-items: center; gap: vars.$space-1; }
+  &__actions { display: flex; flex-wrap: wrap; align-items: center; gap: vars.$space-2; }
+  &__actions button { display: inline-flex; align-items: center; gap: vars.$space-1; }
+  &__preview, &__file-status { flex-basis: 100%; min-width: 0; overflow-wrap: anywhere; }
+  &__file-hint { flex-basis: 100%; color: vars.$text-secondary; font-size: vars.$font-caption; }
+  &__preview {
+    display: grid; gap: vars.$space-2; padding: vars.$space-2; border: 1px solid vars.$border-subtle;
+    summary { cursor: pointer; }
+    ul { max-height: 12rem; overflow-y: auto; margin: vars.$space-1 0; }
+  }
 
-  &__paste, &__background {
+  &__paste {
     display: flex;
     flex-direction: column;
     gap: vars.$space-1;

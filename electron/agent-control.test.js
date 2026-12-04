@@ -137,6 +137,16 @@ describe('agent control transport', () => {
       .resolves.toMatchObject({ ok: false, error: { code: 'BAD_ARGS' } });
     await expect(agentControlCommunicate({ profileDir, command: 'audio.system-check', args: { auto: true } }))
       .resolves.toMatchObject({ ok: false, error: { code: 'BAD_ARGS' } });
+    await expect(agentControlCommunicate({ profileDir, command: 'settings.open', args: { category: 'audio' } }))
+      .resolves.toEqual({ ok: true, data: { command: 'settings.open', args: { category: 'audio' } } });
+    await expect(agentControlCommunicate({ profileDir, command: 'settings.open', args: { category: 'unknown' } }))
+      .resolves.toMatchObject({ ok: false, error: { code: 'BAD_ARGS' } });
+    await expect(agentControlCommunicate({ profileDir, command: 'settings.status' }))
+      .resolves.toEqual({ ok: true, data: { command: 'settings.status', args: {} } });
+    await expect(agentControlCommunicate({ profileDir, command: 'glossary.preview', args: { csv: 'synthetic,csv\n' } }))
+      .resolves.toEqual({ ok: true, data: { command: 'glossary.preview', args: { csv: 'synthetic,csv\n' } } });
+    await expect(agentControlCommunicate({ profileDir, command: 'glossary.export' }))
+      .resolves.toEqual({ ok: true, data: { command: 'glossary.export', args: {} } });
   });
 
   it.skipIf(!isWindows)('parses the CLI temporary third-language option only for face replay', async () => {
@@ -155,6 +165,49 @@ describe('agent control transport', () => {
     expect(invalid.code).toBe(1);
     expect(JSON.parse(invalid.stdout)).toMatchObject({ ok: false, error: { code: 'invalid_arguments' } });
     expect(dispatch).toHaveBeenCalledOnce();
+  });
+
+  it.skipIf(!isWindows)('routes Settings and glossary commands through the authenticated CLI without printing CSV contents', async () => {
+    profileDir = await mkdtemp(path.join(os.tmpdir(), 'sokuji-agent-settings-glossary-'));
+    const dispatch = vi.fn(async (command) => {
+      if (command === 'glossary.export') return { ok: true, data: { csv: 'term,translation\nsynthetic,fixture\n' } };
+      if (command === 'glossary.preview') return { ok: true, data: { rows: 1, valid: 1, errors: 0, preview: ['synthetic'] } };
+      if (command === 'glossary.apply') return { ok: true, data: { imported: 1, skipped: 0 } };
+      return { ok: true, data: { command } };
+    });
+    endpoint = await startAgentControl({ profileDir, dispatch });
+    const importPath = path.join(profileDir, 'input.csv');
+    const exportPath = path.join(profileDir, 'output.csv');
+    await writeFile(importPath, 'term,translation\nsynthetic,fixture\n', 'utf8');
+
+    const opened = await runSokujiAgent(profileDir, ['settings', 'open', 'audio']);
+    expect(JSON.parse(opened.stdout)).toEqual({ ok: true, data: { command: 'settings.open' } });
+    expect(dispatch).toHaveBeenCalledWith('settings.open', { category: 'audio' });
+    const status = await runSokujiAgent(profileDir, ['settings', 'status']);
+    expect(dispatch).toHaveBeenCalledWith('settings.status', {});
+
+    const preview = await runSokujiAgent(profileDir, ['glossary', 'import', importPath]);
+    expect(JSON.parse(preview.stdout)).toEqual({ ok: true, data: { rows: 1, valid: 1, errors: 0 } });
+    expect(JSON.stringify(preview)).not.toContain('synthetic');
+    expect(dispatch).toHaveBeenCalledWith('glossary.preview', { csv: 'term,translation\nsynthetic,fixture\n' });
+    const applied = await runSokujiAgent(profileDir, ['glossary', 'import', importPath, '--apply']);
+    expect(JSON.parse(applied.stdout)).toEqual({ ok: true, data: { imported: 1, skipped: 0 } });
+    expect(dispatch).toHaveBeenCalledWith('glossary.apply', { csv: 'term,translation\nsynthetic,fixture\n' });
+
+    const exported = await runSokujiAgent(profileDir, ['glossary', 'export', exportPath]);
+    expect(JSON.parse(exported.stdout)).toMatchObject({ ok: true, data: { path: exportPath, bytes: expect.any(Number) } });
+    expect(JSON.stringify(exported)).not.toContain('synthetic');
+    expect(await readFile(exportPath)).toEqual(Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from('term,translation\nsynthetic,fixture\n')]));
+    const overwrite = await runSokujiAgent(profileDir, ['glossary', 'export', exportPath]);
+    expect(JSON.parse(overwrite.stdout)).toMatchObject({ ok: false, error: { code: 'output_exists' } });
+
+    const badCategory = await runSokujiAgent(profileDir, ['settings', 'open', 'invalid']);
+    expect(JSON.parse(badCategory.stdout)).toMatchObject({ ok: false, error: { code: 'invalid_arguments' } });
+    const invalidUtf8Path = path.join(profileDir, 'invalid.csv');
+    await writeFile(invalidUtf8Path, Buffer.from([0xff, 0xfe]));
+    const invalidUtf8 = await runSokujiAgent(profileDir, ['glossary', 'import', invalidUtf8Path]);
+    expect(JSON.parse(invalidUtf8.stdout)).toMatchObject({ ok: false, error: { code: 'invalid_utf8' } });
+    expect(status.code).toBe(0);
   });
 
   it.skipIf(!isWindows)('allows one credential only for the explicit Bailian configuration command', async () => {

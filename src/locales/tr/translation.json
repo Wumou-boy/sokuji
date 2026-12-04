@@ -1963,7 +1963,7 @@
     "lockedLine": "Bir oturum sürüyor. Diller, düzen, kelime listesi, modeller ve anahtarlar kilitli; ses, görünüm ve diğerleri değiştirilebilir.",
     "categories": {
       "lineup": "Diller ve düzen",
-      "words": "Kelime listesi ve arka plan",
+      "words": "Kelime listesi",
       "accounts": "Hesaplar ve anahtarlar",
       "models": "Yerel modeller ve depolama",
       "audio": "Ses",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "dil, diller, konuşma modu, bas konuş, transkripsiyon, çeviri, konuşma, ses, sağlayıcı, model, düzen",
-      "words": "kelime listesi, terimler, sözlük, arka plan",
+      "words": "kelime listesi, terimler, sözlük",
       "accounts": "hesap, oturum aç, API anahtarı, anahtarlar, kimlik bilgileri, bakiye",
       "models": "modeller, indir, depolama, sil, disk",
       "audio": "mikrofon, gürültü bastırma, yankı, hoparlör, kulaklık, izleme, doğrudan geçiş, sanal mikrofon, sistem sesi",
@@ -2175,7 +2175,7 @@
       "translation": "Çeviri",
       "heardAs": "Sık duyulan biçim",
       "background": "Oturumun arka planı",
-      "backgroundHint": "Oturumun konusu: gündem, başlık, katılanlar.",
+      "backgroundHint": "İsteğe bağlı. Yalnızca bu toplantının gündemi veya katılımcıları.",
       "remove": "Kaldır",
       "addRow": "Satır ekle",
       "paste": "Birkaç tane yapıştırın: satır başına bir tane, \"yazılış\" ya da \"yazılış = çeviri\"",
@@ -2186,7 +2186,19 @@
       "others": "OpenAI Translate, OpenAI Live ve Palabra’da kelime listesi için yer yok; bunlara gönderilmez.",
       "byModel": "Modele göre değişir",
       "byModelNote": "Modele göre değişir: OpenAI arka planı yalnızca eski yazıya dökme modelleriyle alır; Gemini Live terimleri yalnızca gemini-3.8-live ile alır; bu cihaz listeyi yalnızca büyük dil modeli çevirmenleriyle okur.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "CSV içe aktar",
+      "csvHint": "Dışa aktarılan CSV’yi şablon olarak kullanın. Her çeviri dili için bir satır ekleyin (ör. zh, ja, en).",
+      "csvExport": "CSV dışa aktar",
+      "csvConfirm": "İçe aktarmayı uygula",
+      "csvCounts": "Yeni {{added}} · Güncellendi {{updated}} · Değişmedi {{unchanged}}",
+      "csvUpdates": "Güncellemeleri incele",
+      "csvDone": "Sözlük içe aktarıldı.",
+      "csvReadError": "UTF-8 CSV dosyası açın.",
+      "csvHeaderError": "Satır {{line}}: sütun adlarını dışa aktarılan bir CSV ile karşılaştırın.",
+      "csvRowError": "Satır {{line}}: yazılı biçimi girin ve sütun sayısını kontrol edin.",
+      "csvSyntaxError": "Satır {{line}}: CSV içindeki tırnak işaretlerini kontrol edin.",
+      "csvSaveError": "Sözlük kaydedilemedi. Yeniden deneyin."
     },
     "textModel": {
       "automatic": "Otomatik",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "Uygulama bir oturum sırasında kapandı. Kaydedilen kısım Geçmiş bölümünde bulunabilir.",
     "title": "Geçmiş",
     "back": "Geri",
     "search": "Geçmişte ara",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "“{{title}}” için notlar yazılıyor. Yine de çıkılsın mı? İptal edildi olarak işaretlenecek.",
-    "unnamed": "Notlar yazılıyor. Yine de çıkılsın mı? İptal edildi olarak işaretlenecek.",
+    "named": "“{{title}}” için notlar yazılıyor. Şimdi çıkıp notları iptal edin, tamamlanana kadar bekleyip sonra çıkın ya da uygulamada kalın?",
+    "unnamed": "Notlar yazılıyor. Şimdi çıkıp notları iptal edin, tamamlanana kadar bekleyip sonra çıkın ya da uygulamada kalın?",
     "quit": "Çık",
-    "stay": "Kal"
+    "stay": "Kal",
+    "wait": "Notların tamamlanmasını bekle",
+    "waitingNamed": "“{{title}}” için notların tamamlanması bekleniyor. Tamamlandığında uygulama kapanacak.",
+    "waitingUnnamed": "Notların tamamlanması bekleniyor. Tamamlandığında uygulama kapanacak.",
+    "waitingStatus": "Notlar yazılıyor…",
+    "stayInApp": "Uygulamada kal",
+    "failed": "Notlar tamamlanamadı. Uygulama açık kalıyor.",
+    "failedDetail": "Otomatik kapatma iptal edildi. Uygulamada kalıp notları kontrol edebilirsiniz."
   },
   "liveNotes": {
     "title": "Canlı notlar",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

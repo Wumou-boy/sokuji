@@ -17,7 +17,9 @@ export const test = base.extend<{ launchApp: Launch }>({
       return sokuji;
     });
     for (const sokuji of started) await sokuji.kill();
-    if (testInfo.status === testInfo.expectedStatus) for (const sokuji of started) removeUserData(sokuji.userData);
+    if (testInfo.status === testInfo.expectedStatus) {
+      for (const dir of new Set(started.map(sokuji => sokuji.userData))) await removeUserData(dir);
+    }
   },
 });
 

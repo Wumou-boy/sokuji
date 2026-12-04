@@ -11,6 +11,8 @@
 // redirect is not followed. The key is used for the request only: no answer, message or log line here repeats it.
 'use strict';
 
+const SCREENSHOT_OCR_MODELS = require('../shared/screenshot-ocr-models.json');
+
 /** The endpoints, and the method each is asked with. */
 const TEXT_MODEL_PATHS = Object.freeze({ '/models': 'GET', '/chat/completions': 'POST' });
 const REQUEST_TIMEOUT_MS = 60_000;
@@ -35,17 +37,32 @@ const ADDRESS_WORDS = {
 const isPlainObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const refused = (message) => ({ ok: false, message });
 
-/** The only larger request accepted is a single fixed-model OCR image to an explicit Beijing Bailian host. */
-function validScreenshotOcrRequest(baseUrl, headers, body) {
+/** The only larger request accepted is one inline screenshot OCR image on its explicitly selected provider route. */
+function validScreenshotOcrRequest(baseUrl, headers, body, provider, configuredBaseUrl) {
   let url;
   try { url = new URL(baseUrl.trim().replace(/\/+$/, '')); } catch { return false; }
-  const shared = url.hostname === 'dashscope.aliyuncs.com';
-  const workspace = /^llm-[a-z0-9]{1,59}\.cn-beijing\.maas\.aliyuncs\.com$/i.test(url.hostname);
-  if (url.protocol !== 'https:' || (!shared && !workspace) || url.pathname !== '/compatible-mode/v1') return false;
+  if (provider === 'bailian') {
+    const shared = url.hostname === 'dashscope.aliyuncs.com';
+    const workspace = /^llm-[a-z0-9]{1,59}\.cn-beijing\.maas\.aliyuncs\.com$/i.test(url.hostname);
+    if (url.protocol !== 'https:' || (!shared && !workspace) || url.pathname !== '/compatible-mode/v1') return false;
+  } else if (provider === 'openai') {
+    if (baseUrl.trim().replace(/\/+$/, '') !== 'https://api.openai.com/v1') return false;
+  } else if (provider === 'openai_compatible') {
+    // The main process cannot read renderer localStorage. Require explicit route metadata to echo the
+    // configured endpoint selected by that provider, and apply the same strict address checks below.
+    if (typeof configuredBaseUrl !== 'string' || configuredBaseUrl.trim().replace(/\/+$/, '') !== baseUrl.trim().replace(/\/+$/, '')) return false;
+  } else return false;
+  const authorization = headers.authorization ?? headers.Authorization;
+  if (provider !== 'openai_compatible' && (typeof authorization !== 'string' || !/^Bearer\s+\S+$/i.test(authorization))) return false;
+  if (provider === 'openai_compatible' && authorization !== undefined &&
+      (typeof authorization !== 'string' || !/^Bearer\s+\S+$/i.test(authorization))) return false;
   if (String(headers['content-type'] ?? headers['Content-Type'] ?? '').toLowerCase() !== 'application/json') return false;
   let parsed;
   try { parsed = JSON.parse(body); } catch { return false; }
-  if (!isPlainObject(parsed) || parsed.model !== 'qwen-vl-ocr' || !Number.isSafeInteger(parsed.max_tokens) || parsed.max_tokens < 1 || parsed.max_tokens > 4096) return false;
+  if (!isPlainObject(parsed) || typeof parsed.model !== 'string' || !Number.isSafeInteger(parsed.max_tokens) || parsed.max_tokens < 1 || parsed.max_tokens > 4096) return false;
+  if (provider === 'openai_compatible') {
+    if (!parsed.model.trim() || parsed.model.length > 256 || /[\u0000-\u001f\u007f]/.test(parsed.model)) return false;
+  } else if (!Object.prototype.hasOwnProperty.call(SCREENSHOT_OCR_MODELS[provider] || {}, parsed.model)) return false;
   if (Object.keys(parsed).some((key) => !['model', 'max_tokens', 'messages'].includes(key))) return false;
   if (!Array.isArray(parsed.messages) || parsed.messages.length !== 1) return false;
   const message = parsed.messages[0];
@@ -62,7 +79,8 @@ function validScreenshotOcrRequest(baseUrl, headers, body) {
   const encoded = prefix ? dataUrl.slice(prefix.length) : '';
   if (!encoded || encoded.length % 4 !== 0 || !/^[A-Za-z0-9+/]*={0,2}$/.test(encoded)) return false;
   const padding = encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0;
-  return Math.floor(encoded.length * 3 / 4) - padding <= MAX_OCR_IMAGE_BYTES;
+  const imageBytes = Math.floor(encoded.length * 3 / 4) - padding;
+  return imageBytes > 0 && imageBytes <= MAX_OCR_IMAGE_BYTES;
 }
 
 /** What is wrong with a base address, or null when it can be used. */
@@ -85,7 +103,7 @@ function textModelAddressProblem(baseUrl) {
  */
 function checkTextModelRequest(payload) {
   if (!isPlainObject(payload)) return refused('The request is not one the desktop app sends.');
-  const { id, baseUrl, path, method, headers = {}, body, purpose } = payload;
+  const { id, baseUrl, path, method, headers = {}, body, purpose, screenshotOcrProvider, configuredBaseUrl } = payload;
   if (id !== undefined && !(typeof id === 'string' && ID.test(id))) return refused('The request is not one the desktop app sends.');
   if (typeof baseUrl !== 'string' || baseUrl.length > 2048) return refused(ADDRESS_WORDS.not_a_url);
   const problem = textModelAddressProblem(baseUrl);
@@ -96,7 +114,10 @@ function checkTextModelRequest(payload) {
   if (method !== TEXT_MODEL_PATHS[path]) return refused('The request is not one the desktop app sends.');
   if (method === 'GET' ? body !== undefined : typeof body !== 'string') return refused('The request is not one the desktop app sends.');
   if (purpose !== undefined && purpose !== 'screenshot-ocr') return refused('The request is not one the desktop app sends.');
-  if (purpose === 'screenshot-ocr' && Buffer.byteLength(body, 'utf8') > MAX_OCR_BODY_BYTES) return refused('The request is too large to send.');
+  if (purpose !== 'screenshot-ocr' && (screenshotOcrProvider !== undefined || configuredBaseUrl !== undefined)) {
+    return refused('The request is not one the desktop app sends.');
+  }
+  if (purpose === 'screenshot-ocr' && typeof body === 'string' && Buffer.byteLength(body, 'utf8') > MAX_OCR_BODY_BYTES) return refused('The request is too large to send.');
   if (!isPlainObject(headers)) return refused('The request is not one the desktop app sends.');
   const sent = {};
   for (const [name, value] of Object.entries(headers)) {
@@ -108,8 +129,9 @@ function checkTextModelRequest(payload) {
     sent[lower] = value;
   }
   if (purpose === 'screenshot-ocr') {
-    if (path !== '/chat/completions' || method !== 'POST' || typeof body !== 'string' || !validScreenshotOcrRequest(baseUrl, sent, body)) {
-      return refused('The request is not a valid Bailian screenshot OCR request.');
+    if (path !== '/chat/completions' || method !== 'POST' || typeof body !== 'string' ||
+        !validScreenshotOcrRequest(baseUrl, sent, body, screenshotOcrProvider, configuredBaseUrl)) {
+      return refused('The request is not a valid screenshot OCR provider route.');
     }
     if (Buffer.byteLength(body, 'utf8') > MAX_OCR_BODY_BYTES) return refused('The request is too large to send.');
   } else if (typeof body === 'string' && Buffer.byteLength(body, 'utf8') > MAX_BODY_BYTES) return refused('The request is too large to send.');

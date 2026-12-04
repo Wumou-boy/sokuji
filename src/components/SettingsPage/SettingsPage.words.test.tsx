@@ -1,4 +1,4 @@
-// During a session the word list and the session background are locked, with languages and the line-up.
+// During a session the shared word list is locked, with languages and the line-up.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 
@@ -20,7 +20,7 @@ const navItem = (name: RegExp) => within(screen.getByRole('navigation')).getByRo
 beforeEach(() => {
   env.locked = false;
   Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1200 });
-  useSettingsStore.setState({ settingsNavigationTarget: null });
+  useSettingsStore.setState({ settingsNavigationTarget: null, settingsActiveCategory: null, settingsRenderedCategory: null });
   useWordList.setState({ entries: [{ written: 'Soniox', translation: 'ソニオックス', heardAs: 'sonic ox' }], background: 'Weekly sync.', loaded: true });
 });
 afterEach(() => cleanup());
@@ -35,11 +35,11 @@ describe('word list locked during a session', () => {
     expect(navItem(/^Display/)).toHaveTextContent('Changeable during a session');
   });
 
-  it('passes the session lock to the word list page, where every cell, button and the background are disabled', () => {
+  it('passes the session lock to the word list page, where the glossary editors are disabled', () => {
     env.locked = true;
     render(<SettingsPage onClose={vi.fn()} bodies={bodies} />);
     fireEvent.click(navItem(/^Word list/));
-    for (const label of ['Written as 1', 'Translation 1', 'Often heard as 1', 'Session background', 'Remove 1']) {
+    for (const label of ['Written as 1', 'Translation 1', 'Often heard as 1', 'Remove 1']) {
       expect(screen.getByLabelText(label), label).toBeDisabled();
     }
     expect(screen.getByLabelText(/Paste several/)).toBeDisabled();
@@ -50,7 +50,7 @@ describe('word list locked during a session', () => {
   it('leaves the word list editable when no session is running', () => {
     render(<SettingsPage onClose={vi.fn()} bodies={bodies} />);
     fireEvent.click(navItem(/^Word list/));
-    for (const label of ['Written as 1', 'Translation 1', 'Often heard as 1', 'Session background', 'Remove 1']) {
+    for (const label of ['Written as 1', 'Translation 1', 'Often heard as 1', 'Remove 1']) {
       expect(screen.getByLabelText(label), label).toBeEnabled();
     }
     expect(screen.getByRole('button', { name: 'Add a row' })).toBeEnabled();

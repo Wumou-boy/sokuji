@@ -1963,7 +1963,7 @@
     "lockedLine": "มีเซสชันกำลังทำงาน ภาษา ชุดบริการ รายการคำ โมเดล และคีย์ถูกล็อก ส่วนเสียง การแสดงผล และอื่น ๆ เปลี่ยนได้",
     "categories": {
       "lineup": "ภาษาและชุดบริการ",
-      "words": "รายการคำและบริบท",
+      "words": "รายการคำ",
       "accounts": "บัญชีและคีย์",
       "models": "โมเดลในเครื่องและพื้นที่จัดเก็บ",
       "audio": "เสียง",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "ภาษา, โหมดการพูด, กดเพื่อพูด, ถอดความ, แปล, เสียงพูด, เสียง, ผู้ให้บริการ, โมเดล, ชุดบริการ",
-      "words": "รายการคำ, คำศัพท์, อภิธานศัพท์, บริบท",
+      "words": "รายการคำ, คำศัพท์, อภิธานศัพท์",
       "accounts": "บัญชี, ลงชื่อเข้าใช้, คีย์ API, คีย์, ข้อมูลรับรอง, ยอดคงเหลือ",
       "models": "โมเดล, ดาวน์โหลด, พื้นที่จัดเก็บ, ลบ, ดิสก์",
       "audio": "ไมโครโฟน, ลดเสียงรบกวน, เสียงสะท้อน, ลำโพง, หูฟัง, มอนิเตอร์, ส่งผ่านเสียง, ไมโครโฟนเสมือน, เสียงระบบ",
@@ -2175,7 +2175,7 @@
       "translation": "คำแปล",
       "heardAs": "มักได้ยินเป็น",
       "background": "ข้อมูลพื้นหลังของเซสชัน",
-      "backgroundHint": "เซสชันนี้เกี่ยวกับอะไร: วาระ หัวข้อ ผู้เข้าร่วม",
+      "backgroundHint": "ไม่บังคับ ระบุวาระหรือผู้เข้าร่วมสำหรับการประชุมครั้งนี้เท่านั้น",
       "remove": "ลบ",
       "addRow": "เพิ่มแถว",
       "paste": "วางหลายรายการ: บรรทัดละหนึ่ง \"การเขียน\" หรือ \"การเขียน = คำแปล\"",
@@ -2186,7 +2186,19 @@
       "others": "OpenAI Translate, OpenAI Live และ Palabra ไม่มีช่องสำหรับรายการคำ จึงไม่ได้รับอะไร",
       "byModel": "ขึ้นอยู่กับโมเดล",
       "byModelNote": "ขึ้นอยู่กับโมเดล: OpenAI ใช้ข้อมูลพื้นหลังเฉพาะกับโมเดลถอดความรุ่นเก่า Gemini Live ใช้คำศัพท์กับ gemini-3.8-live เท่านั้น อุปกรณ์นี้อ่านรายการเฉพาะกับตัวแปลที่เป็นโมเดลภาษาขนาดใหญ่",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "นำเข้า CSV",
+      "csvHint": "ใช้ CSV ที่ส่งออกเป็นแม่แบบ เพิ่มหนึ่งแถวสำหรับแต่ละภาษาที่แปล (เช่น zh, ja, en)",
+      "csvExport": "ส่งออก CSV",
+      "csvConfirm": "ใช้ข้อมูลที่นำเข้า",
+      "csvCounts": "ใหม่ {{added}} · อัปเดตแล้ว {{updated}} · ไม่เปลี่ยนแปลง {{unchanged}}",
+      "csvUpdates": "ตรวจสอบรายการที่อัปเดต",
+      "csvDone": "นำเข้าคลังคำศัพท์แล้ว",
+      "csvReadError": "เปิดไฟล์ CSV ที่เข้ารหัส UTF-8",
+      "csvHeaderError": "บรรทัด {{line}}: ตรวจสอบชื่อคอลัมน์เทียบกับไฟล์ CSV ที่ส่งออก",
+      "csvRowError": "บรรทัด {{line}}: กรอกรูปแบบที่เขียนและตรวจสอบจำนวนคอลัมน์",
+      "csvSyntaxError": "บรรทัด {{line}}: ตรวจสอบเครื่องหมายอัญประกาศใน CSV",
+      "csvSaveError": "บันทึกคลังคำศัพท์ไม่ได้ โปรดลองอีกครั้ง"
     },
     "textModel": {
       "automatic": "อัตโนมัติ",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "แอปปิดระหว่างเซสชัน ส่วนที่บันทึกไว้ดูได้ในประวัติ",
     "title": "ประวัติ",
     "back": "กลับ",
     "search": "ค้นหาในประวัติ",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "กำลังเขียนบันทึกของ “{{title}}” จะออกเลยไหม บันทึกจะถูกระบุว่ายกเลิก",
-    "unnamed": "กำลังเขียนบันทึก จะออกเลยไหม บันทึกจะถูกระบุว่ายกเลิก",
+    "named": "กำลังเขียนบันทึกสำหรับ “{{title}}” จะออกตอนนี้และยกเลิกบันทึก รอให้เสร็จแล้วค่อยออก หรืออยู่ในแอปต่อ?",
+    "unnamed": "กำลังเขียนบันทึก จะออกตอนนี้และยกเลิกบันทึก รอให้เสร็จแล้วค่อยออก หรืออยู่ในแอปต่อ?",
     "quit": "ออก",
-    "stay": "อยู่ต่อ"
+    "stay": "อยู่ต่อ",
+    "wait": "รอให้บันทึกเสร็จ",
+    "waitingNamed": "กำลังรอบันทึกสำหรับ “{{title}}” ให้เสร็จ แอปจะปิดเมื่อทำเสร็จแล้ว",
+    "waitingUnnamed": "กำลังรอบันทึกให้เสร็จ แอปจะปิดเมื่อทำเสร็จแล้ว",
+    "waitingStatus": "กำลังเขียนบันทึก…",
+    "stayInApp": "อยู่ในแอปต่อ",
+    "failed": "เขียนบันทึกไม่สำเร็จ แอปยังเปิดอยู่",
+    "failedDetail": "ยกเลิกการปิดแอปอัตโนมัติแล้ว คุณสามารถอยู่ในแอปและตรวจสอบบันทึกได้"
   },
   "liveNotes": {
     "title": "บันทึกสด",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

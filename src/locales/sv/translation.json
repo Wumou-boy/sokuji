@@ -1963,7 +1963,7 @@
     "lockedLine": "En session pågår. Språk, uppsättning, ordlista, modeller och nycklar är låsta; ljud, visning och resten kan ändras.",
     "categories": {
       "lineup": "Språk och uppsättning",
-      "words": "Ordlista och bakgrund",
+      "words": "Ordlista",
       "accounts": "Konton och nycklar",
       "models": "Lokala modeller och lagring",
       "audio": "Ljud",
@@ -1981,7 +1981,7 @@
     },
     "words": {
       "lineup": "språk, talläge, tryck för att prata, transkribering, översättning, tal, röst, leverantör, modell, uppsättning",
-      "words": "ordlista, termer, glosslista, bakgrund",
+      "words": "ordlista, termer, glosslista",
       "accounts": "konto, logga in, API-nyckel, nycklar, inloggningsuppgifter, saldo",
       "models": "modeller, ladda ner, lagring, ta bort, disk",
       "audio": "mikrofon, brusreducering, eko, högtalare, hörlurar, medhörning, genomkoppling, virtuell mikrofon, systemljud",
@@ -2175,7 +2175,7 @@
       "translation": "Översättning",
       "heardAs": "Hörs ofta som",
       "background": "Bakgrund för sessionen",
-      "backgroundHint": "Vad sessionen handlar om: en dagordning, ett ämne, vilka som deltar.",
+      "backgroundHint": "Valfritt. Dagordning eller deltagare endast för detta möte.",
       "remove": "Ta bort",
       "addRow": "Lägg till en rad",
       "paste": "Klistra in flera: en per rad, ”skrivs” eller ”skrivs = översättning”",
@@ -2186,7 +2186,19 @@
       "others": "OpenAI Translate, OpenAI Live och Palabra har inget fält för en ordlista; de får ingen.",
       "byModel": "Beror på modell",
       "byModelNote": "Beror på modell: OpenAI tar bakgrunden bara med sina äldre transkriberingsmodeller; Gemini Live tar termerna bara med gemini-3.8-live; den här enheten läser listan bara med sina översättare baserade på stora språkmodeller.",
-      "targetLanguage": "Translation language"
+      "targetLanguage": "Translation language",
+      "csvImport": "Importera CSV",
+      "csvHint": "Använd den exporterade CSV-filen som mall. Lägg till en rad för varje översättningsspråk (t.ex. zh, ja, en).",
+      "csvExport": "Exportera CSV",
+      "csvConfirm": "Tillämpa import",
+      "csvCounts": "Nya {{added}} · Uppdaterade {{updated}} · Oförändrade {{unchanged}}",
+      "csvUpdates": "Granska uppdateringar",
+      "csvDone": "Ordlistan har importerats.",
+      "csvReadError": "Öppna en CSV-fil i UTF-8.",
+      "csvHeaderError": "Rad {{line}}: kontrollera kolumnnamnen mot en exporterad CSV-fil.",
+      "csvRowError": "Rad {{line}}: ange en skriven form och kontrollera antalet kolumner.",
+      "csvSyntaxError": "Rad {{line}}: kontrollera citattecknen i CSV-filen.",
+      "csvSaveError": "Det gick inte att spara ordlistan. Försök igen."
     },
     "textModel": {
       "automatic": "Automatisk",
@@ -2204,6 +2216,7 @@
     }
   },
   "history": {
+    "recoveredOnLaunch": "Appen stängdes under en session. Den sparade delen finns i historiken.",
     "title": "Historik",
     "back": "Tillbaka",
     "search": "Sök i historiken",
@@ -2541,10 +2554,17 @@
     "noSaved": "No saved translation"
   },
   "notesQuit": {
-    "named": "Anteckningar skrivs för ”{{title}}”. Avsluta ändå? De markeras som avbrutna.",
-    "unnamed": "Anteckningar skrivs. Avsluta ändå? De markeras som avbrutna.",
+    "named": "Anteckningar för ”{{title}}” skrivs. Avsluta nu och avbryt dem, vänta tills de är klara och avsluta sedan eller stanna i appen?",
+    "unnamed": "Anteckningar skrivs. Avsluta nu och avbryt dem, vänta tills de är klara och avsluta sedan eller stanna i appen?",
     "quit": "Avsluta",
-    "stay": "Stanna"
+    "stay": "Stanna",
+    "wait": "Vänta tills anteckningarna är klara",
+    "waitingNamed": "Väntar på att anteckningarna för ”{{title}}” ska bli klara. Appen stängs när de är färdiga.",
+    "waitingUnnamed": "Väntar på att anteckningarna ska bli klara. Appen stängs när de är färdiga.",
+    "waitingStatus": "Skriver anteckningar…",
+    "stayInApp": "Stanna i appen",
+    "failed": "Det gick inte att slutföra anteckningarna. Appen är fortfarande öppen.",
+    "failedDetail": "Automatisk stängning avbröts. Du kan stanna i appen och kontrollera anteckningarna."
   },
   "liveNotes": {
     "title": "Liveanteckningar",
@@ -2641,7 +2661,10 @@
       "hint": "Paste a screenshot with Ctrl+V or open a PNG or JPEG (up to 5 MB).",
       "snipHint": "Press ⊞+Shift+S to select an area, then paste with Ctrl+V. You can also open a PNG or JPEG (up to 5 MB).",
       "afterSnip": "If the snipping tool opens on its home screen, choose New and select an area. Return to AED and paste, or save the image and choose Open image.",
-      "needsRoute": "Select the Beijing Bailian shared endpoint or a company workspace in Accounts and keys to recognize this image.",
+      "needsRoute": "Configure the selected provider in Accounts and keys before recognizing this image.",
+      "routeLoading": "Checking the selected provider route…",
+      "destination": "Recognition destination: {{provider}} · {{url}}",
+      "needsOcrModel": "Enter a screenshot recognition model ID before sending this image.",
       "shared": "Recognize text sends this image to the Bailian shared endpoint in Beijing. You can edit the text before translating.",
       "workspace": "Recognize text sends this image to your configured Bailian workspace in Beijing. You can edit the text before translating.",
       "recognize": "Recognize text",
@@ -2650,12 +2673,25 @@
       "clipboard": "Could not read this image. Try Ctrl+V or open a PNG or JPEG up to 5 MB.",
       "noImage": "The clipboard has no supported image. Copy a screenshot or open an image.",
       "launch": "Could not open the snipping tool. Press ⊞+Shift+S, then paste here.",
-      "credentials": "Check the API key and the OCR model access for this Bailian endpoint.",
+      "credentials": "Check credentials for the selected provider.",
       "empty": "No text was recognized. Try a clearer crop.",
       "incomplete": "The service returned incomplete text. Select a smaller area and try again.",
       "request": "The recognition request failed. Check your connection and retry.",
       "usage": "Screenshot recognition"
     },
-    "bailianName": "Alibaba Bailian"
+    "bailianName": "Alibaba Bailian",
+    "models": {
+      "title": "Text and screenshot translation",
+      "searchWords": "written translation screenshot OCR models",
+      "flow": "Screenshots are recognized first. The recognized text then uses the selected translation provider and model.",
+      "ocr": "Screenshot OCR model",
+      "translationProvider": "Translation provider",
+      "translationModel": "Translation model",
+      "change": "Change models",
+      "hide": "Hide model settings",
+      "locked": "These choices are locked while a session is running.",
+      "busy": "Wait for the current translation or recognition to finish before changing models.",
+      "modelIdPlaceholder": "Enter a model ID"
+    }
   }
 }

@@ -341,6 +341,8 @@ export interface HistoryUsage {
 }
 
 export interface HistoryStatus {
+  /** Records recovered after an unclean exit on this launch, in chronological order. */
+  recovered?: string[];
   available: boolean;
   /** Why it is not: 'newer' when its file was written by a newer version of the app. */
   reason?: 'newer' | 'error';
