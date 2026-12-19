@@ -25,7 +25,10 @@ vi.mock('../../lib/writtenTranslation/service', () => ({
   writtenLanguages: () => ['zh', 'en', 'ja'], defaultWrittenModel: () => 'qwen-mt-flash', translateWritten: fixture.translate,
 }));
 vi.mock('../../stores/providerStore', () => {
-  const getState = () => ({ entries: { qwen_livetranslate: { settings: { connection: fixture.route } } } });
+  // ScreenshotPanel resolves the route when the provider entry changes, not on every render.
+  const qwen = { settings: { get connection() { return fixture.route; } } };
+  const state = { entries: { qwen_livetranslate: qwen } };
+  const getState = () => state;
   return { useProviderStore: Object.assign((select: (s: unknown) => unknown) => select(getState()), { getState }) };
 });
 vi.mock('../../stores/settingsStore', () => ({ useNavigateToSettings: () => vi.fn() }));
@@ -35,6 +38,11 @@ vi.mock('../../stores/faceToFaceStore', () => ({ useFaceToFaceStore: (s: (v: unk
 const image = 'data:image/png;base64,dGVzdA==';
 const field = () => screen.getByRole('textbox', { name: 'Original text' });
 const btn = (name: string) => screen.getByRole('button', { name });
+const readyToRecognize = () => waitFor(() => {
+  const button = btn('Recognize text');
+  expect(button).toBeEnabled();
+  return button;
+});
 const pasteImage = () => fireEvent.paste(field(), { clipboardData: {
   files: [new File(['test'], 'sample.png', { type: 'image/png' })], items: [],
 } });
@@ -116,14 +124,26 @@ describe('screenshot translation in the text workspace', () => {
   });
 
   it('previews locally, appends to the latest draft, and sends only reviewed text on explicit translate', async () => {
+    // Keep route resolution pending until the local preview has been checked.
+    let finishRoute!: () => void;
+    fixture.resolveRoute.mockReturnValueOnce(new Promise(done => {
+      finishRoute = () => done({ baseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', usageProvider: 'bailian' });
+    }));
     let resolve!: (text: string) => void;
     fixture.inspect.mockImplementation(() => new Promise<string>(done => { resolve = done; }));
     fixture.translate.mockResolvedValue('译文');
     render(<WrittenTranslation />);
     pasteImage();
     expect(await screen.findByRole('img', { name: 'Screenshot to recognize' })).toHaveAttribute('src', image);
+    expect(await screen.findByText(/Checking the selected provider route/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Recognize text' })).toBeNull();
     expect(fixture.inspect).not.toHaveBeenCalled();
-    fireEvent.click(btn('Recognize text'));
+    await act(async () => { finishRoute(); });
+    const recognize = await readyToRecognize();
+    expect(fixture.resolveRoute).toHaveBeenCalledTimes(1);
+    expect(fixture.inspect).not.toHaveBeenCalled();
+    fireEvent.click(recognize);
+    expect(fixture.inspect).toHaveBeenCalledTimes(1);
     fireEvent.change(field(), { target: { value: 'Keep this draft' } });
     fireEvent.keyDown(field(), { key: 'Enter', ctrlKey: true });
     expect(fixture.translate).not.toHaveBeenCalled();
@@ -145,7 +165,7 @@ describe('screenshot translation in the text workspace', () => {
     render(<WrittenTranslation />);
     fireEvent.change(field(), { target: { value: 'Unfinished draft' } });
     pasteImage();
-    fireEvent.click(await screen.findByRole('button', { name: 'Recognize text' }));
+    fireEvent.click(await readyToRecognize());
     fireEvent.click(btn('Close screenshot'));
     expect(fixture.inspect.mock.calls[0][1].aborted).toBe(true);
     await act(async () => { resolve('late response'); });
