@@ -8,15 +8,12 @@ import { baseLang } from '../../lib/segmentation/sentenceEnd';
 import type { SubtitleIdleModel, SubtitleSession } from '../../lib/subtitle/session';
 import { settingsTargetForCode } from '../../lib/view/noticeTargets';
 import { noticeText } from '../../lib/view/noticeText';
-import {
-  useSubtitleNewItemHighlightEnabled,
-  useSubtitleParticipantDisplayMode,
-  useSubtitleSettings,
-  useSubtitleShowReadings,
-  useSubtitleSpeakerDisplayMode,
-} from '../../stores/subtitleStore';
+import { useSubtitleSettings, useSubtitleShowReadings } from '../../stores/subtitleStore';
+import { useNewItemHighlightEnabled } from '../../stores/newItemHighlightStore';
 import type { ReadingLanguage } from '../../lib/reading/types';
 import type { ConversationListProps } from '../Conversation/ConversationList';
+import { useSideModes } from '../Display/useSideModes';
+import { useFocusView } from '../../stores/focusViewStore';
 import SubtitleBar from './SubtitleBar';
 import { SubtitleBody } from './SubtitleBands';
 import SubtitleIdle from './SubtitleIdle';
@@ -95,9 +92,9 @@ export function SubtitleView({ surface, model, controls, statusLine, noticeActio
   const chrome = useSubtitleChrome({ surface, onExit: controls.exit, forceVisible: holdHeld });
   const subtitle = useSubtitleSettings();
   const showReadings = useSubtitleShowReadings();
-  const speaker = useSubtitleSpeakerDisplayMode();
-  const participant = useSubtitleParticipantDisplayMode();
-  const newItemHighlightEnabled = useSubtitleNewItemHighlightEnabled();
+  const { mine: speaker, theirs: participant } = useSideModes('subtitle');
+  const focus = useFocusView('subtitle');
+  const newItemHighlightEnabled = useNewItemHighlightEnabled();
   const filters = useMemo(() => ({ speaker, participant }), [speaker, participant]);
   const { entries, lit, session, notes } = model;
   const running = session?.phase === 'running';
@@ -155,7 +152,8 @@ export function SubtitleView({ surface, model, controls, statusLine, noticeActio
           <SubtitleBody
             entries={entries}
             lit={lit}
-            compact={subtitle.compactMode}
+            view={subtitle.view}
+            focus={focus}
             fontSize={subtitle.fontSize}
             filters={filters}
             sourceTextColor={subtitle.sourceTextColor}
@@ -176,8 +174,8 @@ export function SubtitleView({ surface, model, controls, statusLine, noticeActio
           onOpenSettings={controls.openSettings}
         />
       )}
-      {/* The line belongs to the expanded view (spec 2026-10-05 §7); the compact bands carry none. */}
-      {running && surface === 'electron' && !subtitle.compactMode && statusLine}
+      {/* The line belongs to the expanded view (spec 2026-10-05 §7); the compact bands and the Focus view carry none. */}
+      {running && surface === 'electron' && subtitle.view === 'expanded' && statusLine}
       {chrome.resizeHandles}
     </div>
   );

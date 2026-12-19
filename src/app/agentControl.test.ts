@@ -298,6 +298,10 @@ describe('agent control bridge', () => {
     handler({ id: '1', command: 'status' });
     await vi.waitFor(() => expect(replies).toHaveLength(1));
     expect(dataOf(replyFor(replies, '1'))).toMatchObject({ appReady: true, phase: 'idle', canStart: true, incomingOnly: true, provider: 'openai_translate' });
+    expect(dataOf(replyFor(replies, '1'))).toMatchObject({
+      translationPlayback: { manualRate: 1, catchUp: { enabled: false, maxRate: 1.5 } },
+      captionViews: { conversation: expect.any(String), subtitle: expect.any(String) },
+    });
 
     handler({ id: '2', command: 'captions.list', args: { limit: 10 } });
     await vi.waitFor(() => expect(replies).toHaveLength(2));

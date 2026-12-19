@@ -147,7 +147,7 @@
     "temperatureTooltip": "Laraskan kerawakan respons AI",
     "maxTokensTooltip": "Tetapkan bilangan token output maksimum",
     "unlimited": "Tidak terhad",
-    "transcriptModelTooltip": "Model pengecaman pertuturan untuk kata-kata anda sendiri. Hanya menjejaskan teks asal yang dipaparkan di sebelah setiap terjemahan — terjemahan itu sendiri terhasil terus daripada audio anda.\ngpt-live-transcribe: paling tepat, muncul semasa anda bercakap, paling mahal.\ngpt-transcribe: generasi semasa, mentranskripsikan setiap giliran yang selesai.\ngpt-4o-mini-transcribe: paling murah, lalai.\ngpt-4o-transcribe / whisper-1: model lama.",
+    "transcriptModelTooltip": "Model pengecaman pertuturan untuk kata-kata anda sendiri. Hanya menjejaskan teks asal yang dipaparkan di sebelah setiap terjemahan — terjemahan itu sendiri terhasil terus daripada audio anda.\ngpt-live-transcribe: paling tepat, muncul semasa anda bercakap, paling mahal.\ngpt-transcribe: generasi semasa, mentranskripsikan setiap giliran yang selesai.",
     "transcriptKeywordsTooltip": "Nama, istilah khusus dan nama produk yang perlu disediakan oleh sistem transkripsi, dipisahkan dengan koma. Petunjuk sahaja — sesuatu istilah muncul dalam transkrip hanya apabila ia benar-benar dituturkan. Disokong oleh gpt-live-transcribe dan gpt-transcribe.",
     "noiseReductionTooltip": "Tetapkan tahap pengurangan hingar latar belakang",
     "systemInstructionsTooltip": "Masukkan arahan untuk menyesuaikan kelakuan AI",
@@ -455,6 +455,10 @@
     "captionTheirs": "Apa yang dicakap pihak lain, sebagai suara",
     "defaultPlaybackAid": "Bunyi di pihak saya dimainkan di sini melainkan satu baris menamakan perantinya sendiri; bunyi yang perantinya dicabut juga dimainkan di sini.",
     "captionReplay": "Main semula",
+    "catchUp": "Kelajuan automatik",
+    "catchUpTip": "Kelajuan automatik: sentiasa memendekkan jeda yang panjang; apabila terjemahan ketinggalan lebih 2 saat, main balik turut dipercepat sehingga kelajuan maksimum anda, dengan nada yang sama dan tanpa melangkau apa-apa. Kelajuan tetap: seluruh sesi dimainkan pada satu kelajuan, dengan nada yang sama dan jeda dikekalkan.",
+    "catchUpMaxRate": "Kelajuan maksimum",
+    "catchUpMaxTip": "Sentiasa memendekkan jeda yang panjang; mempercepat semasa terjemahan ketinggalan, sehingga kelajuan ini.",
     "translationPlaybackSpeed": "Kelajuan main balik terjemahan",
     "translationPlaybackSpeedTip": "Laraskan kelajuan main balik terjemahan bersuara semasa sesi."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Padam perbualan",
     "decreaseFontSize": "Kecilkan saiz fon",
     "increaseFontSize": "Besarkan saiz fon",
-    "compactView": "Paparan padat",
     "displaySettings": "Tetapan paparan",
-    "expandedView": "Paparan dipanjangkan",
     "displayMode": {
       "speaker": "Saya",
       "participant": "Pihak lain",
@@ -800,6 +802,48 @@
     "clickToCancel": "Klik untuk membatalkan",
     "whatIHear": "Apa yang saya dengar",
     "audioSettings": "Tetapan audio"
+  },
+  "displayView": {
+    "cycle": "Paparan: {{view}} (klik untuk menukar ke {{next}})",
+    "menu": "Paparan",
+    "expanded": "Terperinci",
+    "compact": "Padat",
+    "focus": "Fokus"
+  },
+  "focusView": {
+    "bigColor": "Teks besar",
+    "smallColor": "Teks kecil",
+    "smallScale": "Saiz teks kecil",
+    "autoColour": "Auto (warna teks besar, lebih malap)",
+    "header": "Nama dan masa",
+    "headers": {
+      "label": "Satu baris",
+      "avatar": "Dengan avatar",
+      "time": "Masa sahaja",
+      "none": "Tersembunyi"
+    },
+    "emphasisRow": "Teks besar memaparkan",
+    "emphasis": {
+      "translation": "Terjemahan",
+      "source": "Asal"
+    },
+    "size": "Saiz teks besar",
+    "smaller": "Kecilkan teks besar",
+    "larger": "Besarkan teks besar",
+    "weight": "Ketebalan teks besar",
+    "weights": {
+      "regular": "Biasa",
+      "medium": "Sederhana",
+      "bold": "Tebal"
+    },
+    "dimMine": "Malapkan apa yang saya katakan",
+    "lines": "Ayat yang dipaparkan",
+    "alignRow": "Penjajaran",
+    "align": {
+      "center": "Tengah",
+      "start": "Kiri"
+    },
+    "fadeOlder": "Malapkan ayat lama"
   },
   "modePicker": {
     "modeYou": "Saya",
@@ -1206,8 +1250,6 @@
       "stop": "Hentikan sesi",
       "fontDecrease": "Kecilkan fon",
       "fontIncrease": "Besarkan fon",
-      "expand": "Paparan dipanjangkan",
-      "compact": "Paparan padat",
       "clear": "Kosongkan perbualan",
       "settings": "Tetapan sari kata",
       "alwaysOnTop": "Sentiasa di atas",
@@ -1985,7 +2027,7 @@
       "accounts": "akaun, log masuk, kunci API, kunci, kelayakan, baki",
       "models": "model, muat turun, storan, padam, cakera",
       "audio": "mikrofon, penindasan hingar, gema, pembesar suara, fon kepala, pantau, passthrough, mikrofon maya, audio sistem",
-      "display": "fon, saiz, warna, padat, sari kata, kapsyen, pratonton",
+      "display": "fon, saiz, warna, paparan, terperinci, padat, paparan fokus, fokus, sari kata, kapsyen, pratonton",
       "history": "sejarah, nota, folder",
       "general": "bahasa antara muka, rupa, tema, kemas kini, log, persediaan, bantuan, versi",
       "usage": "penggunaan, token, kuota, baki"
@@ -2119,7 +2161,7 @@
       "surface": "Paparan mana",
       "main": "Tetingkap utama",
       "captions": "Mod Sari Kata",
-      "compact": "Paparan padat",
+      "shared": "Paparan Terperinci dan Padat berkongsi tetapan ini.",
       "fontSize": "Saiz teks",
       "smaller": "Teks lebih kecil",
       "larger": "Teks lebih besar",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Peranti ini",
       "others": "OpenAI Translate, OpenAI Live dan Palabra tiada tempat untuk senarai perkataan; ia tidak dihantar.",
       "byModel": "Bergantung pada model",
-      "byModelNote": "Bergantung pada model: OpenAI mengambil latar belakang dengan model transkripsi lamanya sahaja; Gemini Live mengambil istilah dengan gemini-3.8-live sahaja; peranti ini membaca senarai dengan penterjemah model bahasa besarnya sahaja.",
+      "byModelNote": "Bergantung pada model: Gemini Live mengambil istilah dengan gemini-3.8-live sahaja; peranti ini membaca senarai dengan penterjemah model bahasa besarnya sahaja.",
       "targetLanguage": "Translation language",
       "csvImport": "Import CSV",
       "csvHint": "Gunakan CSV yang dieksport sebagai templat. Tambah satu baris bagi setiap bahasa terjemahan (cth. zh, ja, en).",

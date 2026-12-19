@@ -295,13 +295,18 @@ describe('createAppRouting', () => {
     const listener = vi.fn();
     const off = source.subscribe(listener);
     const initial = useSettingsStore.getState().translationPlaybackRate;
+    const initialAuto = useSettingsStore.getState().translationCatchUp;
     try {
       useSettingsStore.setState({ translationPlaybackRate: 1.6 });
       expect(listener).toHaveBeenCalledTimes(1);
       expect(source.get().translationPlaybackRate).toBe(1.6);
+      expect(source.get().catchUpMaxRate).toBeUndefined();
+      useSettingsStore.setState({ translationCatchUp: { enabled: true, maxRate: 1.3 } });
+      expect(listener).toHaveBeenCalledTimes(2);
+      expect(source.get()).toMatchObject({ translationPlaybackRate: 1.6, catchUpMaxRate: 1.3 });
     } finally {
       off();
-      useSettingsStore.setState({ translationPlaybackRate: initial });
+      useSettingsStore.setState({ translationPlaybackRate: initial, translationCatchUp: initialAuto });
     }
   });
 

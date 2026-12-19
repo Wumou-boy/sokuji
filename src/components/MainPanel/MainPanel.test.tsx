@@ -156,6 +156,9 @@ import { runsOn } from '../../stores/lineUpStore.testing';
 import { useRoutingStore } from '../../stores/routingStore';
 import { useSettingsStore } from '../../stores/settingsStore';
 import { useSubtitleStore } from '../../stores/subtitleStore';
+import { useConversationDisplayStore } from '../../stores/conversationDisplayStore';
+import { useFocusViewStore } from '../../stores/focusViewStore';
+import { FOCUS_DEFAULTS } from '../../lib/view/focusView';
 import { usePanelNotesStore } from '../../stores/panelNotesStore';
 import { useSessionTokenStore } from '../../lib/usage/sessionTokens';
 import { useScreenContextStore } from '../../stores/screenContextStore';
@@ -1236,5 +1239,24 @@ describe('MainPanel — the live notes in the conversation\'s area', () => {
     useLiveNotesLayout.setState({ layout: 'notes' });
     const { container } = await renderPanel();
     expect(container.querySelector('.conversation-column')).not.toHaveAttribute('hidden');
+  });
+});
+
+describe('MainPanel Focus view', () => {
+  afterEach(() => {
+    useConversationDisplayStore.setState({ view: 'expanded', compactMode: false });
+    useFocusViewStore.setState({ conversation: { ...FOCUS_DEFAULTS.conversation } });
+  });
+
+  it('keeps the source and the large translation together under the same speaker', async () => {
+    useConversationDisplayStore.setState({ view: 'focus', compactMode: false });
+    useFocusViewStore.setState({ conversation: { ...FOCUS_DEFAULTS.conversation, mine: 'both' } });
+    const { container } = await renderPanel();
+    await start(container);
+    playFirstExchange();
+    expect(container.querySelector('.conversation-row')).toBeNull();
+    expect(container.querySelector('.focus-line--small')?.textContent).toBe('Hello, how are you?');
+    expect(container.querySelector('.focus-line--big')?.textContent).toBe('こんにちは、お元気ですか？');
+    await stop();
   });
 });

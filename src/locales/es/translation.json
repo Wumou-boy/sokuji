@@ -147,7 +147,7 @@
     "temperatureTooltip": "Creatividad de traducción (0.0-1.0). Menor = traducción más literal, palabra por palabra. Mayor = estilo más natural y conversacional. Para traducción, 0.7-0.9 funciona mejor.",
     "maxTokensTooltip": "Longitud máxima de cada traducción. Los tokens son como piezas de palabras - 100 tokens ≈ 75 palabras. 2048-4096 bueno para conversaciones. 'inf' = ilimitado.",
     "unlimited": "Ilimitado",
-    "transcriptModelTooltip": "Modelo de reconocimiento de voz para tus propias palabras. Solo afecta al texto original que se muestra junto a cada traducción; la traducción se genera directamente a partir de tu audio.\ngpt-live-transcribe: el más preciso, aparece mientras hablas, el más caro.\ngpt-transcribe: generación actual, transcribe cada turno terminado.\ngpt-4o-mini-transcribe: el más barato, el predeterminado.\ngpt-4o-transcribe / whisper-1: modelos anteriores.",
+    "transcriptModelTooltip": "Modelo de reconocimiento de voz para tus propias palabras. Solo afecta al texto original que se muestra junto a cada traducción; la traducción se genera directamente a partir de tu audio.\ngpt-live-transcribe: el más preciso, aparece mientras hablas, el más caro.\ngpt-transcribe: generación actual, transcribe cada turno terminado.",
     "transcriptKeywordsTooltip": "Nombres, jerga y términos de producto para los que la transcripción debe estar preparada, separados por comas. Son solo pistas: un término aparece en la transcripción únicamente si se pronuncia. Compatible con gpt-live-transcribe y gpt-transcribe.",
     "noiseReductionTooltip": "Eliminación de ruido de fondo. \nNinguno: Sin procesamiento, usar en habitaciones silenciosas. \nCampo cercano: Para auriculares/micrófonos cercanos. \nCampo lejano: Para altavoces/salas de conferencias con eco.",
     "systemInstructionsTooltip": "Instrucciones personalizadas para el traductor de IA. Dile tus preferencias como tono formal/informal, manejo de términos técnicos, o estilo de traducción específico.",
@@ -455,6 +455,10 @@
     "captionTheirs": "Lo que dice la otra parte, en voz",
     "defaultPlaybackAid": "Los sonidos de mi lado suenan aquí salvo que una fila indique su propio dispositivo; un sonido cuyo dispositivo se desconectó también suena aquí.",
     "captionReplay": "Repetición",
+    "catchUp": "Velocidad automática",
+    "catchUpTip": "Velocidad automática: acorta siempre las pausas largas; cuando la traducción lleva más de 2 segundos de retraso, además acelera hasta tu máximo, con el mismo tono y sin omitir nada. Velocidad fija: reproduce toda la sesión a una sola velocidad, con el mismo tono y conservando las pausas.",
+    "catchUpMaxRate": "Velocidad máxima",
+    "catchUpMaxTip": "Acorta siempre las pausas largas; acelera mientras la traducción va con retraso, hasta esta velocidad.",
     "translationPlaybackSpeed": "Velocidad de reproducción de la traducción",
     "translationPlaybackSpeedTip": "Ajusta la velocidad de reproducción de las traducciones habladas durante la sesión."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Borrar conversación",
     "decreaseFontSize": "Reducir tamaño de fuente",
     "increaseFontSize": "Aumentar tamaño de fuente",
-    "compactView": "Vista compacta",
     "displaySettings": "Ajustes de visualización",
-    "expandedView": "Vista expandida",
     "displayMode": {
       "speaker": "Yo",
       "participant": "Otro",
@@ -800,6 +802,48 @@
     "clickToCancel": "Haz clic para cancelar",
     "whatIHear": "Lo que oigo",
     "audioSettings": "Configuración de audio"
+  },
+  "displayView": {
+    "cycle": "Vista: {{view}} (haz clic para cambiar a {{next}})",
+    "menu": "Vista",
+    "expanded": "Detallada",
+    "compact": "Compacta",
+    "focus": "Enfoque"
+  },
+  "focusView": {
+    "bigColor": "Texto grande",
+    "smallColor": "Texto pequeño",
+    "smallScale": "Tamaño del texto pequeño",
+    "autoColour": "Auto (color del texto grande, atenuado)",
+    "header": "Nombre y hora",
+    "headers": {
+      "label": "Una línea",
+      "avatar": "Con avatar",
+      "time": "Solo la hora",
+      "none": "Oculto"
+    },
+    "emphasisRow": "El texto grande muestra",
+    "emphasis": {
+      "translation": "Traducción",
+      "source": "Original"
+    },
+    "size": "Tamaño del texto grande",
+    "smaller": "Reducir el texto grande",
+    "larger": "Ampliar el texto grande",
+    "weight": "Grosor del texto grande",
+    "weights": {
+      "regular": "Normal",
+      "medium": "Medio",
+      "bold": "Negrita"
+    },
+    "dimMine": "Atenuar lo que dije",
+    "lines": "Frases mostradas",
+    "alignRow": "Alineación",
+    "align": {
+      "center": "Centrado",
+      "start": "Izquierda"
+    },
+    "fadeOlder": "Atenuar las frases anteriores"
   },
   "modePicker": {
     "modeYou": "Yo",
@@ -1206,8 +1250,6 @@
       "stop": "Detener sesión",
       "fontDecrease": "Reducir tamaño de fuente",
       "fontIncrease": "Aumentar tamaño de fuente",
-      "expand": "Vista expandida",
-      "compact": "Vista compacta",
       "clear": "Limpiar conversación",
       "settings": "Ajustes de subtítulos",
       "alwaysOnTop": "Siempre visible",
@@ -1985,7 +2027,7 @@
       "accounts": "cuenta, iniciar sesión, clave de API, claves, credencial, saldo",
       "models": "modelos, descargar, almacenamiento, eliminar, disco",
       "audio": "micrófono, supresión de ruido, eco, altavoz, auriculares, monitor, paso directo, micrófono virtual, audio del sistema",
-      "display": "fuente, tamaño, color, compacto, subtítulos, leyendas, vista previa",
+      "display": "fuente, tamaño, color, vista, detallada, compacta, compacto, vista enfoque, enfoque, subtítulos, leyendas, vista previa",
       "history": "historial, notas, carpeta",
       "general": "idioma de la interfaz, apariencia, tema, actualizaciones, registros, configuración inicial, ayuda, versión",
       "usage": "uso, tokens, cuota, saldo"
@@ -2119,7 +2161,7 @@
       "surface": "Qué visualización",
       "main": "Ventana principal",
       "captions": "Modo subtítulos",
-      "compact": "Vista compacta",
+      "shared": "Las vistas Detallada y Compacta comparten esta configuración.",
       "fontSize": "Tamaño del texto",
       "smaller": "Texto más pequeño",
       "larger": "Texto más grande",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Este dispositivo",
       "others": "OpenAI Translate, OpenAI Live y Palabra no tienen dónde recibir una lista de palabras; no reciben ninguna.",
       "byModel": "Según el modelo",
-      "byModelNote": "Según el modelo: OpenAI usa el contexto solo con sus modelos de transcripción anteriores; Gemini Live usa los términos solo con gemini-3.8-live; este dispositivo lee la lista solo con sus traductores de modelos de lenguaje grandes.",
+      "byModelNote": "Según el modelo: Gemini Live usa los términos solo con gemini-3.8-live; este dispositivo lee la lista solo con sus traductores de modelos de lenguaje grandes.",
       "targetLanguage": "Translation language",
       "csvImport": "Importar CSV",
       "csvHint": "Usa el CSV exportado como plantilla. Añade una fila por cada idioma de traducción (p. ej., zh, ja, en).",

@@ -6,8 +6,12 @@ import { buildBands, type BandPiece } from '../../lib/subtitle/bands';
 import { displayItems, type LegFilters } from '../../lib/view/filter';
 import { noticeText } from '../../lib/view/noticeText';
 import { personShade } from '../../lib/view/people';
+import { useDraftSettle } from '../../lib/view/useDraftSettle';
 import type { ReadingLanguage } from '../../lib/reading/types';
+import type { DisplayView } from '../../lib/view/displayView';
+import { FOCUS_DEFAULTS, type FocusViewSettings } from '../../lib/view/focusView';
 import { ConversationList, type ConversationListProps } from '../Conversation/ConversationList';
+import { FocusCaptions } from '../Focus/FocusCaptions';
 import { useVisibleEntries } from '../Conversation/useVisibleEntries';
 import './SubtitleStream.scss';
 import '../../styles/karaoke.scss';
@@ -16,14 +20,17 @@ export interface SubtitleBodyProps {
   entries: readonly Entry[];
   /** Characters spoken so far, per segment. */
   lit: ReadonlyMap<SegmentId, number>;
-  compact: boolean;
+  /** Which view draws the captions. */
+  view: DisplayView;
+  /** The Focus view's settings; its defaults when absent. */
+  focus?: FocusViewSettings;
   fontSize: number;
   /** The subtitle's own display modes (independent of the panel's). */
   filters: LegFilters;
   sourceTextColor?: string;
   translationTextColor?: string;
   newItemHighlightEnabled: boolean;
-  /** Panel notes (spec 2026-10-05 §5): after the entries in the expanded list, never in the bands, which read L1 as the exports do (Ruling 8). */
+  /** Panel notes (spec 2026-10-05 §5): after the entries in the expanded list and the Focus view, never in the bands, which read L1 as the exports do (Ruling 8). */
   notes?: readonly Entry[];
   /** The action a system row in the expanded list offers, if any. */
   noticeAction?: ConversationListProps['noticeAction'];
@@ -36,14 +43,16 @@ const cannotReplay = () => false;
 const noReplay = () => {};
 
 /**
- * The subtitle's body: compact bands (four flowing lines) or, expanded, the
- * panel's own list with the subtitle's filters and no replay. The font size
- * and the two text colours are published under today's names for both
- * (`--subtitle-*` for the bands, `--conversation-*` for the list).
+ * The subtitle's body: compact bands (four flowing lines); expanded, the
+ * panel's own list with the subtitle's filters and no replay; or the Focus
+ * view's newest exchanges. The font size and the two text colours are
+ * published under today's names for the first two (`--subtitle-*` for the
+ * bands, `--conversation-*` for the list); Focus has its own.
  */
 export function SubtitleBody(props: SubtitleBodyProps) {
-  const { lit, compact, fontSize, filters, sourceTextColor, translationTextColor, notes, noticeAction, readings } = props;
-  // The panel notes join the expanded list only (the same merge MainPanel does).
+  const { lit, view, fontSize, filters, sourceTextColor, translationTextColor, notes, noticeAction, readings } = props;
+  const compact = view === 'compact';
+  // The panel notes join the expanded list and the Focus view, not the bands (the same merge MainPanel does).
   const listed = useMemo(
     () => (compact || !notes || notes.length === 0 ? props.entries : [...props.entries, ...notes]),
     [compact, notes, props.entries],
@@ -62,11 +71,13 @@ export function SubtitleBody(props: SubtitleBodyProps) {
     style['--subtitle-translation-color'] = translationTextColor;
     style['--conversation-translation-color'] = translationTextColor;
   }
-  const items = useMemo(() => (compact ? [] : displayItems(entries, filters)), [compact, entries, filters]);
+  const items = useMemo(() => (view === 'expanded' ? displayItems(entries, filters) : []), [view, entries, filters]);
   return (
-    <div className={`subtitle-stream ${compact ? 'compact' : 'expanded'}`} style={style}>
-      {compact ? (
+    <div className={`subtitle-stream ${view}`} style={view === 'focus' ? undefined : style}>
+      {view === 'compact' ? (
         <SubtitleBands entries={entries} lit={lit} filters={filters} newItemHighlightEnabled={props.newItemHighlightEnabled} />
+      ) : view === 'focus' ? (
+        <FocusCaptions entries={entries} lit={lit} filters={filters} settings={props.focus ?? FOCUS_DEFAULTS.subtitle} readings={readings} noticeAction={noticeAction} />
       ) : (
         <ConversationList
           items={items}
@@ -79,6 +90,7 @@ export function SubtitleBody(props: SubtitleBodyProps) {
           readings={readings}
           compact={false}
           fontSize={fontSize}
+          newItemHighlightEnabled={props.newItemHighlightEnabled}
           empty={null}
         />
       )}
@@ -117,6 +129,8 @@ function SubtitleBands({ entries, lit, filters, newItemHighlightEnabled }: Pick<
                 run={run}
                 lit={lit}
                 isNew={newItemHighlightEnabled && stateOf(run.key) === 'new'}
+                isTranslation={band.side === 'translation'}
+                newItemHighlightEnabled={newItemHighlightEnabled}
                 mark={run.mark && run.person !== undefined ? t('mainPanel.displayMode.person', { defaultValue: 'Speaker {{n}}', n: run.person }) : null}
               />
             ))}
@@ -157,8 +171,33 @@ function runsOf(pieces: readonly BandPiece[]): RunOf[] {
   return runs;
 }
 
-function Run({ run, lit, isNew, mark }: { run: RunOf; lit: ReadonlyMap<SegmentId, number>; isNew: boolean; mark: string | null }) {
-  const className = isNew ? 'subtitle-stream__item subtitle-stream__item--new' : 'subtitle-stream__item';
+function Run({
+  run,
+  lit,
+  isNew,
+  isTranslation,
+  newItemHighlightEnabled,
+  mark,
+}: {
+  run: RunOf;
+  lit: ReadonlyMap<SegmentId, number>;
+  isNew: boolean;
+  isTranslation: boolean;
+  newItemHighlightEnabled: boolean;
+  mark: string | null;
+}) {
+  const isDraft = isTranslation && run.pieces.some((p) => p.draft === true);
+  const fullText = run.pieces.map((p) => p.text).join('');
+  const settled = useDraftSettle(isTranslation, isDraft, fullText);
+
+  // One light per line: a run that arrived with the arrival highlight keeps it (it is never cut short or
+  // replayed); a run already on screen before that highlight began glows once when it settles, and only
+  // while the shared switch is on. The text morph is not the glow and runs either way.
+  const className = [
+    'subtitle-stream__item',
+    isNew ? 'subtitle-stream__item--new' : '',
+    settled && newItemHighlightEnabled && !isNew ? 'subtitle-stream__item--settled' : '',
+  ].filter(Boolean).join(' ');
   const upTo = run.segmentId === undefined ? undefined : lit.get(run.segmentId);
   return (
     <span className={className} data-segment={run.segmentId}>
@@ -166,7 +205,14 @@ function Run({ run, lit, isNew, mark }: { run: RunOf; lit: ReadonlyMap<SegmentId
       {mark !== null && run.person !== undefined && (
         <span className={`subtitle-stream__person person-shade-${personShade(run.person)}`} role="img" aria-label={mark}>{run.person}</span>
       )}
-      {run.pieces.map((piece) => <Stretch key={piece.key} piece={piece} upTo={upTo} />)}
+      {settled?.changed && upTo === undefined ? (
+        <>
+          {settled.prefix > 0 && <span>{fullText.slice(0, settled.prefix)}</span>}
+          <span className="subtitle-stream__morph">{fullText.slice(settled.prefix)}</span>
+        </>
+      ) : (
+        run.pieces.map((piece) => <Stretch key={piece.key} piece={piece} upTo={upTo} />)
+      )}
     </span>
   );
 }

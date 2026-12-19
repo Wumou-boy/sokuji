@@ -38,8 +38,8 @@ export const CATEGORIES: readonly Category[] = [
   // Every download, delete and import there waits for the session to end (the owner, 2026-11-17).
   category({ id: 'models', group: 'providers', words: ['models', 'download', 'storage', 'delete', 'disk', 'pgx'], lockedInSession: 'locked', shown: () => true }),
   category({ id: 'written-models', group: 'providers', titleKey: 'writtenTranslation.models.title', wordsKey: 'writtenTranslation.models.searchWords', words: ['text translation', 'screenshot translation', 'OCR', 'written models', 'model'], lockedInSession: 'open', shown: () => true }),
-  category({ id: 'audio', group: 'devices', words: ['microphone', 'noise suppression', 'echo', 'speaker', 'headphones', 'monitor', 'passthrough', 'virtual microphone', 'system audio', 'playback speed', '语速', '倍速'], nameKeys: () => ['audioPanel.translationPlaybackSpeed'], lockedInSession: 'partly', shown: () => true }),
-  category({ id: 'display', group: 'devices', words: ['font', 'size', 'colour', 'color', 'compact', 'subtitles', 'captions', 'preview'], lockedInSession: 'open', shown: () => true }),
+  category({ id: 'audio', group: 'devices', words: ['microphone', 'noise suppression', 'echo', 'speaker', 'headphones', 'monitor', 'passthrough', 'virtual microphone', 'system audio', 'playback speed', '语速', '倍速', '自动追赶', 'catch up'], nameKeys: () => ['audioPanel.translationPlaybackSpeed'], lockedInSession: 'partly', shown: () => true }),
+  category({ id: 'display', group: 'devices', words: ['font', 'size', 'colour', 'color', 'view', 'detailed', 'compact', 'focus view', '聚焦', '主次', 'subtitles', 'captions', 'preview'], lockedInSession: 'open', shown: () => true }),
   // Desktop only: the extension has no History.
   category({ id: 'history', group: 'data', words: ['history', 'notes', 'folder'], desktopOnly: true, lockedInSession: 'open', shown: () => true }),
   category({ id: 'usage', group: 'data', words: ['tokens', 'quota', 'allowance', '用量', '额度', 'クォータ', 'トークン'], desktopOnly: true, lockedInSession: 'open', shown: () => true }),

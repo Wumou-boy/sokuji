@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import i18n from '../../locales';
+import { useConversationDisplayStore } from '../../stores/conversationDisplayStore';
+import { useFocusViewStore } from '../../stores/focusViewStore';
 import { useFaceToFaceStore } from '../../stores/faceToFaceStore';
 import { useSessionTokenStore } from '../../lib/usage/sessionTokens';
 import { useLineUpStore } from '../../stores/lineUpStore';
@@ -309,4 +311,34 @@ it('keeps routine History saves quiet and shows a recording failure', async () =
   expect(container.querySelector('.face-to-face-mode__history-status')).toBeNull();
   act(() => useFaceToFaceStore.setState({ recordingFailed: true }));
   expect(screen.getByText('The microphone recording could not be saved in full.')).toBeVisible();
+});
+
+it('emphasises both translations in Focus without losing the source or speaker, and settles the changed suffix', async () => {
+  await i18n.changeLanguage('en');
+  const oldView = useConversationDisplayStore.getState().view;
+  const before = useFocusViewStore.getState().conversation;
+  const row = {
+    ...captions[0], final: false, subtitles: { ...captions[0].subtitles, en: 'Good morning' },
+  };
+  useConversationDisplayStore.setState({ view: 'focus' });
+  useFocusViewStore.setState({ conversation: { ...before, emphasis: 'translation' } });
+  useFaceToFaceStore.setState({ languages: { first: 'zh', second: 'ja', third: 'en' }, captions: [row] });
+  const { container, unmount } = render(<FaceToFaceMode />);
+  try {
+    const texts = (size: string) => [...container.querySelectorAll(`.focus-line--${size}`)].map((el) => el.textContent);
+    expect(texts('small')).toEqual(['你好']);
+    expect(texts('big')).toEqual(['こんにちは', 'Good morning']);
+    expect(screen.getByText('Speaker 1')).toBeTruthy();
+    act(() => useFaceToFaceStore.setState({ captions: [{
+      ...row, final: true, subtitles: { ...row.subtitles, en: 'Good afternoon' },
+    }] }));
+    expect(container.querySelector('.row-text__morph')?.textContent).toBe('afternoon');
+    act(() => useFocusViewStore.setState({ conversation: { ...before, emphasis: 'source' } }));
+    expect(texts('big')).toEqual(['你好']);
+    expect(texts('small')).toEqual(['こんにちは', 'Good afternoon']);
+  } finally {
+    unmount();
+    useConversationDisplayStore.setState({ view: oldView });
+    useFocusViewStore.setState({ conversation: before });
+  }
 });

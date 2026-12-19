@@ -147,7 +147,7 @@
     "temperatureTooltip": "Kumokontrol sa creativity ng AI sa mga pagsasalin. Ang mas mataas na values ay ginagawang mas diverse ang pagsasalin ngunit hindi gaanong predictable. Ang mas mababang values ay ginagawang mas consistent ang pagsasalin.",
     "maxTokensTooltip": "Nagse-set ng maximum length ng AI response. Ang mas mataas na values ay nagpapahintulot sa mas mahabang pagsasalin ngunit gumagamit ng mas marami sa inyong API quota.",
     "unlimited": "Walang limitasyon",
-    "transcriptModelTooltip": "Modelo ng pagkilala sa pananalita para sa sarili mong sinasabi. Nakakaapekto lang ito sa orihinal na tekstong ipinapakita katabi ng bawat pagsasalin — ang pagsasalin mismo ay direktang galing sa iyong audio.\ngpt-live-transcribe: pinakatumpak, lumalabas habang nagsasalita ka, pinakamahal.\ngpt-transcribe: kasalukuyang henerasyon, isinusulat ang bawat natapos na turno.\ngpt-4o-mini-transcribe: pinakamura, ito ang default.\ngpt-4o-transcribe / whisper-1: mga lumang modelo.",
+    "transcriptModelTooltip": "Modelo ng pagkilala sa pananalita para sa sarili mong sinasabi. Nakakaapekto lang ito sa orihinal na tekstong ipinapakita katabi ng bawat pagsasalin — ang pagsasalin mismo ay direktang galing sa iyong audio.\ngpt-live-transcribe: pinakatumpak, lumalabas habang nagsasalita ka, pinakamahal.\ngpt-transcribe: kasalukuyang henerasyon, isinusulat ang bawat natapos na turno.",
     "transcriptKeywordsTooltip": "Mga pangalan, jargon, at terminong pang-produkto na dapat paghandaan ng transcriber, pinaghihiwalay ng kuwit. Pahiwatig lang — lilitaw lang ang termino sa transkripsyon kapag talagang binigkas. Suportado ng gpt-live-transcribe at gpt-transcribe.",
     "noiseReductionTooltip": "Binabawasan ang background noise mula sa inyong mikropono para sa mas malinaw na speech recognition.\nPatay: Walang processing (pinakamabuti para sa mga tahimik na silid).\nAuto: Awtomatikong umaangkop sa inyong kapaligiran.\nMababa: Magaan na noise reduction.\nKatamtaman: Moderate na noise reduction.\nMataas: Aggressive na noise reduction (maaaring makaapekto sa kalidad ng boses).",
     "systemInstructionsTooltip": "Mga custom na tagubilin na nagsasabi sa AI kung paano magsasalin. Maaari ninyong gamitin ito para sa pag-define ng translation style, formality level, o mga specific na requirements.",
@@ -455,6 +455,10 @@
     "captionTheirs": "Ang sinasabi ng kabilang panig, bilang boses",
     "defaultPlaybackAid": "Dito tumutunog ang mga tunog sa panig ko maliban kung may sariling device ang isang row; dito rin tumutunog ang tunog na natanggal ang sariling device.",
     "captionReplay": "Replay",
+    "catchUp": "Auto na bilis",
+    "catchUpTip": "Auto na bilis: palaging pinaiikli ang mahahabang paghinto; kapag mahigit 2 segundo nang nahuhuli ang salin, pinabibilis din ang pag-play hanggang sa iyong maximum, na pareho ang tono at walang nilalaktawan. Nakatakdang bilis: ipe-play ang buong session sa iisang bilis, na pareho ang tono at nananatili ang mga paghinto.",
+    "catchUpMaxRate": "Pinakamataas na bilis",
+    "catchUpMaxTip": "Palaging pinaiikli ang mahahabang paghinto; pinabibilis habang nahuhuli ang salin, hanggang sa bilis na ito.",
     "translationPlaybackSpeed": "Bilis ng pag-play ng salin",
     "translationPlaybackSpeedTip": "Ayusin ang bilis ng pag-play ng mga binibigkas na salin habang nasa session."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Burahin ang usapan",
     "decreaseFontSize": "Bawasan ang laki ng font",
     "increaseFontSize": "Lakihan ang laki ng font",
-    "compactView": "Compact na view",
     "displaySettings": "Mga setting ng display",
-    "expandedView": "Pinalawak na view",
     "displayMode": {
       "speaker": "Ako",
       "participant": "Kausap",
@@ -800,6 +802,48 @@
     "clickToCancel": "I-click upang kanselahin",
     "whatIHear": "Ang naririnig ko",
     "audioSettings": "Mga setting ng audio"
+  },
+  "displayView": {
+    "cycle": "View: {{view}} (i-click para lumipat sa {{next}})",
+    "menu": "View",
+    "expanded": "Detalyado",
+    "compact": "Compact",
+    "focus": "Focus"
+  },
+  "focusView": {
+    "bigColor": "Malaking teksto",
+    "smallColor": "Maliit na teksto",
+    "smallScale": "Laki ng maliit na teksto",
+    "autoColour": "Auto (kulay ng malaking teksto, mas malamlam)",
+    "header": "Pangalan at oras",
+    "headers": {
+      "label": "Isang linya",
+      "avatar": "May avatar",
+      "time": "Oras lang",
+      "none": "Nakatago"
+    },
+    "emphasisRow": "Ipinapakita ng malaking teksto",
+    "emphasis": {
+      "translation": "Salin",
+      "source": "Orihinal"
+    },
+    "size": "Laki ng malaking teksto",
+    "smaller": "Paliitin ang malaking teksto",
+    "larger": "Palakihin ang malaking teksto",
+    "weight": "Kapal ng malaking teksto",
+    "weights": {
+      "regular": "Regular",
+      "medium": "Katamtaman",
+      "bold": "Makapal"
+    },
+    "dimMine": "Palabuin ang sinabi ko",
+    "lines": "Ipinapakitang pangungusap",
+    "alignRow": "Pagkakahanay",
+    "align": {
+      "center": "Gitna",
+      "start": "Kaliwa"
+    },
+    "fadeOlder": "Palabuin ang mga mas lumang pangungusap"
   },
   "modePicker": {
     "modeYou": "Ako",
@@ -1206,8 +1250,6 @@
       "stop": "Itigil ang session",
       "fontDecrease": "Bawasan ang laki ng font",
       "fontIncrease": "Lakihan ang laki ng font",
-      "expand": "Pinalawak na view",
-      "compact": "Compact na view",
       "clear": "Burahin ang usapan",
       "settings": "Mga setting ng subtitle",
       "alwaysOnTop": "Laging nasa ibabaw",
@@ -1985,7 +2027,7 @@
       "accounts": "account, mag-sign in, API key, mga key, kredensyal, balanse",
       "models": "mga model, i-download, storage, burahin, disk",
       "audio": "mikropono, pagpigil ng ingay, echo, speaker, headphones, monitor, passthrough, virtual na mikropono, audio ng system",
-      "display": "font, laki, kulay, compact, subtitle, caption, preview",
+      "display": "font, laki, kulay, view, detalyado, compact, focus view, focus, subtitle, caption, preview",
       "history": "kasaysayan, mga tala, folder",
       "general": "wika ng interface, hitsura, tema, mga update, log, setup, tulong, bersyon",
       "usage": "paggamit, token, quota, balanse"
@@ -2119,7 +2161,7 @@
       "surface": "Aling display",
       "main": "Pangunahing window",
       "captions": "Subtitle mode",
-      "compact": "Compact na view",
+      "shared": "Magkasalo ang Detalyado at Compact sa mga setting na ito.",
       "fontSize": "Laki ng teksto",
       "smaller": "Mas maliit na teksto",
       "larger": "Mas malaking teksto",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Ang device na ito",
       "others": "Walang lugar para sa listahan ng salita ang OpenAI Translate, OpenAI Live at Palabra; wala silang natatanggap.",
       "byModel": "Depende sa model",
-      "byModelNote": "Depende sa model: kinukuha ng OpenAI ang background sa mas lumang transcription model nito lang; kinukuha ng Gemini Live ang mga termino sa gemini-3.8-live lang; binabasa ng device na ito ang listahan sa mga tagasaling large language model lang nito.",
+      "byModelNote": "Depende sa model: kinukuha ng Gemini Live ang mga termino sa gemini-3.8-live lang; binabasa ng device na ito ang listahan sa mga tagasaling large language model lang nito.",
       "targetLanguage": "Translation language",
       "csvImport": "Mag-import ng CSV",
       "csvHint": "Gamitin ang na-export na CSV bilang template. Magdagdag ng isang row para sa bawat wika ng salin (hal. zh, ja, en).",

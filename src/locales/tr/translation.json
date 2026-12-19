@@ -147,7 +147,7 @@
     "temperatureTooltip": "Çevirilerdeki AI'nın yaratıcılığını kontrol eder. Daha yüksek değerler çeviriyi daha çeşitli ancak daha az tahmin edilebilir yapar. Daha düşük değerler çeviriyi daha tutarlı yapar.",
     "maxTokensTooltip": "AI yanıtının maksimum uzunluğunu ayarlar. Daha yüksek değerler daha uzun çevirilere izin verir ancak daha fazla API kotanızı kullanır.",
     "unlimited": "Sınırsız",
-    "transcriptModelTooltip": "Kendi sözleriniz için konuşma tanıma modeli. Yalnızca her çevirinin yanında görünen özgün metni etkiler; çevirinin kendisi doğrudan sesinizden üretilir.\ngpt-live-transcribe: en doğru olanı, siz konuşurken yazıya döker, en pahalısı.\ngpt-transcribe: güncel kuşak, tamamlanan her konuşma sırasını yazıya döker.\ngpt-4o-mini-transcribe: en ucuzu, varsayılan.\ngpt-4o-transcribe / whisper-1: daha eski modeller.",
+    "transcriptModelTooltip": "Kendi sözleriniz için konuşma tanıma modeli. Yalnızca her çevirinin yanında görünen özgün metni etkiler; çevirinin kendisi doğrudan sesinizden üretilir.\ngpt-live-transcribe: en doğru olanı, siz konuşurken yazıya döker, en pahalısı.\ngpt-transcribe: güncel kuşak, tamamlanan her konuşma sırasını yazıya döker.",
     "transcriptKeywordsTooltip": "Transkripsiyonun hazırlıklı olması gereken adlar, teknik terimler ve ürün adları; virgülle ayırın. Bunlar yalnızca ipucudur — bir terim ancak gerçekten söylendiğinde metinde görünür. gpt-live-transcribe ve gpt-transcribe destekler.",
     "noiseReductionTooltip": "Daha net konuşma tanıma için mikrofonunuzdan arka plan gürültüsünü azaltır.\nKapalı: İşleme yok (sessiz odalar için en iyisi).\nOtomatik: Ortamınıza otomatik olarak uyum sağlar.\nDüşük: Hafif gürültü azaltma.\nOrta: Ilımlı gürültü azaltma.\nYüksek: Agresif gürültü azaltma (ses kalitesini etkileyebilir).",
     "systemInstructionsTooltip": "AI'ya nasıl çeviri yapacağını söyleyen özel talimatlar. Bunu çeviri stilini, resmiyet düzeyini veya özel gereksinimleri tanımlamak için kullanabilirsiniz.",
@@ -455,6 +455,10 @@
     "captionTheirs": "Karşı tarafın söyledikleri, sesli",
     "defaultPlaybackAid": "Bir satır kendi cihazını belirtmedikçe benim tarafımdaki sesler burada çalar; kendi cihazı çıkarılmış bir ses de burada çalar.",
     "captionReplay": "Tekrar dinleme",
+    "catchUp": "Otomatik hız",
+    "catchUpTip": "Otomatik hız: Uzun duraklamaları her zaman kısaltır; çeviri 2 saniyeden fazla geride kaldığında ayrıca belirlediğiniz en yüksek hıza kadar hızlandırır; ses perdesi değişmez, hiçbir şey atlanmaz. Sabit hız: Oturumun tamamını tek bir hızda, aynı ses perdesiyle ve duraklamalar korunarak oynatır.",
+    "catchUpMaxRate": "En yüksek hız",
+    "catchUpMaxTip": "Uzun duraklamaları her zaman kısaltır; çeviri geride kaldığında bu hıza kadar hızlandırır.",
     "translationPlaybackSpeed": "Çeviri oynatma hızı",
     "translationPlaybackSpeedTip": "Oturum sırasında sesli çevirilerin oynatma hızını ayarlayın."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Sohbeti temizle",
     "decreaseFontSize": "Yazı tipini küçült",
     "increaseFontSize": "Yazı tipini büyüt",
-    "compactView": "Kompakt görünüm",
     "displaySettings": "Görüntü ayarları",
-    "expandedView": "Genişletilmiş görünüm",
     "displayMode": {
       "speaker": "Ben",
       "participant": "Karşı taraf",
@@ -800,6 +802,48 @@
     "clickToCancel": "İptal etmek için tıklayın",
     "whatIHear": "Duyduklarım",
     "audioSettings": "Ses ayarları"
+  },
+  "displayView": {
+    "cycle": "Görünüm: {{view}} ({{next}} görünümüne geçmek için tıklayın)",
+    "menu": "Görünüm",
+    "expanded": "Ayrıntılı",
+    "compact": "Kompakt",
+    "focus": "Odak"
+  },
+  "focusView": {
+    "bigColor": "Büyük metin",
+    "smallColor": "Küçük metin",
+    "smallScale": "Küçük metin boyutu",
+    "autoColour": "Otomatik (büyük metnin rengi, daha soluk)",
+    "header": "Ad ve saat",
+    "headers": {
+      "label": "Tek satır",
+      "avatar": "Avatarla",
+      "time": "Yalnızca saat",
+      "none": "Gizli"
+    },
+    "emphasisRow": "Büyük metinde gösterilen",
+    "emphasis": {
+      "translation": "Çeviri",
+      "source": "Orijinal"
+    },
+    "size": "Büyük metin boyutu",
+    "smaller": "Büyük metni küçült",
+    "larger": "Büyük metni büyüt",
+    "weight": "Büyük metin kalınlığı",
+    "weights": {
+      "regular": "Normal",
+      "medium": "Orta",
+      "bold": "Kalın"
+    },
+    "dimMine": "Söylediklerimi soluklaştır",
+    "lines": "Gösterilen cümleler",
+    "alignRow": "Hizalama",
+    "align": {
+      "center": "Ortada",
+      "start": "Solda"
+    },
+    "fadeOlder": "Eski cümleleri soluklaştır"
   },
   "modePicker": {
     "modeYou": "Ben",
@@ -1206,8 +1250,6 @@
       "stop": "Oturumu durdur",
       "fontDecrease": "Yazı tipini küçült",
       "fontIncrease": "Yazı tipini büyüt",
-      "expand": "Genişletilmiş görünüm",
-      "compact": "Kompakt görünüm",
       "clear": "Sohbeti temizle",
       "settings": "Altyazı ayarları",
       "alwaysOnTop": "Her zaman üstte",
@@ -1985,7 +2027,7 @@
       "accounts": "hesap, oturum aç, API anahtarı, anahtarlar, kimlik bilgileri, bakiye",
       "models": "modeller, indir, depolama, sil, disk",
       "audio": "mikrofon, gürültü bastırma, yankı, hoparlör, kulaklık, izleme, doğrudan geçiş, sanal mikrofon, sistem sesi",
-      "display": "yazı tipi, boyut, renk, sıkışık, altyazı, başlıklar, önizleme",
+      "display": "yazı tipi, boyut, renk, görünüm, ayrıntılı, kompakt, sıkışık, odak görünümü, odak, altyazı, başlıklar, önizleme",
       "history": "geçmiş, notlar, klasör",
       "general": "arayüz dili, görünüm, tema, güncellemeler, günlükler, kurulum, yardım, sürüm",
       "usage": "kullanım, token, kota, bakiye"
@@ -2119,7 +2161,7 @@
       "surface": "Hangi görünüm",
       "main": "Ana pencere",
       "captions": "Altyazı modu",
-      "compact": "Kompakt görünüm",
+      "shared": "Ayrıntılı ve Kompakt bu ayarları paylaşır.",
       "fontSize": "Metin boyutu",
       "smaller": "Daha küçük metin",
       "larger": "Daha büyük metin",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Bu cihaz",
       "others": "OpenAI Translate, OpenAI Live ve Palabra’da kelime listesi için yer yok; bunlara gönderilmez.",
       "byModel": "Modele göre değişir",
-      "byModelNote": "Modele göre değişir: OpenAI arka planı yalnızca eski yazıya dökme modelleriyle alır; Gemini Live terimleri yalnızca gemini-3.8-live ile alır; bu cihaz listeyi yalnızca büyük dil modeli çevirmenleriyle okur.",
+      "byModelNote": "Modele göre değişir: Gemini Live terimleri yalnızca gemini-3.8-live ile alır; bu cihaz listeyi yalnızca büyük dil modeli çevirmenleriyle okur.",
       "targetLanguage": "Translation language",
       "csvImport": "CSV içe aktar",
       "csvHint": "Dışa aktarılan CSV’yi şablon olarak kullanın. Her çeviri dili için bir satır ekleyin (ör. zh, ja, en).",

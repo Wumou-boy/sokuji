@@ -130,7 +130,7 @@
     padding-block: 1px;
   }
   &__line .lang-badge { min-width: 2.4em; text-align: center; }
-  &__line p, &__row-error { min-width: 0; overflow-wrap: anywhere; }
+  &__line .row-text, &__row-error { min-width: 0; overflow-wrap: anywhere; }
   &__row-error { margin: 4px 0 0 30px !important; color: vars.$color-error; font-size: 11px; }
 }
 

@@ -15,6 +15,8 @@ import { faceToFaceLanguageOptions, faceToFaceProviderFor, faceToFaceTargets, re
 import { useProviderStore } from '../stores/providerStore';
 import { useRoutingStore } from '../stores/routingStore';
 import { useSettingsStore } from '../stores/settingsStore';
+import { useConversationDisplayStore } from '../stores/conversationDisplayStore';
+import { useSubtitleStore } from '../stores/subtitleStore';
 import useLogStore from '../stores/logStore';
 import { presentProviders } from '../providers/registry';
 import { BAILIAN_ENDPOINT_ID, BAILIAN_WORKSPACE_CONNECTION, normalizeBailianWorkspaceId } from '../providers/qwen_livetranslate/endpoints';
@@ -241,7 +243,7 @@ export function attachAgentControl(
     const faceToFaceReadiness = faceToFaceProvider
       ? useProviderStore.getState().readiness[faceToFaceProvider] ?? { state: 'unknown' as const }
       : null;
-    const { settingsLoaded, notesBailianModel } = useSettingsStore.getState();
+    const { settingsLoaded, notesBailianModel, translationPlaybackRate, translationCatchUp } = useSettingsStore.getState();
     const qwenConnection = (useProviderStore.getState().entries.qwen_livetranslate?.settings as Partial<QwenSettings> | undefined)?.connection;
     const appReady = settingsLoaded && plan.state !== 'loading';
     const incomingOnly = audioMode === 'participant';
@@ -278,6 +280,8 @@ export function attachAgentControl(
       ...(run.phase === 'running' && run.outgoingTarget ? { outgoingTarget: run.outgoingTarget } : {}),
       incomingOnly,
       translatedSpeechOutputEnabled: !speechOutputOff,
+      translationPlayback: { manualRate: translationPlaybackRate, catchUp: translationCatchUp },
+      captionViews: { conversation: useConversationDisplayStore.getState().view, subtitle: useSubtitleStore.getState().view },
       readiness: readiness?.state ?? 'unknown',
       ...(reasonCode ? { reasonCode } : {}),
       diagnosticLogsEnabled: useLogStore.getState().enabled,

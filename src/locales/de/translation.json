@@ -147,7 +147,7 @@
     "temperatureTooltip": "Übersetzungskreativität (0.0-1.0). Niedriger = wörtlichere Übersetzung. Höher = natürlicherer, konversationeller Stil. Für Übersetzungen funktioniert 0.7-0.9 am besten.",
     "maxTokensTooltip": "Maximale Länge jeder Übersetzung. Token sind wie Wortteile - 100 Token ≈ 75 Wörter. 2048-4096 gut für Gespräche. 'inf' = unbegrenzt.",
     "unlimited": "Unbegrenzt",
-    "transcriptModelTooltip": "Spracherkennungsmodell für Ihre eigenen Worte. Betrifft nur den Originaltext neben jeder Übersetzung — die Übersetzung selbst entsteht direkt aus Ihrem Audio.\ngpt-live-transcribe: am genauesten, erscheint schon beim Sprechen, am teuersten.\ngpt-transcribe: aktuelle Generation, transkribiert jeden abgeschlossenen Redebeitrag.\ngpt-4o-mini-transcribe: am günstigsten, Standard.\ngpt-4o-transcribe / whisper-1: ältere Modelle.",
+    "transcriptModelTooltip": "Spracherkennungsmodell für Ihre eigenen Worte. Betrifft nur den Originaltext neben jeder Übersetzung — die Übersetzung selbst entsteht direkt aus Ihrem Audio.\ngpt-live-transcribe: am genauesten, erscheint schon beim Sprechen, am teuersten.\ngpt-transcribe: aktuelle Generation, transkribiert jeden abgeschlossenen Redebeitrag.",
     "transcriptKeywordsTooltip": "Namen, Fachbegriffe und Produktnamen, auf die die Transkription vorbereitet sein soll, durch Kommas getrennt. Nur Hinweise — ein Begriff erscheint nur dann im Transkript, wenn er tatsächlich gesprochen wird. Unterstützt von gpt-live-transcribe und gpt-transcribe.",
     "noiseReductionTooltip": "Hintergrundgeräuschentfernung. \nKeine: Keine Verarbeitung, in ruhigen Räumen verwenden. \nNahfeld: Für Headsets/nahe Mikrofone. \nFernfeld: Für Lautsprecher/Konferenzräume mit Echo.",
     "systemInstructionsTooltip": "Benutzerdefinierte Anweisungen für den KI-Übersetzer. Teilen Sie Ihre Vorlieben wie formeller/lockerer Ton, Behandlung von Fachbegriffen oder spezifischer Übersetzungsstil mit.",
@@ -455,6 +455,10 @@
     "captionTheirs": "Was die Gegenseite sagt, als Sprache",
     "defaultPlaybackAid": "Töne auf meiner Seite laufen hier, sofern eine Zeile kein eigenes Gerät nennt; ein Ton, dessen eigenes Gerät abgesteckt ist, läuft ebenfalls hier.",
     "captionReplay": "Wiedergabe",
+    "catchUp": "Automatisches Tempo",
+    "catchUpTip": "Automatisches Tempo: Verkürzt lange Pausen immer; liegt die Übersetzung mehr als 2 Sekunden zurück, wird zusätzlich bis zu Ihrem Höchsttempo beschleunigt – bei gleicher Tonhöhe und ohne etwas zu überspringen. Festes Tempo: Die ganze Sitzung läuft mit einer Geschwindigkeit, bei gleicher Tonhöhe und mit erhaltenen Pausen.",
+    "catchUpMaxRate": "Höchsttempo",
+    "catchUpMaxTip": "Verkürzt lange Pausen immer; beschleunigt, solange die Übersetzung hinterherhinkt, bis zu diesem Tempo.",
     "translationPlaybackSpeed": "Wiedergabegeschwindigkeit der Übersetzung",
     "translationPlaybackSpeedTip": "Stellen Sie die Wiedergabegeschwindigkeit gesprochener Übersetzungen während der Sitzung ein."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Unterhaltung löschen",
     "decreaseFontSize": "Schrift verkleinern",
     "increaseFontSize": "Schrift vergrößern",
-    "compactView": "Kompakte Ansicht",
     "displaySettings": "Anzeigeeinstellungen",
-    "expandedView": "Erweiterte Ansicht",
     "displayMode": {
       "speaker": "Ich",
       "participant": "Gegenüber",
@@ -800,6 +802,48 @@
     "clickToCancel": "Klicken Sie, um abzubrechen",
     "whatIHear": "Was ich höre",
     "audioSettings": "Audioeinstellungen"
+  },
+  "displayView": {
+    "cycle": "Ansicht: {{view}} (zum Wechseln zu {{next}} klicken)",
+    "menu": "Ansicht",
+    "expanded": "Detailliert",
+    "compact": "Kompakt",
+    "focus": "Fokus"
+  },
+  "focusView": {
+    "bigColor": "Großer Text",
+    "smallColor": "Kleiner Text",
+    "smallScale": "Größe des kleinen Texts",
+    "autoColour": "Auto (Farbe des großen Texts, gedämpft)",
+    "header": "Name und Uhrzeit",
+    "headers": {
+      "label": "Eine Zeile",
+      "avatar": "Mit Avatar",
+      "time": "Nur Uhrzeit",
+      "none": "Ausgeblendet"
+    },
+    "emphasisRow": "Großer Text zeigt",
+    "emphasis": {
+      "translation": "Übersetzung",
+      "source": "Original"
+    },
+    "size": "Größe des großen Texts",
+    "smaller": "Großen Text verkleinern",
+    "larger": "Großen Text vergrößern",
+    "weight": "Schriftstärke des großen Texts",
+    "weights": {
+      "regular": "Normal",
+      "medium": "Mittel",
+      "bold": "Fett"
+    },
+    "dimMine": "Eigene Äußerungen abblenden",
+    "lines": "Angezeigte Sätze",
+    "alignRow": "Ausrichtung",
+    "align": {
+      "center": "Zentriert",
+      "start": "Links"
+    },
+    "fadeOlder": "Ältere Sätze verblassen lassen"
   },
   "modePicker": {
     "modeYou": "Ich",
@@ -1206,8 +1250,6 @@
       "stop": "Sitzung beenden",
       "fontDecrease": "Schrift verkleinern",
       "fontIncrease": "Schrift vergrößern",
-      "expand": "Erweiterte Ansicht",
-      "compact": "Kompakte Ansicht",
       "clear": "Unterhaltung löschen",
       "settings": "Untertitel-Einstellungen",
       "alwaysOnTop": "Immer im Vordergrund",
@@ -1985,7 +2027,7 @@
       "accounts": "Konto, Anmelden, API-Schlüssel, Schlüssel, Zugangsdaten, Guthaben",
       "models": "Modelle, Download, Speicher, Löschen, Festplatte",
       "audio": "Mikrofon, Rauschunterdrückung, Echo, Lautsprecher, Kopfhörer, Mithören, Durchleitung, virtuelles Mikrofon, Systemaudio",
-      "display": "Schrift, Größe, Farbe, kompakt, Untertitel, Captions, Vorschau",
+      "display": "Schrift, Größe, Farbe, Ansicht, detailliert, kompakt, Fokusansicht, Fokus, Untertitel, Captions, Vorschau",
       "history": "Verlauf, Notizen, Ordner",
       "general": "Oberflächensprache, Erscheinungsbild, Design, Updates, Protokolle, Einrichtung, Hilfe, Version",
       "usage": "Nutzung, Token, Kontingent, Guthaben"
@@ -2119,7 +2161,7 @@
       "surface": "Welche Anzeige",
       "main": "Hauptfenster",
       "captions": "Untertitel-Modus",
-      "compact": "Kompakte Ansicht",
+      "shared": "Detailliert und Kompakt teilen sich diese Einstellungen.",
       "fontSize": "Textgröße",
       "smaller": "Kleinerer Text",
       "larger": "Größerer Text",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Dieses Gerät",
       "others": "OpenAI Translate, OpenAI Live und Palabra haben kein Feld für eine Wortliste; sie erhalten keine.",
       "byModel": "Je nach Modell",
-      "byModelNote": "Je nach Modell: OpenAI nimmt den Hintergrund nur mit seinen älteren Transkriptionsmodellen; Gemini Live nimmt die Begriffe nur mit gemini-3.8-live; dieses Gerät liest die Liste nur mit seinen Übersetzern auf Basis großer Sprachmodelle.",
+      "byModelNote": "Je nach Modell: Gemini Live nimmt die Begriffe nur mit gemini-3.8-live; dieses Gerät liest die Liste nur mit seinen Übersetzern auf Basis großer Sprachmodelle.",
       "targetLanguage": "Translation language",
       "csvImport": "CSV importieren",
       "csvHint": "Verwende die exportierte CSV-Datei als Vorlage. Füge für jede Übersetzungssprache eine Zeile hinzu (z. B. zh, ja, en).",

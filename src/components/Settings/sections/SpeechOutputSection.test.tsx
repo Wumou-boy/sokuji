@@ -93,7 +93,7 @@ beforeEach(() => {
     outlets: { other: { device: null, channel: 'auto' }, me: { device: null, channel: 'auto' }, them: { device: null, channel: 'auto' } },
   });
   useRoutingStore.setState({ participantSpeech: null });
-  useSettingsStore.setState({ textOnly: false, keepReplayAudio: false, translationPlaybackRate: 1.0 });
+  useSettingsStore.setState({ textOnly: false, keepReplayAudio: false, translationPlaybackRate: 1.0, translationCatchUp: { enabled: false, maxRate: 1.5 } });
   useTurnModeStore.setState({ turnMode: 'auto' });
 });
 
@@ -109,8 +109,8 @@ describe('SpeechOutputSection — the rows', () => {
     expect(document.getElementById('speech-section')).not.toBeNull();
     expect(screen.getByRole('heading', { name: /Speech/ })).toBeInTheDocument();
     const labels = Array.from(document.querySelectorAll('.setting-row__label')).map((el) => el.textContent);
-    expect(labels).toEqual(['Default playback device', 'Translation playback speed', 'Translation the other side hears', 'I hear it too', 'Passthrough', 'Translation I hear', 'Keep spoken translations for replay']);
-    expect(document.querySelectorAll('.setting-row--inline .setting-row__desc')).toHaveLength(7);
+    expect(labels).toEqual(['Default playback device', 'Automatic catch-up', 'Translation playback speed', 'Translation the other side hears', 'I hear it too', 'Passthrough', 'Translation I hear', 'Keep spoken translations for replay']);
+    expect(document.querySelectorAll('.setting-row--inline .setting-row__desc')).toHaveLength(8);
     expect(document.querySelectorAll('.tooltip-trigger')).toHaveLength(0);
   });
 
@@ -124,6 +124,23 @@ describe('SpeechOutputSection — the rows', () => {
     fireEvent.change(slider, { target: { value: '1.5' } });
     expect(useSettingsStore.getState().translationPlaybackRate).toBe(1.5);
     expect(row('Translation playback speed')).toHaveTextContent('1.5x');
+  });
+
+  it('switches live without losing the manual rate or the independent automatic cap', () => {
+    useSettingsStore.setState({ translationPlaybackRate: 0.8 });
+    mount(true);
+    const toggle = sw('Automatic catch-up');
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(toggle);
+    const slider = screen.getByRole('slider', { name: 'Maximum catch-up speed' });
+    expect(slider).toHaveAttribute('min', '1.1');
+    expect(slider).toHaveAttribute('max', '2');
+    expect(slider).toHaveValue('1.5');
+    fireEvent.change(slider, { target: { value: '1.8' } });
+    fireEvent.click(toggle);
+    expect(screen.getByRole('slider', { name: 'Translation playback speed' })).toHaveValue('0.8');
+    fireEvent.click(toggle);
+    expect(screen.getByRole('slider', { name: 'Maximum catch-up speed' })).toHaveValue('1.8');
   });
 
   it('refreshes the device lists from the heading button, once per click', () => {
@@ -608,7 +625,7 @@ describe('SpeechOutputSection — as the mock draws it', () => {
   it('puts the rows in one card, under the captions for my speech, the other side\'s and replay', () => {
     mount();
     const card = document.querySelector('.speech-card')!;
-    expect(card.querySelectorAll('.setting-row')).toHaveLength(7);
+    expect(card.querySelectorAll('.setting-row')).toHaveLength(8);
     expect(Array.from(card.querySelectorAll('.speech-section__caption')).map((c) => c.textContent))
       .toEqual(['What I say, as speech', 'What the other side says, as speech', 'Replay']);
   });

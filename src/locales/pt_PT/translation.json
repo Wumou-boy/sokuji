@@ -147,7 +147,7 @@
     "temperatureTooltip": "Ajustar a aleatoriedade das respostas da IA",
     "maxTokensTooltip": "Definir número máximo de tokens de saída",
     "unlimited": "Ilimitado",
-    "transcriptModelTooltip": "Modelo de reconhecimento de fala para aquilo que diz. Afeta apenas o texto original apresentado ao lado de cada tradução — a tradução em si é gerada diretamente a partir do seu áudio.\ngpt-live-transcribe: o mais preciso, aparece enquanto fala, o mais caro.\ngpt-transcribe: geração atual, transcreve cada intervenção concluída.\ngpt-4o-mini-transcribe: o mais barato, é a predefinição.\ngpt-4o-transcribe / whisper-1: modelos mais antigos.",
+    "transcriptModelTooltip": "Modelo de reconhecimento de fala para aquilo que diz. Afeta apenas o texto original apresentado ao lado de cada tradução — a tradução em si é gerada diretamente a partir do seu áudio.\ngpt-live-transcribe: o mais preciso, aparece enquanto fala, o mais caro.\ngpt-transcribe: geração atual, transcreve cada intervenção concluída.",
     "transcriptKeywordsTooltip": "Nomes, jargão e termos de produto para os quais a transcrição deve estar preparada, separados por vírgulas. São apenas sugestões — um termo só aparece na transcrição se for realmente dito. Suportado por gpt-live-transcribe e gpt-transcribe.",
     "noiseReductionTooltip": "Definir nível de redução de ruído de fundo",
     "systemInstructionsTooltip": "Introduzir instruções para personalizar o comportamento da IA",
@@ -455,6 +455,10 @@
     "captionTheirs": "O que o outro lado diz, em voz",
     "defaultPlaybackAid": "Os sons do meu lado tocam aqui, a menos que uma linha indique um dispositivo próprio; um som cujo dispositivo foi desligado também toca aqui.",
     "captionReplay": "Repetição",
+    "catchUp": "Velocidade automática",
+    "catchUpTip": "Velocidade automática: encurta sempre as pausas longas; quando a tradução tem mais de 2 segundos de atraso, acelera também até ao seu máximo, com o mesmo tom e sem saltar nada. Velocidade fixa: reproduz a sessão inteira a uma única velocidade, com o mesmo tom e mantendo as pausas.",
+    "catchUpMaxRate": "Velocidade máxima",
+    "catchUpMaxTip": "Encurta sempre as pausas longas; acelera enquanto a tradução está atrasada, até esta velocidade.",
     "translationPlaybackSpeed": "Velocidade de reprodução da tradução",
     "translationPlaybackSpeedTip": "Ajuste a velocidade de reprodução das traduções faladas durante a sessão."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Limpar conversa",
     "decreaseFontSize": "Diminuir tamanho da letra",
     "increaseFontSize": "Aumentar tamanho da letra",
-    "compactView": "Vista compacta",
     "displaySettings": "Definições de apresentação",
-    "expandedView": "Vista expandida",
     "displayMode": {
       "speaker": "Eu",
       "participant": "Outro",
@@ -800,6 +802,48 @@
     "clickToCancel": "Clique para cancelar",
     "whatIHear": "O que eu ouço",
     "audioSettings": "Definições de áudio"
+  },
+  "displayView": {
+    "cycle": "Vista: {{view}} (clique para mudar para {{next}})",
+    "menu": "Vista",
+    "expanded": "Detalhada",
+    "compact": "Compacta",
+    "focus": "Foco"
+  },
+  "focusView": {
+    "bigColor": "Texto grande",
+    "smallColor": "Texto pequeno",
+    "smallScale": "Tamanho do texto pequeno",
+    "autoColour": "Auto (cor do texto grande, atenuada)",
+    "header": "Nome e hora",
+    "headers": {
+      "label": "Uma linha",
+      "avatar": "Com avatar",
+      "time": "Apenas a hora",
+      "none": "Oculto"
+    },
+    "emphasisRow": "O texto grande mostra",
+    "emphasis": {
+      "translation": "Tradução",
+      "source": "Original"
+    },
+    "size": "Tamanho do texto grande",
+    "smaller": "Diminuir o texto grande",
+    "larger": "Aumentar o texto grande",
+    "weight": "Peso do texto grande",
+    "weights": {
+      "regular": "Normal",
+      "medium": "Médio",
+      "bold": "Negrito"
+    },
+    "dimMine": "Atenuar o que eu disse",
+    "lines": "Frases mostradas",
+    "alignRow": "Alinhamento",
+    "align": {
+      "center": "Centrado",
+      "start": "Esquerda"
+    },
+    "fadeOlder": "Atenuar as frases mais antigas"
   },
   "modePicker": {
     "modeYou": "Eu",
@@ -1206,8 +1250,6 @@
       "stop": "Terminar sessão",
       "fontDecrease": "Diminuir tamanho da letra",
       "fontIncrease": "Aumentar tamanho da letra",
-      "expand": "Vista expandida",
-      "compact": "Vista compacta",
       "clear": "Limpar conversa",
       "settings": "Definições de legendas",
       "alwaysOnTop": "Sempre por cima",
@@ -1985,7 +2027,7 @@
       "accounts": "conta, iniciar sessão, chave de API, chaves, credencial, saldo",
       "models": "modelos, transferir, armazenamento, eliminar, disco",
       "audio": "microfone, supressão de ruído, eco, altifalante, auscultadores, monitor, passagem direta, microfone virtual, áudio do sistema",
-      "display": "tipo de letra, tamanho, cor, compacto, legendas, legendas ao vivo, pré-visualização",
+      "display": "tipo de letra, tamanho, cor, vista, detalhada, compacta, compacto, vista foco, foco, legendas, legendas ao vivo, pré-visualização",
       "history": "histórico, notas, pasta",
       "general": "idioma da interface, aspeto, tema, atualizações, registos, configuração, ajuda, versão",
       "usage": "utilização, tokens, quota, saldo"
@@ -2119,7 +2161,7 @@
       "surface": "Qual apresentação",
       "main": "Janela principal",
       "captions": "Modo de legendas",
-      "compact": "Vista compacta",
+      "shared": "As vistas Detalhada e Compacta partilham estas definições.",
       "fontSize": "Tamanho do texto",
       "smaller": "Texto mais pequeno",
       "larger": "Texto maior",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Este dispositivo",
       "others": "OpenAI Translate, OpenAI Live e Palabra não têm campo para uma lista de palavras; não recebem nenhuma.",
       "byModel": "Depende do modelo",
-      "byModelNote": "Depende do modelo: o OpenAI usa o contexto só com os seus modelos de transcrição mais antigos; o Gemini Live usa os termos só com gemini-3.8-live; este dispositivo lê a lista só com os seus tradutores de modelos de linguagem de grande dimensão.",
+      "byModelNote": "Depende do modelo: o Gemini Live usa os termos só com gemini-3.8-live; este dispositivo lê a lista só com os seus tradutores de modelos de linguagem de grande dimensão.",
       "targetLanguage": "Translation language",
       "csvImport": "Importar CSV",
       "csvHint": "Use o CSV exportado como modelo. Adicione uma linha para cada idioma de tradução (por exemplo, zh, ja, en).",

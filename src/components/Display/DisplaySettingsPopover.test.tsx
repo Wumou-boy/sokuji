@@ -3,6 +3,9 @@ import { render, fireEvent, act, cleanup } from '@testing-library/react';
 import DisplaySettingsPopover from './DisplaySettingsPopover';
 import { useSubtitleStore } from '../../stores/subtitleStore';
 import { useConversationDisplayStore } from '../../stores/conversationDisplayStore';
+import { useFocusViewStore } from '../../stores/focusViewStore';
+import { useNewItemHighlightStore } from '../../stores/newItemHighlightStore';
+import { FOCUS_DEFAULTS } from '../../lib/view/focusView';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -37,6 +40,7 @@ describe('DisplaySettingsPopover', () => {
       sourceTextColor: '#9aa0a6',
       translationTextColor: '#e8e8e8',
     } as Partial<ReturnType<typeof useConversationDisplayStore.getState>> as never);
+    useNewItemHighlightStore.setState({ enabled: true });
     vi.useFakeTimers();
   });
 
@@ -210,33 +214,28 @@ describe('DisplaySettingsPopover', () => {
     expect(useConversationDisplayStore.getState().bgColor).toBe('#cccccc');
   });
 
-  it('renders the new-item-highlight toggle in subtitle mode only', () => {
-    const subtitleRender = render(<DisplaySettingsPopover source="subtitle" />);
-    expect(
-      subtitleRender.container.querySelector('.toggle-switch-component'),
-    ).not.toBeNull();
-    subtitleRender.unmount();
-
-    const conversationRender = render(<DisplaySettingsPopover source="conversation" />);
-    expect(
-      conversationRender.container.querySelector('.toggle-switch-component'),
-    ).toBeNull();
+  it('renders the shared new-item-highlight toggle in both modes', () => {
+    for (const source of ['subtitle', 'conversation'] as const) {
+      const { container, unmount } = render(<DisplaySettingsPopover source={source} />);
+      const toggle = container.querySelector('.toggle-switch-component [role="switch"]') as HTMLElement;
+      expect(toggle).not.toBeNull();
+      expect(toggle.getAttribute('aria-checked')).toBe('true');
+      unmount();
+    }
   });
 
-  it('clicking the new-item-highlight toggle flips subtitleStore.newItemHighlightEnabled', async () => {
-    useSubtitleStore.setState({ newItemHighlightEnabled: true } as never);
-    const { container } = render(<DisplaySettingsPopover source="subtitle" />);
-    const trigger = container.querySelector(
-      '.toggle-switch-component [role="switch"]',
-    ) as HTMLElement;
-    expect(trigger).not.toBeNull();
-    expect(trigger.getAttribute('aria-checked')).toBe('true');
-
+  it('clicking the new-item-highlight toggle flips the shared setting, and both modes show it', async () => {
+    const { container } = render(<DisplaySettingsPopover source="conversation" />);
+    let trigger = container.querySelector('.toggle-switch-component [role="switch"]') as HTMLElement;
     await act(async () => { fireEvent.click(trigger); });
-    expect(useSubtitleStore.getState().newItemHighlightEnabled).toBe(false);
+    expect(useNewItemHighlightStore.getState().enabled).toBe(false);
 
+    cleanup();
+    const subtitle = render(<DisplaySettingsPopover source="subtitle" />);
+    trigger = subtitle.container.querySelector('.toggle-switch-component [role="switch"]') as HTMLElement;
+    expect(trigger.getAttribute('aria-checked')).toBe('false');
     await act(async () => { fireEvent.click(trigger); });
-    expect(useSubtitleStore.getState().newItemHighlightEnabled).toBe(true);
+    expect(useNewItemHighlightStore.getState().enabled).toBe(true);
   });
 
   it('first chip in each row reflects the source store default (subtitle)', () => {
@@ -374,8 +373,10 @@ describe('DisplaySettingsPopover — as settings rows', () => {
     const root = container.firstElementChild!;
     expect(root).toHaveClass('display-settings-popover--page');
     const rows = root.querySelectorAll(':scope > .field');
-    expect(rows).toHaveLength(3);
-    rows.forEach((row) => expect(row.querySelector(':scope > .palette')).not.toBeNull());
+    // Three colour rows, then the shared highlight switch (its control is a toggle, not a palette).
+    expect(rows).toHaveLength(4);
+    [...rows].slice(0, 3).forEach((row) => expect(row.querySelector(':scope > .palette')).not.toBeNull());
+    expect(rows[3].querySelector('.toggle-switch-component')).not.toBeNull();
   });
 
   it('puts caption mode\'s opacity after the colours, where the mock has it', () => {
@@ -407,5 +408,59 @@ describe('DisplaySettingsPopover — as settings rows', () => {
     expect(root.querySelector(':scope > .field input[type="range"]')).toBe(root.querySelector('input[type="range"]'));
     expect(root.querySelector(':scope > .field')!.querySelector('input[type="range"]')).not.toBeNull();
     expect(root.querySelector('.swatch.pill')).toBeNull();
+  });
+});
+
+// The Focus view has its own colours (spec 2026-12-09): the popover shows them while that view is on.
+describe('DisplaySettingsPopover — the Focus view', () => {
+  beforeEach(() => {
+    useFocusViewStore.setState({ conversation: { ...FOCUS_DEFAULTS.conversation }, subtitle: { ...FOCUS_DEFAULTS.subtitle } });
+    useConversationDisplayStore.setState({ view: 'focus', compactMode: false, bgColor: null, sourceTextColor: null, translationTextColor: null } as never);
+    useSubtitleStore.setState({ view: 'focus', compactMode: false } as never);
+  });
+  afterEach(() => {
+    useConversationDisplayStore.setState({ view: 'expanded' } as never);
+    useSubtitleStore.setState({ view: 'expanded' } as never);
+  });
+
+  const labels = (c: HTMLElement) => [...c.querySelectorAll('.field > label')].map((l) => l.textContent);
+
+  it("shows the main window's Focus colours: the big colour following the theme first, the small colour Auto first, the small size", () => {
+    const { container } = render(<DisplaySettingsPopover source="conversation" />);
+    expect(labels(container)).toEqual(['Big text', 'Small text', 'Small text size (70%)']);
+    const [big, small] = [...container.querySelectorAll('.palette')];
+    expect(big.querySelector('button.swatch')!.getAttribute('title')).toBe('Follow theme');
+    expect(big.querySelector('button.swatch')!.className).toContain('selected');
+    expect(small.querySelector('button.swatch')!.getAttribute('title')).toBe('Auto (big color, muted)');
+    expect(container.querySelector('input[type="range"]')).toHaveAttribute('min', '40');
+  });
+
+  it("adds caption mode's background and opacity, its big colour's first chip named Default", () => {
+    const { container } = render(<DisplaySettingsPopover source="subtitle" />);
+    expect(labels(container)).toEqual(['Big text', 'Small text', 'Small text size (65%)', 'Display background', 'Background opacity (80%)']);
+    expect(container.querySelector('.palette button.swatch')!.getAttribute('title')).toBe('Default');
+  });
+
+  it('stores a picked colour in the Focus settings, and the first chip clears it again', async () => {
+    const { container } = render(<DisplaySettingsPopover source="conversation" />);
+    const big = container.querySelectorAll('.palette')[0];
+    await act(async () => { fireEvent.click(big.querySelector('button.swatch[aria-label="#FFFFFF"]')!); });
+    expect(useFocusViewStore.getState().conversation.bigColor).toBe('#FFFFFF');
+    expect(useConversationDisplayStore.getState().translationTextColor).toBeNull();
+    await act(async () => { fireEvent.click(big.querySelector('button.swatch')!); });
+    expect(useFocusViewStore.getState().conversation.bigColor).toBeNull();
+  });
+
+  it('commits the small size from its slider', async () => {
+    const { container } = render(<DisplaySettingsPopover source="conversation" />);
+    const slider = container.querySelector('input[type="range"]')!;
+    fireEvent.change(slider, { target: { value: '55' } });
+    await act(async () => { fireEvent.pointerUp(slider); });
+    expect(useFocusViewStore.getState().conversation.smallScale).toBe(55);
+  });
+
+  it('draws no new-text highlight switch: fading older lines does that job', () => {
+    const { container } = render(<DisplaySettingsPopover source="subtitle" />);
+    expect(container.textContent).not.toContain('Highlight newly-arrived text');
   });
 });

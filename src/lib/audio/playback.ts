@@ -10,6 +10,7 @@ import type { PlaybackPort } from '../session/ports';
 import { ClipQueue, LEAD_S, type QueueView } from './clipQueue';
 import type { AudioGraph, BusMeter, OneShot } from './graph';
 import { LiveStream } from './liveStream';
+import { SilenceTrimmer } from './speed/silence';
 import type { PcmTap } from './pcmTap';
 import type { OutletName } from './outlets';
 import type { PreviewClip } from './previewClip';
@@ -62,6 +63,8 @@ export function createPlayback(graph: AudioGraph, routing: RoutingSource, clock:
     participant: new ClipQueue<ClipKey>(graph.timeline('participant'), LEAD_S, clock),
   };
   const replayQueue = new ClipQueue<ClipKey>(graph.timeline('replay'), LEAD_S, clock);
+  const pauses = { speaker: new SilenceTrimmer(), participant: new SilenceTrimmer() };
+  let automatic = false;
   const passthroughStream = new LiveStream(graph.timeline('passthrough'));
   /**
    * Per `${leg}:${ref}`, how many clips have arrived: the next one's speech
@@ -114,8 +117,14 @@ export function createPlayback(graph: AudioGraph, routing: RoutingSource, clock:
     if (themOn && !settings.speak.them) queues.participant.clear();
     themOn = settings.speak.them;
     const rate = settings.translationPlaybackRate ?? 1;
-    queues.speaker.setPlaybackRate(rate);
-    queues.participant.setPlaybackRate(rate);
+    const auto = settings.catchUpMaxRate !== undefined;
+    if (auto !== automatic) {
+      pauses.speaker.reset();
+      pauses.participant.reset();
+      automatic = auto;
+    }
+    queues.speaker.setPlaybackRate(rate, settings.catchUpMaxRate);
+    queues.participant.setPlaybackRate(rate, settings.catchUpMaxRate);
     replayQueue.setPlaybackRate(rate);
     edges = routesFor(settings, held);
     edges.push({ from: 'replay', to: replayOutlet, gain: 1 }, { from: 'preview', to: previewOutlet, gain: 1 });
@@ -187,10 +196,13 @@ export function createPlayback(graph: AudioGraph, routing: RoutingSource, clock:
         if (!themOn && ref !== undefined) unheard.add(ref);
         return [];
       }
+      // Trim only the live copy. Retained speech and its indices remain untouched for replay.
+      const queue = queues[voice];
+      const livePcm = automatic ? pauses[voice].trim(pcm, queue.pending === 0).pcm : pcm;
+      if (livePcm.length === 0) return [];
       void graph.resume();
-      queues[voice].enqueue(clipKey(leg, ref, index), pcm, id);
-      // A clip with no pcm keeps its index, but the queue takes nothing: it plays on no outlet.
-      return pcm.length === 0 ? [] : outletsOf(voice);
+      queue.enqueue(clipKey(leg, ref, index), livePcm, id);
+      return outletsOf(voice);
     },
 
     onVoiceIdle(listener) {

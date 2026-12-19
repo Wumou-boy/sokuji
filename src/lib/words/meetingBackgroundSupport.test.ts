@@ -35,9 +35,10 @@ describe('meeting background support', () => {
     expect(meetingSupportsBackground(ready(qwenLiveTranslateProvider))).toBe(false);
   });
 
-  it('follows OpenAI Realtime actual prompt behavior for legacy versus context-capable transcription models', () => {
-    expect(meetingSupportsBackground(ready(openaiProvider, { ...openaiProvider.settings.defaults, transcriptModel: 'whisper-1' }))).toBe(true);
-    expect(meetingSupportsBackground(ready(openaiProvider, { ...openaiProvider.settings.defaults, transcriptModel: 'gpt-live-transcribe' }))).toBe(false);
+  it('hides the background for OpenAI Realtime, including profiles with a retired transcription model', () => {
+    for (const transcriptModel of ['whisper-1', 'gpt-4o-mini-transcribe', 'gpt-4o-transcribe', 'gpt-transcribe', 'gpt-live-transcribe']) {
+      expect(meetingSupportsBackground(ready(openaiProvider, { ...openaiProvider.settings.defaults, transcriptModel })), transcriptModel).toBe(false);
+    }
   });
 
   it('resolves the active local translation model and enables background only for prompt-capable Qwen workers', () => {

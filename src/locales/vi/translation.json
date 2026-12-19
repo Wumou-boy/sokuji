@@ -147,7 +147,7 @@
     "temperatureTooltip": "Sáng tạo trong dịch (0.0-1.0). Thấp hơn = dịch từng từ chính xác hơn. Cao hơn = phong cách tự nhiên, đàm thoại hơn. Cho dịch thuật, 0.7-0.9 hoạt động tốt nhất.",
     "maxTokensTooltip": "Độ dài tối đa của mỗi bản dịch. Token giống như các mảnh từ - 100 token ≈ 75 từ. 2048-4096 tốt cho hội thoại. 'inf' = không giới hạn.",
     "unlimited": "Không giới hạn",
-    "transcriptModelTooltip": "Mô hình nhận dạng giọng nói cho chính lời bạn nói. Chỉ ảnh hưởng đến văn bản gốc hiển thị bên cạnh mỗi bản dịch — bản dịch được tạo trực tiếp từ âm thanh của bạn.\ngpt-live-transcribe: chính xác nhất, hiện chữ ngay khi bạn nói, đắt nhất.\ngpt-transcribe: thế hệ hiện tại, phiên âm từng lượt nói đã kết thúc.\ngpt-4o-mini-transcribe: rẻ nhất, là mặc định.\ngpt-4o-transcribe / whisper-1: các mô hình cũ hơn.",
+    "transcriptModelTooltip": "Mô hình nhận dạng giọng nói cho chính lời bạn nói. Chỉ ảnh hưởng đến văn bản gốc hiển thị bên cạnh mỗi bản dịch — bản dịch được tạo trực tiếp từ âm thanh của bạn.\ngpt-live-transcribe: chính xác nhất, hiện chữ ngay khi bạn nói, đắt nhất.\ngpt-transcribe: thế hệ hiện tại, phiên âm từng lượt nói đã kết thúc.",
     "transcriptKeywordsTooltip": "Tên riêng, thuật ngữ chuyên ngành và tên sản phẩm mà bộ phiên âm cần sẵn sàng, phân tách bằng dấu phẩy. Chỉ là gợi ý — một từ chỉ xuất hiện trong bản phiên âm khi nó thực sự được nói. Được hỗ trợ bởi gpt-live-transcribe và gpt-transcribe.",
     "noiseReductionTooltip": "Loại bỏ tiếng ồn nền. \nKhông: Không xử lý, dùng trong phòng yên tĩnh. \nGần: Cho tai nghe/microphone gần. \nXa: Cho loa/phòng hội nghị có tiếng vọng.",
     "systemInstructionsTooltip": "Hướng dẫn tùy chỉnh cho AI dịch. Cho biết sở thích của bạn như giọng điệu trang trọng/thân mật, xử lý thuật ngữ kỹ thuật, hoặc phong cách dịch cụ thể.",
@@ -455,6 +455,10 @@
     "captionTheirs": "Điều phía bên kia nói, thành tiếng",
     "defaultPlaybackAid": "Âm thanh phía tôi phát ở đây, trừ khi một hàng chọn thiết bị riêng; âm thanh có thiết bị riêng bị rút ra cũng phát ở đây.",
     "captionReplay": "Phát lại",
+    "catchUp": "Tự động chỉnh tốc độ",
+    "catchUpTip": "Tự động chỉnh tốc độ: luôn rút ngắn các quãng nghỉ dài; khi bản dịch trễ hơn 2 giây, ứng dụng còn phát nhanh hơn, tối đa đến mức bạn đặt, giữ nguyên cao độ và không bỏ sót gì. Tốc độ cố định: phát cả phiên ở một tốc độ, giữ nguyên cao độ và các quãng nghỉ.",
+    "catchUpMaxRate": "Tốc độ tối đa",
+    "catchUpMaxTip": "Luôn rút ngắn các quãng nghỉ dài; phát nhanh hơn khi bản dịch đang trễ, tối đa đến tốc độ này.",
     "translationPlaybackSpeed": "Tốc độ phát bản dịch",
     "translationPlaybackSpeedTip": "Điều chỉnh tốc độ phát bản dịch được đọc trong phiên."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Xóa hội thoại",
     "decreaseFontSize": "Giảm cỡ chữ",
     "increaseFontSize": "Tăng cỡ chữ",
-    "compactView": "Chế độ thu gọn",
     "displaySettings": "Cài đặt hiển thị",
-    "expandedView": "Chế độ mở rộng",
     "displayMode": {
       "speaker": "Tôi",
       "participant": "Đối phương",
@@ -800,6 +802,48 @@
     "clickToCancel": "Nhấp để hủy",
     "whatIHear": "Những gì tôi nghe",
     "audioSettings": "Cài đặt âm thanh"
+  },
+  "displayView": {
+    "cycle": "Chế độ xem: {{view}} (nhấp để chuyển sang {{next}})",
+    "menu": "Chế độ xem",
+    "expanded": "Chi tiết",
+    "compact": "Thu gọn",
+    "focus": "Tập trung"
+  },
+  "focusView": {
+    "bigColor": "Chữ lớn",
+    "smallColor": "Chữ nhỏ",
+    "smallScale": "Cỡ chữ nhỏ",
+    "autoColour": "Tự động (màu chữ lớn, mờ hơn)",
+    "header": "Tên và thời gian",
+    "headers": {
+      "label": "Một dòng",
+      "avatar": "Kèm ảnh đại diện",
+      "time": "Chỉ thời gian",
+      "none": "Ẩn"
+    },
+    "emphasisRow": "Chữ lớn hiển thị",
+    "emphasis": {
+      "translation": "Bản dịch",
+      "source": "Bản gốc"
+    },
+    "size": "Cỡ chữ lớn",
+    "smaller": "Thu nhỏ chữ lớn",
+    "larger": "Phóng to chữ lớn",
+    "weight": "Độ đậm chữ lớn",
+    "weights": {
+      "regular": "Thường",
+      "medium": "Vừa",
+      "bold": "Đậm"
+    },
+    "dimMine": "Làm mờ lời tôi nói",
+    "lines": "Số câu hiển thị",
+    "alignRow": "Căn chỉnh",
+    "align": {
+      "center": "Giữa",
+      "start": "Trái"
+    },
+    "fadeOlder": "Làm mờ các câu cũ"
   },
   "modePicker": {
     "modeYou": "Tôi",
@@ -1206,8 +1250,6 @@
       "stop": "Dừng phiên",
       "fontDecrease": "Giảm cỡ chữ",
       "fontIncrease": "Tăng cỡ chữ",
-      "expand": "Chế độ mở rộng",
-      "compact": "Chế độ thu gọn",
       "clear": "Xóa cuộc trò chuyện",
       "settings": "Cài đặt phụ đề",
       "alwaysOnTop": "Luôn trên cùng",
@@ -1985,7 +2027,7 @@
       "accounts": "tài khoản, đăng nhập, khóa API, khóa, thông tin xác thực, số dư",
       "models": "mô hình, tải xuống, bộ nhớ, xóa, ổ đĩa",
       "audio": "micro, micrô, khử ồn, tiếng vang, loa, tai nghe, nghe lại, truyền thẳng, micro ảo, micrô ảo, âm thanh hệ thống",
-      "display": "phông chữ, cỡ chữ, màu, gọn, phụ đề, chú thích, xem trước",
+      "display": "phông chữ, cỡ chữ, màu, chế độ xem, chi tiết, thu gọn, gọn, chế độ tập trung, tập trung, phụ đề, chú thích, xem trước",
       "history": "lịch sử, ghi chú, thư mục",
       "general": "ngôn ngữ giao diện, giao diện, chủ đề, cập nhật, nhật ký, thiết lập, trợ giúp, phiên bản",
       "usage": "mức sử dụng, token, hạn mức, số dư"
@@ -2119,7 +2161,7 @@
       "surface": "Hiển thị nào",
       "main": "Cửa sổ chính",
       "captions": "Chế độ phụ đề",
-      "compact": "Chế độ thu gọn",
+      "shared": "Chi tiết và Thu gọn dùng chung các cài đặt này.",
       "fontSize": "Cỡ chữ",
       "smaller": "Chữ nhỏ hơn",
       "larger": "Chữ lớn hơn",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Thiết bị này",
       "others": "OpenAI Translate, OpenAI Live và Palabra không có chỗ cho danh sách từ; chúng không nhận được gì.",
       "byModel": "Tùy mô hình",
-      "byModelNote": "Tùy mô hình: OpenAI chỉ nhận phần bối cảnh với các mô hình chép lời cũ hơn; Gemini Live chỉ nhận thuật ngữ với gemini-3.8-live; thiết bị này chỉ đọc danh sách với các trình dịch dùng mô hình ngôn ngữ lớn.",
+      "byModelNote": "Tùy mô hình: Gemini Live chỉ nhận thuật ngữ với gemini-3.8-live; thiết bị này chỉ đọc danh sách với các trình dịch dùng mô hình ngôn ngữ lớn.",
       "targetLanguage": "Translation language",
       "csvImport": "Nhập CSV",
       "csvHint": "Dùng CSV đã xuất làm mẫu. Thêm một hàng cho mỗi ngôn ngữ dịch (ví dụ: zh, ja, en).",

@@ -147,7 +147,7 @@
     "temperatureTooltip": "Willekeurigheid van AI-antwoorden aanpassen",
     "maxTokensTooltip": "Maximaal aantal output-tokens instellen",
     "unlimited": "Onbeperkt",
-    "transcriptModelTooltip": "Spraakherkenningsmodel voor je eigen woorden. Beïnvloedt alleen de originele tekst naast elke vertaling — de vertaling zelf komt rechtstreeks uit je audio.\ngpt-live-transcribe: het nauwkeurigst, verschijnt terwijl je praat, het duurst.\ngpt-transcribe: huidige generatie, transcribeert elke afgeronde beurt.\ngpt-4o-mini-transcribe: het goedkoopst, de standaard.\ngpt-4o-transcribe / whisper-1: oudere modellen.",
+    "transcriptModelTooltip": "Spraakherkenningsmodel voor je eigen woorden. Beïnvloedt alleen de originele tekst naast elke vertaling — de vertaling zelf komt rechtstreeks uit je audio.\ngpt-live-transcribe: het nauwkeurigst, verschijnt terwijl je praat, het duurst.\ngpt-transcribe: huidige generatie, transcribeert elke afgeronde beurt.",
     "transcriptKeywordsTooltip": "Namen, vakjargon en productnamen waarop de transcriptie voorbereid moet zijn, gescheiden door komma's. Alleen hints — een term verschijnt pas in de transcriptie als hij ook echt wordt uitgesproken. Ondersteund door gpt-live-transcribe en gpt-transcribe.",
     "noiseReductionTooltip": "Niveau van achtergrondruisonderdrukking instellen",
     "systemInstructionsTooltip": "Instructies invoeren om het AI-gedrag aan te passen",
@@ -455,6 +455,10 @@
     "captionTheirs": "Wat de andere kant zegt, als spraak",
     "defaultPlaybackAid": "Geluiden aan mijn kant spelen hier af, tenzij een rij een eigen apparaat noemt; een geluid waarvan het eigen apparaat is losgekoppeld, speelt ook hier.",
     "captionReplay": "Opnieuw afspelen",
+    "catchUp": "Automatische snelheid",
+    "catchUpTip": "Automatische snelheid: kort lange pauzes altijd in; als de vertaling meer dan 2 seconden achterloopt, wordt ook versneld tot je maximum, met dezelfde toonhoogte en zonder iets over te slaan. Vaste snelheid: speelt de hele sessie op één snelheid af, met dezelfde toonhoogte en met behoud van de pauzes.",
+    "catchUpMaxRate": "Maximale snelheid",
+    "catchUpMaxTip": "Kort lange pauzes altijd in; versnelt zolang de vertaling achterloopt, tot deze snelheid.",
     "translationPlaybackSpeed": "Afspeelsnelheid van vertaling",
     "translationPlaybackSpeedTip": "Pas tijdens de sessie de afspeelsnelheid van gesproken vertalingen aan."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Gesprek wissen",
     "decreaseFontSize": "Lettergrootte verkleinen",
     "increaseFontSize": "Lettergrootte vergroten",
-    "compactView": "Compacte weergave",
     "displaySettings": "Weergave-instellingen",
-    "expandedView": "Uitgebreide weergave",
     "displayMode": {
       "speaker": "Ik",
       "participant": "Ander",
@@ -800,6 +802,48 @@
     "clickToCancel": "Klik om te annuleren",
     "whatIHear": "Wat ik hoor",
     "audioSettings": "Audio-instellingen"
+  },
+  "displayView": {
+    "cycle": "Weergave: {{view}} (klik om over te schakelen naar {{next}})",
+    "menu": "Weergave",
+    "expanded": "Gedetailleerd",
+    "compact": "Compact",
+    "focus": "Focus"
+  },
+  "focusView": {
+    "bigColor": "Grote tekst",
+    "smallColor": "Kleine tekst",
+    "smallScale": "Grootte kleine tekst",
+    "autoColour": "Auto (kleur grote tekst, gedempt)",
+    "header": "Naam en tijd",
+    "headers": {
+      "label": "Eén regel",
+      "avatar": "Met avatar",
+      "time": "Alleen tijd",
+      "none": "Verborgen"
+    },
+    "emphasisRow": "Grote tekst toont",
+    "emphasis": {
+      "translation": "Vertaling",
+      "source": "Origineel"
+    },
+    "size": "Grootte grote tekst",
+    "smaller": "Grote tekst kleiner",
+    "larger": "Grote tekst groter",
+    "weight": "Dikte grote tekst",
+    "weights": {
+      "regular": "Normaal",
+      "medium": "Medium",
+      "bold": "Vet"
+    },
+    "dimMine": "Wat ik zei dimmen",
+    "lines": "Getoonde zinnen",
+    "alignRow": "Uitlijning",
+    "align": {
+      "center": "Gecentreerd",
+      "start": "Links"
+    },
+    "fadeOlder": "Oudere zinnen laten vervagen"
   },
   "modePicker": {
     "modeYou": "Ik",
@@ -1206,8 +1250,6 @@
       "stop": "Sessie stoppen",
       "fontDecrease": "Lettergrootte verkleinen",
       "fontIncrease": "Lettergrootte vergroten",
-      "expand": "Uitgebreide weergave",
-      "compact": "Compacte weergave",
       "clear": "Conversatie wissen",
       "settings": "Ondertitelinstellingen",
       "alwaysOnTop": "Altijd op voorgrond",
@@ -1985,7 +2027,7 @@
       "accounts": "account, inloggen, API-sleutel, sleutels, inloggegevens, saldo",
       "models": "modellen, downloaden, opslag, verwijderen, schijf",
       "audio": "microfoon, ruisonderdrukking, echo, luidspreker, koptelefoon, meeluisteren, doorgifte, virtuele microfoon, systeemaudio",
-      "display": "lettertype, grootte, kleur, compact, ondertitels, bijschriften, voorbeeld",
+      "display": "lettertype, grootte, kleur, weergave, gedetailleerd, compact, focusweergave, focus, ondertitels, bijschriften, voorbeeld",
       "history": "geschiedenis, notities, map",
       "general": "interfacetaal, uiterlijk, thema, updates, logboeken, installatie, help, versie",
       "usage": "gebruik, tokens, quotum, tegoed"
@@ -2119,7 +2161,7 @@
       "surface": "Welke weergave",
       "main": "Hoofdvenster",
       "captions": "Ondertitelmodus",
-      "compact": "Compacte weergave",
+      "shared": "Gedetailleerd en Compact delen deze instellingen.",
       "fontSize": "Tekstgrootte",
       "smaller": "Kleinere tekst",
       "larger": "Grotere tekst",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Dit apparaat",
       "others": "OpenAI Translate, OpenAI Live en Palabra hebben geen veld voor een woordenlijst; ze krijgen er geen.",
       "byModel": "Afhankelijk van model",
-      "byModelNote": "Afhankelijk van model: OpenAI neemt de achtergrond alleen bij zijn oudere transcriptiemodellen; Gemini Live neemt de termen alleen bij gemini-3.8-live; dit apparaat leest de lijst alleen bij zijn vertalers met grote taalmodellen.",
+      "byModelNote": "Afhankelijk van model: Gemini Live neemt de termen alleen bij gemini-3.8-live; dit apparaat leest de lijst alleen bij zijn vertalers met grote taalmodellen.",
       "targetLanguage": "Translation language",
       "csvImport": "CSV importeren",
       "csvHint": "Gebruik het geëxporteerde CSV-bestand als sjabloon. Voeg voor elke vertaaltaal een rij toe (bijv. zh, ja, en).",

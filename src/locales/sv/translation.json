@@ -147,7 +147,7 @@
     "temperatureTooltip": "Justera slumpmässigheten i AI-svar",
     "maxTokensTooltip": "Ställ in maximalt antal utdatatokens",
     "unlimited": "Obegränsat",
-    "transcriptModelTooltip": "Taligenkänningsmodell för dina egna ord. Påverkar bara originaltexten som visas bredvid varje översättning — själva översättningen skapas direkt från ljudet.\ngpt-live-transcribe: mest exakt, visas medan du talar, dyrast.\ngpt-transcribe: nuvarande generation, transkriberar varje avslutad taltur.\ngpt-4o-mini-transcribe: billigast, standardvalet.\ngpt-4o-transcribe / whisper-1: äldre modeller.",
+    "transcriptModelTooltip": "Taligenkänningsmodell för dina egna ord. Påverkar bara originaltexten som visas bredvid varje översättning — själva översättningen skapas direkt från ljudet.\ngpt-live-transcribe: mest exakt, visas medan du talar, dyrast.\ngpt-transcribe: nuvarande generation, transkriberar varje avslutad taltur.",
     "transcriptKeywordsTooltip": "Namn, fackuttryck och produktnamn som transkriptionen ska vara beredd på, separerade med kommatecken. Endast ledtrådar — ett uttryck dyker upp i transkriptionen bara om det faktiskt sägs. Stöds av gpt-live-transcribe och gpt-transcribe.",
     "noiseReductionTooltip": "Ställ in nivå för bakgrundsbrusreducering",
     "systemInstructionsTooltip": "Ange instruktioner för att anpassa AI-beteendet",
@@ -455,6 +455,10 @@
     "captionTheirs": "Det den andra sidan säger, som tal",
     "defaultPlaybackAid": "Ljud på min sida spelas här om inte en rad anger en egen enhet; ett ljud vars egen enhet kopplats ur spelas också här.",
     "captionReplay": "Uppspelning",
+    "catchUp": "Automatisk hastighet",
+    "catchUpTip": "Automatisk hastighet: förkortar alltid långa pauser; när översättningen ligger mer än 2 sekunder efter går uppspelningen dessutom snabbare, upp till din maxhastighet, med samma tonhöjd och utan att hoppa över något. Fast hastighet: hela sessionen spelas upp i en enda hastighet, med samma tonhöjd och med pauserna kvar.",
+    "catchUpMaxRate": "Maxhastighet",
+    "catchUpMaxTip": "Förkortar alltid långa pauser; går snabbare medan översättningen ligger efter, upp till denna hastighet.",
     "translationPlaybackSpeed": "Uppspelningshastighet för översättning",
     "translationPlaybackSpeedTip": "Justera uppspelningshastigheten för upplästa översättningar under sessionen."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Rensa konversation",
     "decreaseFontSize": "Minska textstorlek",
     "increaseFontSize": "Öka textstorlek",
-    "compactView": "Kompakt vy",
     "displaySettings": "Visningsinställningar",
-    "expandedView": "Utökad vy",
     "displayMode": {
       "speaker": "Jag",
       "participant": "Den andra",
@@ -800,6 +802,48 @@
     "clickToCancel": "Klicka för att avbryta",
     "whatIHear": "Det jag hör",
     "audioSettings": "Ljudinställningar"
+  },
+  "displayView": {
+    "cycle": "Vy: {{view}} (klicka för att byta till {{next}})",
+    "menu": "Vy",
+    "expanded": "Detaljerad",
+    "compact": "Kompakt",
+    "focus": "Fokus"
+  },
+  "focusView": {
+    "bigColor": "Stor text",
+    "smallColor": "Liten text",
+    "smallScale": "Storlek på liten text",
+    "autoColour": "Auto (stora textens färg, dämpad)",
+    "header": "Namn och tid",
+    "headers": {
+      "label": "En rad",
+      "avatar": "Med avatar",
+      "time": "Bara tid",
+      "none": "Dold"
+    },
+    "emphasisRow": "Stor text visar",
+    "emphasis": {
+      "translation": "Översättning",
+      "source": "Original"
+    },
+    "size": "Storlek på stor text",
+    "smaller": "Förminska stor text",
+    "larger": "Förstora stor text",
+    "weight": "Tjocklek på stor text",
+    "weights": {
+      "regular": "Normal",
+      "medium": "Medium",
+      "bold": "Fet"
+    },
+    "dimMine": "Dämpa det jag sa",
+    "lines": "Visade meningar",
+    "alignRow": "Justering",
+    "align": {
+      "center": "Centrerad",
+      "start": "Vänster"
+    },
+    "fadeOlder": "Tona ut äldre meningar"
   },
   "modePicker": {
     "modeYou": "Jag",
@@ -1206,8 +1250,6 @@
       "stop": "Stoppa session",
       "fontDecrease": "Minska textstorlek",
       "fontIncrease": "Öka textstorlek",
-      "expand": "Utökad vy",
-      "compact": "Kompakt vy",
       "clear": "Rensa konversation",
       "settings": "Undertextinställningar",
       "alwaysOnTop": "Alltid överst",
@@ -1985,7 +2027,7 @@
       "accounts": "konto, logga in, API-nyckel, nycklar, inloggningsuppgifter, saldo",
       "models": "modeller, ladda ner, lagring, ta bort, disk",
       "audio": "mikrofon, brusreducering, eko, högtalare, hörlurar, medhörning, genomkoppling, virtuell mikrofon, systemljud",
-      "display": "teckensnitt, storlek, färg, kompakt, undertexter, textning, förhandsvisning",
+      "display": "teckensnitt, storlek, färg, vy, detaljerad, kompakt, fokusvy, fokus, undertexter, textning, förhandsvisning",
       "history": "historik, anteckningar, mapp",
       "general": "gränssnittsspråk, utseende, tema, uppdateringar, loggar, konfiguration, hjälp, version",
       "usage": "användning, token, kvot, saldo"
@@ -2119,7 +2161,7 @@
       "surface": "Vilken visning",
       "main": "Huvudfönster",
       "captions": "Undertextläge",
-      "compact": "Kompakt vy",
+      "shared": "Detaljerad och Kompakt delar dessa inställningar.",
       "fontSize": "Textstorlek",
       "smaller": "Mindre text",
       "larger": "Större text",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Den här enheten",
       "others": "OpenAI Translate, OpenAI Live och Palabra har inget fält för en ordlista; de får ingen.",
       "byModel": "Beror på modell",
-      "byModelNote": "Beror på modell: OpenAI tar bakgrunden bara med sina äldre transkriberingsmodeller; Gemini Live tar termerna bara med gemini-3.8-live; den här enheten läser listan bara med sina översättare baserade på stora språkmodeller.",
+      "byModelNote": "Beror på modell: Gemini Live tar termerna bara med gemini-3.8-live; den här enheten läser listan bara med sina översättare baserade på stora språkmodeller.",
       "targetLanguage": "Translation language",
       "csvImport": "Importera CSV",
       "csvHint": "Använd den exporterade CSV-filen som mall. Lägg till en rad för varje översättningsspråk (t.ex. zh, ja, en).",

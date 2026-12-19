@@ -6,13 +6,13 @@ const setSettingSpy = vi.fn(async (_key: string, _value: unknown) => ({ success:
 vi.mock('../services/ServiceFactory', () => ({
   ServiceFactory: {
     getSettingsService: () => ({
-      getSetting: vi.fn(async (key: string, def: unknown) => def),
+      getSetting: vi.fn(async (_key: string, def: unknown) => def),
       setSetting: (key: string, value: unknown) => setSettingSpy(key, value),
     }),
   },
 }));
 
-const setAlwaysOnTopSpy = vi.fn(async () => {});
+const setAlwaysOnTopSpy = vi.fn(async (_flag: boolean) => {});
 vi.mock('../components/Subtitle/surfaces/getSubtitleSurface', () => ({
   getSubtitleSurface: () => ({
     enter: vi.fn(), exit: vi.fn(), setFullscreen: vi.fn(),
@@ -29,7 +29,6 @@ describe('subtitleStore', () => {
       bgColor: '#000000',
       sourceTextColor: '#ffffff',
       translationTextColor: '#9ad0ff',
-      newItemHighlightEnabled: true,
       alwaysOnTop: false,
       positionLocked: false,
       windowBounds: null,
@@ -53,14 +52,6 @@ describe('subtitleStore', () => {
     await Promise.resolve();
     expect(setSettingSpy).not.toHaveBeenCalled();
     expect(useSubtitleStore.getState().entryHint).toBe('refresh');
-  });
-
-  it('setNewItemHighlightEnabled flips the boolean and defaults to true', async () => {
-    expect(useSubtitleStore.getState().newItemHighlightEnabled).toBe(true);
-    await useSubtitleStore.getState().setNewItemHighlightEnabled(false);
-    expect(useSubtitleStore.getState().newItemHighlightEnabled).toBe(false);
-    await useSubtitleStore.getState().setNewItemHighlightEnabled(true);
-    expect(useSubtitleStore.getState().newItemHighlightEnabled).toBe(true);
   });
 
   it('clamps fontSize to [12, 64]', async () => {

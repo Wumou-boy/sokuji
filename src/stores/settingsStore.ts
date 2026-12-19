@@ -35,6 +35,7 @@ import { persistSetting } from '../services/persistSetting';
 import { setUsageSharing } from '../lib/usageSharing';
 import { isThemeSetting, type ThemeSetting } from '../lib/theme/theme';
 import type { CategoryId } from '../components/SettingsPage/categories';
+import { readCatchUp, type TranslationCatchUp } from '../lib/audio/speed/setting';
 
 /** Map a native readiness reason to its user-facing message. Verbatim port of
  * the messages the inline LOCAL_NATIVE gate produced. */
@@ -92,6 +93,7 @@ export interface CommonSettings {
   textOnly: boolean;
   /** Playback rate applied to spoken translations during the current session. */
   translationPlaybackRate: number;
+  translationCatchUp: TranslationCatchUp;
   keepReplayAudio: boolean;
   autoSaveOnStop: boolean;
   diagnosticLogs: boolean;
@@ -220,6 +222,7 @@ const defaultCommonSettings: CommonSettings = {
   theme: 'dark',
   textOnly: false,
   translationPlaybackRate: 1.0,
+  translationCatchUp: readCatchUp(null),
   keepReplayAudio: false,
   autoSaveOnStop: false,
   diagnosticLogs: false,
@@ -293,6 +296,7 @@ export interface SettingsStore {
 
   /** Playback rate for translated speech, independent of a provider's synthesis speed. */
   translationPlaybackRate: number;
+  translationCatchUp: TranslationCatchUp;
 
   // Keep per-item PCM audio in memory so the inline replay button works.
   // Off by default — reduces memory use during long sessions. Cached by
@@ -356,6 +360,7 @@ export interface SettingsStore {
   setUILanguage: (lang: string) => Promise<void>;
   setTextOnly: (textOnly: boolean) => void;
   setTranslationPlaybackRate: (rate: number) => Promise<void>;
+  setTranslationCatchUp: (change: Partial<TranslationCatchUp>) => Promise<void>;
   setKeepReplayAudio: (keepReplayAudio: boolean) => Promise<void>;
   setAutoSaveOnStop: (autoSaveOnStop: boolean) => Promise<void>;
   setNotesAfterSession: (on: boolean) => Promise<void>;
@@ -550,6 +555,16 @@ const useSettingsStore = create<SettingsStore>()(
       // the value on disk even if an earlier settings write takes longer.
       const write = translationPlaybackRateWrite.then(
         () => persistSetting('settings.common.translationPlaybackRate', next),
+      );
+      translationPlaybackRateWrite = write.then(() => undefined, () => undefined);
+      await write;
+    },
+
+    setTranslationCatchUp: async (change) => {
+      const next = readCatchUp({ ...get().translationCatchUp, ...change });
+      set({ translationCatchUp: next });
+      const write = translationPlaybackRateWrite.then(
+        () => persistSetting('settings.common.translationCatchUp', next),
       );
       translationPlaybackRateWrite = write.then(() => undefined, () => undefined);
       await write;
@@ -871,6 +886,9 @@ const useSettingsStore = create<SettingsStore>()(
         const translationPlaybackRate = clampTranslationPlaybackRate(
           await service.getSetting<unknown>('settings.common.translationPlaybackRate', defaultCommonSettings.translationPlaybackRate),
         );
+        const translationCatchUp = readCatchUp(
+          await service.getSetting<unknown>('settings.common.translationCatchUp', defaultCommonSettings.translationCatchUp),
+        );
         const keepReplayAudio = await service.getSetting('settings.common.keepReplayAudio', defaultCommonSettings.keepReplayAudio);
         const autoSaveOnStop = await service.getSetting('settings.common.autoSaveOnStop', defaultCommonSettings.autoSaveOnStop);
         const notesAfterSession = await service.getSetting('settings.notes.afterSession', defaultCommonSettings.notesAfterSession) === true;
@@ -927,6 +945,7 @@ const useSettingsStore = create<SettingsStore>()(
           theme,
           textOnly,
           translationPlaybackRate,
+          translationCatchUp,
           keepReplayAudio,
           autoSaveOnStop,
           notesAfterSession,

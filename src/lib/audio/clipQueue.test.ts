@@ -43,6 +43,57 @@ function fakeTimeline() {
 const pcm = (ms: number) => new Int16Array((SAMPLE_RATE * ms) / 1000);
 
 describe('ClipQueue', () => {
+  it('catches up smoothly beyond 2s even with only 1.5s scheduled, respects the limit and resets on idle', () => {
+    const { timeline, plays, advance } = fakeTimeline();
+    const clock = createVirtualClock(0);
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
+    queue.setPlaybackRate(0.5, 1.1);
+    const packet = pcm(100).fill(4000);
+    for (let i = 0; i < 100; i++) queue.enqueue(String(i), packet);
+    for (let i = 0; i < 220; i++) {
+      clock.advance(50);
+      advance(0.05);
+    }
+    expect(queue.pending).toBe(0);
+    expect(plays).toHaveLength(100);
+    const rates = plays.map(p => packet.length / p.pcm.length);
+    expect(rates[0]).toBe(1);
+    expect(Math.max(...rates)).toBeCloseTo(1.1, 3);
+    expect(rates[rates.length - 1]).toBeLessThan(1.1);
+    expect(plays.reduce((n, p) => n + p.pcm.length, 0)).toBeLessThan(SAMPLE_RATE * 9.7);
+    for (let i = 1; i < plays.length; i++) {
+      expect(plays[i].at).toBeCloseTo(plays[i - 1].at + plays[i - 1].pcm.length / SAMPLE_RATE, 6);
+      expect(Math.abs(rates[i] - rates[i - 1])).toBeLessThan(0.004);
+    }
+    queue.enqueue('fresh', packet);
+    expect(plays[plays.length - 1].pcm).toBe(packet);
+    queue.clear();
+    queue.enqueue('next', pcm(1200));
+    clock.advance(0);
+    expect(plays.slice(-12).every(p => p.pcm.length === packet.length)).toBe(true);
+  });
+
+  it('counts large provider deltas once and honors a mid-stream return to the saved fixed speed', () => {
+    const { timeline, plays, advance } = fakeTimeline();
+    const clock = createVirtualClock(0);
+    const queue = new ClipQueue(timeline, LEAD_S, clock);
+    queue.setPlaybackRate(0.8, 1.5);
+    queue.enqueue('long', pcm(4000).fill(5000));
+    clock.advance(0);
+    expect(plays[0].pcm.length).toBeLessThan(pcm(100).length);
+    advance(LEAD_S + 0.02);
+    queue.setPlaybackRate(0.8);
+    clock.advance(0);
+    expect(queue.position()?.key).toBe('long');
+    expect(plays[0].stopped).toBe(false);
+    expect(plays.slice(1).filter(p => !p.stopped).every(p => p.pcm.length === pcm(125).length)).toBe(true);
+    queue.clear();
+    queue.setPlaybackRate(0.8, 1.5);
+    queue.enqueue('after clear', pcm(900));
+    clock.advance(0);
+    expect(plays.slice(-9).every(p => p.pcm.length === pcm(100).length)).toBe(true);
+  });
+
   it('groups short speech deltas at 2×, keeping their distinct subtitle keys on a continuous timeline', () => {
     const { timeline, plays, advance } = fakeTimeline();
     const clock = createVirtualClock(0);

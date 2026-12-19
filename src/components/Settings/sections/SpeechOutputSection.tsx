@@ -7,6 +7,7 @@ import { useFilteredDevices } from '../shared/hooks';
 import { ownProps, useProviderEntry, useRunPair, useStageProvider } from '../../providers/useProviderEntry';
 import { openLocalVoices } from '../../providers/openTtsSlot';
 import { getAppAudio } from '../../../lib/audio/appAudio';
+import { MAX_PLAYBACK_RATE, MIN_CATCH_UP_LIMIT } from '../../../lib/audio/speed/constants';
 import type { OutletName } from '../../../lib/audio/outlets';
 import { virtualMicrophoneName } from '../../../lib/audio/virtualSpeaker';
 import type { LegName } from '../../../lib/conversation/types';
@@ -16,7 +17,7 @@ import { useStageUnit } from '../../../lib/plan/fromStores';
 import { useAudioContext, useMode } from '../../../stores/audioStore';
 import { edgeProvider } from '../../../providers/edge/provider';
 import { presentProviders } from '../../../providers/registry';
-import { useKeepReplayAudio, useNavigateToSettings, useSetKeepReplayAudio, useSetTextOnly, useSetTranslationPlaybackRate, useTextOnly, useTranslationPlaybackRate } from '../../../stores/settingsStore';
+import { useKeepReplayAudio, useNavigateToSettings, useSetKeepReplayAudio, useSetTextOnly, useSetTranslationPlaybackRate, useSettingsStore, useTextOnly, useTranslationPlaybackRate } from '../../../stores/settingsStore';
 import { useTurnModeStore } from '../../../stores/turnModeStore';
 import { getEnvironment } from '../../../utils/environment';
 import { useFaceToFace } from '../../MainPanel/useFaceToFace';
@@ -103,6 +104,12 @@ const SpeechOutputSection: React.FC<SpeechOutputSectionProps> = ({ isSessionActi
   const setKeepReplayAudio = useSetKeepReplayAudio();
   const translationPlaybackRate = useTranslationPlaybackRate();
   const setTranslationPlaybackRate = useSetTranslationPlaybackRate();
+  const catchUp = useSettingsStore(s => s.translationCatchUp);
+  const setCatchUp = useSettingsStore(s => s.setTranslationCatchUp);
+  const speedValue = catchUp.enabled ? catchUp.maxRate : translationPlaybackRate;
+  const speedLabel = catchUp.enabled
+    ? t('audioPanel.catchUpMaxRate', 'Maximum catch-up speed')
+    : t('audioPanel.translationPlaybackSpeed', 'Translation playback speed');
   const turnMode = useTurnModeStore((s) => s.turnMode);
   const {
     audioMonitorDevices, selectedMonitorDevice, selectMonitorDevice,
@@ -220,22 +227,34 @@ const SpeechOutputSection: React.FC<SpeechOutputSectionProps> = ({ isSessionActi
 
       <SettingRow
         layout="inline"
-        label={t('audioPanel.translationPlaybackSpeed', 'Translation playback speed')}
-        tooltip={t('audioPanel.translationPlaybackSpeedTip', 'Adjust how quickly spoken translations play. This setting applies during the session.')}
+        label={t('audioPanel.catchUp', 'Automatic catch-up')}
+        tooltip={t('audioPanel.catchUpTip', 'Shorten long pauses and gradually speed up live translations when more than 2 seconds are queued. Turn off to restore your manual speed.')}
+        switch={{ checked: catchUp.enabled, onChange: () => { void setCatchUp({ enabled: !catchUp.enabled }); } }}
+      />
+      <SettingRow
+        layout="inline"
+        label={speedLabel}
+        tooltip={catchUp.enabled
+          ? t('audioPanel.catchUpMaxTip', 'Each voice starts at 1x. Replay uses your manual speed.')
+          : t('audioPanel.translationPlaybackSpeedTip', 'Adjust how quickly spoken translations play. This setting applies during the session.')}
       >
         <div className="setting-row__slider">
           <input
             type="range"
             className="slider"
-            min={0.5}
-            max={2.0}
+            min={catchUp.enabled ? MIN_CATCH_UP_LIMIT : 0.5}
+            max={MAX_PLAYBACK_RATE}
             step={0.1}
-            value={translationPlaybackRate}
-            aria-label={t('audioPanel.translationPlaybackSpeed', 'Translation playback speed')}
-            aria-valuetext={`${translationPlaybackRate.toFixed(1)}x`}
-            onChange={(event) => { void setTranslationPlaybackRate(Number(event.currentTarget.value)); }}
+            value={speedValue}
+            aria-label={speedLabel}
+            aria-valuetext={`${speedValue.toFixed(1)}x`}
+            onChange={(event) => {
+              const rate = Number(event.currentTarget.value);
+              if (catchUp.enabled) void setCatchUp({ maxRate: rate });
+              else void setTranslationPlaybackRate(rate);
+            }}
           />
-          <span className="setting-value">{translationPlaybackRate.toFixed(1)}x</span>
+          <span className="setting-value">{speedValue.toFixed(1)}x</span>
         </div>
       </SettingRow>
 

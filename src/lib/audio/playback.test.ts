@@ -109,6 +109,45 @@ function translation(ref: number, speech: Segment['speech']): Segment {
 }
 
 describe('createPlayback — live audio', () => {
+  it('only catches up the lagging voice, preserving replay, passthrough and original PCM', () => {
+    const { graph, plays } = fakeGraph();
+    const clock = createVirtualClock(0);
+    const r = routing({ ...ROUTING, translationPlaybackRate: 0.5, catchUpMaxRate: 1.5 });
+    const playback = createPlayback(graph, r.source, clock);
+    playback.live(true);
+    const burst = pcm(5000).fill(4000);
+    const short = pcm(100).fill(2000);
+    playback.audio('speaker', 2, burst);
+    playback.audio('participant', 3, short);
+    playback.passthrough(short);
+    playback.replay('participant', translation(3, [{ pcm: short }]));
+    clock.advance(0);
+    const find = (feed: string) => plays.find(p => p.feed === feed)!.pcm;
+    expect(find('speaker').length).toBeLessThan(short.length);
+    expect(find('participant')).toBe(short);
+    expect(find('passthrough')).toBe(short);
+    expect(find('replay').length).toBe(short.length * 2);
+    expect(burst.every(x => x === 4000)).toBe(true);
+  });
+
+  it('shortens only live pauses, preserving replay samples and indices after a trimmed-away packet', () => {
+    const { graph, plays, advance } = fakeGraph();
+    const clock = createVirtualClock(0);
+    const playback = createPlayback(graph, routing({ ...ROUTING, catchUpMaxRate: 1.5 }).source, clock);
+    const silent = pcm(500);
+    const voice = pcm(100).fill(2000);
+    for (let i = 0; i < 3; i++) playback.audio('speaker', 1, silent);
+    expect(playback.audio('speaker', 1, silent)).toEqual([]);
+    playback.audio('speaker', 1, voice);
+    playback.replay('speaker', translation(1, [{ pcm: silent }]));
+    clock.advance(0);
+    const samples = (feed: string) => plays.filter(p => p.feed === feed).reduce((n, p) => n + p.pcm.length, 0);
+    expect(samples('speaker')).toBe(pcm(450).length);
+    expect(samples('replay')).toBe(silent.length);
+    advance(LEAD_S + 0.36);
+    expect(playback.queues.speaker.position()?.key).toEqual('speaker:1:4');
+  });
+
   it('changes both translated voices and replay at playback, leaving microphone passthrough and previews at original speed', async () => {
     const { graph, plays, shots, routes } = fakeGraph();
     const clock = createVirtualClock(0);

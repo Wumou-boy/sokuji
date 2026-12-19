@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { subscribeWithSelector } from 'zustand/middleware';
 import { useShallow } from 'zustand/shallow';
 import { ServiceFactory } from '../services/ServiceFactory';
+import { viewState, type DisplayView } from '../lib/view/displayView';
 import { persistSetting } from '../services/persistSetting';
 
 // Mirror of settingsStore's DisplayMode — change both together.
@@ -17,6 +18,9 @@ export interface SubtitleWindowBounds {
 interface SubtitleState {
   // Typography
   fontSize: number;            // clamped [FONT_SIZE_MIN, FONT_SIZE_MAX]
+  /** Which of the three views draws this surface. */
+  view: DisplayView;
+  /** `view === 'compact'`: kept for its readers, and still written so an older version opens in the right view. */
   compactMode: boolean;
   // Background
   bgOpacity: number;           // clamped [BG_OPACITY_MIN, BG_OPACITY_MAX]
@@ -24,9 +28,6 @@ interface SubtitleState {
   // Text colours
   sourceTextColor: string;
   translationTextColor: string;
-  // Visual cue for newly-arrived items in the compact band (issue #236).
-  // When false, the per-item fade-in + overlay animation is suppressed.
-  newItemHighlightEnabled: boolean;
   showReadings: boolean;
   // Window/positioning (Electron path; extension surface ignores them)
   alwaysOnTop: boolean;
@@ -40,12 +41,13 @@ interface SubtitleState {
 
   // Actions (all async because persistence is async — matches existing pattern in settingsStore)
   setFontSize: (n: number) => Promise<void>;
+  setView: (v: DisplayView) => Promise<void>;
+  /** `setView(b ? 'compact' : 'expanded')`. */
   setCompactMode: (b: boolean) => Promise<void>;
   setBgOpacity: (n: number) => Promise<void>;
   setBgColor: (s: string) => Promise<void>;
   setSourceTextColor: (s: string) => Promise<void>;
   setTranslationTextColor: (s: string) => Promise<void>;
-  setNewItemHighlightEnabled: (b: boolean) => Promise<void>;
   setShowReadings: (b: boolean) => Promise<void>;
   toggleAlwaysOnTop: () => Promise<void>;
   togglePositionLocked: () => Promise<void>;
@@ -65,12 +67,12 @@ export const SUBTITLE_DEFAULT_TRANSLATION_TEXT_COLOR = '#9ad0ff';
 
 const DEFAULTS = {
   fontSize: 24,
+  view: 'expanded' as DisplayView,
   compactMode: false,
   bgOpacity: 80,
   bgColor: SUBTITLE_DEFAULT_BG_COLOR,
   sourceTextColor: SUBTITLE_DEFAULT_SOURCE_TEXT_COLOR,
   translationTextColor: SUBTITLE_DEFAULT_TRANSLATION_TEXT_COLOR,
-  newItemHighlightEnabled: true,
   showReadings: false,
   alwaysOnTop: false,
   positionLocked: false,
@@ -109,12 +111,20 @@ export const useSubtitleStore = create<SubtitleState>()(
       const { ok } = await persist('fontSize', clamped);
       if (!ok) set({ fontSize: previous });
     },
-    setCompactMode: async (b) => {
-      const previous = get().compactMode;
-      set({ compactMode: b });
-      const { ok } = await persist('compactMode', b);
-      if (!ok) set({ compactMode: previous });
+    setView: async (v) => {
+      const previous = { view: get().view, compactMode: get().compactMode };
+      const next = { view: v, compactMode: v === 'compact' };
+      set(next);
+      // The view first: with no view stored, the next start reads the compact switch, so it is written only once the
+      // view is. The switch is only for older versions; its own failure is reported by persist and changes nothing here.
+      const { ok } = await persist('view', v);
+      if (!ok) {
+        if (get().view === v) set(previous);
+        return;
+      }
+      await persist('compactMode', next.compactMode);
     },
+    setCompactMode: (b) => get().setView(b ? 'compact' : 'expanded'),
     setBgOpacity: async (n) => {
       const clamped = clamp(Math.round(n), BG_OPACITY_MIN, BG_OPACITY_MAX);
       const previous = get().bgOpacity;
@@ -139,12 +149,6 @@ export const useSubtitleStore = create<SubtitleState>()(
       set({ translationTextColor: s });
       const { ok } = await persist('translationTextColor', s);
       if (!ok) set({ translationTextColor: previous });
-    },
-    setNewItemHighlightEnabled: async (b) => {
-      const previous = get().newItemHighlightEnabled;
-      set({ newItemHighlightEnabled: b });
-      const { ok } = await persist('newItemHighlightEnabled', b);
-      if (!ok) set({ newItemHighlightEnabled: previous });
     },
     setShowReadings: async (b) => {
       const previous = get().showReadings;
@@ -199,18 +203,18 @@ export const useSubtitleStore = create<SubtitleState>()(
     hydrate: async () => {
       const svc = ServiceFactory.getSettingsService();
       const [
-        fontSize, compactMode, bgOpacity, bgColor,
-        sourceTextColor, translationTextColor, newItemHighlightEnabled,
+        fontSize, compactMode, storedView, bgOpacity, bgColor,
+        sourceTextColor, translationTextColor,
         alwaysOnTop, positionLocked, windowBounds,
         speakerDisplayMode, participantDisplayMode, showReadings,
       ] = await Promise.all([
         svc.getSetting(KEY('fontSize'), DEFAULTS.fontSize),
         svc.getSetting(KEY('compactMode'), DEFAULTS.compactMode),
+        svc.getSetting<unknown>(KEY('view'), null),
         svc.getSetting(KEY('bgOpacity'), DEFAULTS.bgOpacity),
         svc.getSetting(KEY('bgColor'), DEFAULTS.bgColor),
         svc.getSetting(KEY('sourceTextColor'), DEFAULTS.sourceTextColor),
         svc.getSetting(KEY('translationTextColor'), DEFAULTS.translationTextColor),
-        svc.getSetting(KEY('newItemHighlightEnabled'), DEFAULTS.newItemHighlightEnabled),
         svc.getSetting(KEY('alwaysOnTop'), DEFAULTS.alwaysOnTop),
         svc.getSetting(KEY('positionLocked'), DEFAULTS.positionLocked),
         svc.getSetting<SubtitleWindowBounds | null>(KEY('windowBounds'), DEFAULTS.windowBounds),
@@ -220,12 +224,11 @@ export const useSubtitleStore = create<SubtitleState>()(
       ]);
       set({
         fontSize: clamp(Math.round(fontSize), FONT_SIZE_MIN, FONT_SIZE_MAX),
-        compactMode,
+        ...viewState(storedView, compactMode),
         bgOpacity: clamp(Math.round(bgOpacity), BG_OPACITY_MIN, BG_OPACITY_MAX),
         bgColor,
         sourceTextColor,
         translationTextColor,
-        newItemHighlightEnabled,
         alwaysOnTop,
         positionLocked,
         windowBounds,
@@ -240,12 +243,11 @@ export const useSubtitleStore = create<SubtitleState>()(
 // ──────────── Selector hooks ────────────
 export const useSubtitleFontSize = () => useSubtitleStore((s) => s.fontSize);
 export const useSubtitleCompactMode = () => useSubtitleStore((s) => s.compactMode);
+export const useSubtitleView = () => useSubtitleStore((s) => s.view);
 export const useSubtitleBgOpacity = () => useSubtitleStore((s) => s.bgOpacity);
 export const useSubtitleBgColor = () => useSubtitleStore((s) => s.bgColor);
 export const useSubtitleSourceTextColor = () => useSubtitleStore((s) => s.sourceTextColor);
 export const useSubtitleTranslationTextColor = () => useSubtitleStore((s) => s.translationTextColor);
-export const useSubtitleNewItemHighlightEnabled = () =>
-  useSubtitleStore((s) => s.newItemHighlightEnabled);
 export const useSubtitleShowReadings = () => useSubtitleStore((s) => s.showReadings);
 export const useSubtitleAlwaysOnTop = () => useSubtitleStore((s) => s.alwaysOnTop);
 export const useSubtitlePositionLocked = () => useSubtitleStore((s) => s.positionLocked);
@@ -261,6 +263,7 @@ export const useSubtitleSettings = () =>
   useSubtitleStore(
     useShallow((s) => ({
       fontSize: s.fontSize,
+      view: s.view,
       compactMode: s.compactMode,
       bgOpacity: s.bgOpacity,
       bgColor: s.bgColor,
@@ -275,12 +278,11 @@ export const useSubtitleSettings = () =>
 // Action hooks
 export const useSetSubtitleFontSize = () => useSubtitleStore((s) => s.setFontSize);
 export const useSetSubtitleCompactMode = () => useSubtitleStore((s) => s.setCompactMode);
+export const useSetSubtitleView = () => useSubtitleStore((s) => s.setView);
 export const useSetSubtitleBgOpacity = () => useSubtitleStore((s) => s.setBgOpacity);
 export const useSetSubtitleBgColor = () => useSubtitleStore((s) => s.setBgColor);
 export const useSetSubtitleSourceTextColor = () => useSubtitleStore((s) => s.setSourceTextColor);
 export const useSetSubtitleTranslationTextColor = () => useSubtitleStore((s) => s.setTranslationTextColor);
-export const useSetSubtitleNewItemHighlightEnabled = () =>
-  useSubtitleStore((s) => s.setNewItemHighlightEnabled);
 export const useSetSubtitleShowReadings = () => useSubtitleStore((s) => s.setShowReadings);
 export const useToggleSubtitleAlwaysOnTop = () => useSubtitleStore((s) => s.toggleAlwaysOnTop);
 export const useToggleSubtitlePositionLocked = () => useSubtitleStore((s) => s.togglePositionLocked);

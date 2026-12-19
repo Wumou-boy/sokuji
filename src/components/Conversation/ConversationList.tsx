@@ -1,13 +1,16 @@
-import { Fragment, memo, useCallback, useRef, type CSSProperties, type ReactNode } from 'react';
+import { memo, useCallback, useRef, type CSSProperties, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play, User, Users, VolumeX } from 'lucide-react';
 import type { Ear } from '../MainPanel/useFaceToFace';
 import type { LegName, SegmentId } from '../../lib/conversation/types';
 import type { DisplayItem, NoticeEntry } from '../../lib/view/filter';
+import { useDraftPresentation } from '../../lib/view/useDraftSettle';
 import { personShade } from '../../lib/view/people';
 import { readingLanguage } from '../../lib/reading/languages';
-import type { ReadingLanguage, RubyPiece } from '../../lib/reading/types';
+import type { ReadingLanguage } from '../../lib/reading/types';
 import { useReading } from '../../lib/reading/useReading';
+import { formatClock } from '../../lib/view/focus';
+import { RubyText } from './RubyText';
 import { SystemRow, type NoticeAction } from './SystemRow';
 import { useFollowLatest } from './useFollowLatest';
 import { FollowDock } from './FollowDock';
@@ -42,6 +45,8 @@ export interface ConversationListProps {
   fontSize: number;
   /** Shown when there is nothing to draw. */
   empty: ReactNode;
+  /** "Highlight newly-arrived text" (newItemHighlightStore): the settle glow and the arrival highlight; default on. */
+  newItemHighlightEnabled?: boolean;
   /**
    * The tone of the surface's background, when this list IS the user-coloured
    * surface (the conversation panel). Left unset by a list drawn inside a
@@ -85,13 +90,8 @@ function earTagOf(item: RowItem, ears: Readonly<Partial<Record<LegName, Ear | 'c
   return own ? 'muted' : null;
 }
 
-function formatTime(ts: number): string {
-  const d = new Date(ts);
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
 export function ConversationList({
-  items, lit, replaying, replayLegs, canReplay, onReplay, replayBlocked, noticeAction, ears, readings, compact, fontSize, empty, tone,
+  items, lit, replaying, replayLegs, canReplay, onReplay, replayBlocked, noticeAction, ears, readings, compact, fontSize, empty, newItemHighlightEnabled = true, tone,
 }: ConversationListProps) {
   const display = useRef<HTMLDivElement>(null);
   // The newest line stays in view while the reader is at the bottom; reading back
@@ -156,6 +156,7 @@ export function ConversationList({
                   compact={compact}
                   readingLang={readingLang}
                   holdTail={!item.row.final && item.endsSegment}
+                  highlightEnabled={newItemHighlightEnabled}
                 />
               );
             })}
@@ -187,12 +188,15 @@ interface RowBubbleProps {
   readingLang: ReadingLanguage | null;
   /** The row is still growing: the last reading may change (R11). */
   holdTail: boolean;
+  /** The shared "Highlight newly-arrived text" switch: when off, no settle glow (the suffix morph still runs). */
+  highlightEnabled: boolean;
 }
 
-const RowBubble = memo(function RowBubble({ item, upTo, replaySlot, canReplay, replayingThis, replayingOther, blocked, onReplay, ear, listener, compact, readingLang, holdTail }: RowBubbleProps) {
+const RowBubble = memo(function RowBubble({ item, upTo, replaySlot, canReplay, replayingThis, replayingOther, blocked, onReplay, ear, listener, compact, readingLang, holdTail, highlightEnabled }: RowBubbleProps) {
   const { t } = useTranslation();
   const { row, leg, languages } = item;
   const isTranslation = row.side === 'translation';
+  const isDraft = isTranslation && !row.final;
   // A detected language wins; otherwise the leg's pair, frozen at start (spec: "The language pair belongs to the leg").
   const lang = row.language || (isTranslation ? languages.target : languages.source);
   const scopeName = item.person !== undefined
@@ -207,9 +211,11 @@ const RowBubble = memo(function RowBubble({ item, upTo, replaySlot, canReplay, r
   const played = upTo === undefined ? 0 : Math.min(text.length, Math.max(0, upTo - row.start - lead));
   const pieces = useReading(text, readingLang, holdTail);
   const segmentId = row.segmentId;
+
   // The tint marks only the row that holds the karaoke boundary — not every
   // row of a segment lit is on, or a row karaoke has already passed.
   const isPlayingRow = upTo !== undefined && ((upTo >= row.start && upTo < row.end) || (item.endsSegment && upTo >= row.end));
+  const { textElRef, settled } = useDraftPresentation<HTMLSpanElement>(isTranslation, isDraft, text, isPlayingRow);
 
   const notPlayed = t(
     'faceToFace.notPlayed',
@@ -229,11 +235,11 @@ const RowBubble = memo(function RowBubble({ item, upTo, replaySlot, canReplay, r
           </div>
           <div className="row-name">
             <span className="row-name-text">{scopeName}</span>
-            <span className="row-time">{formatTime(item.t)}</span>
+            <span className="row-time">{formatClock(item.t)}</span>
           </div>
         </div>
       )}
-      <div className={`row-body ${isPlayingRow ? 'playing' : ''}`}>
+      <div className={`row-body${isPlayingRow ? ' playing' : ''}${settled && highlightEnabled ? ' is-settled' : ''}`}>
         {compact && item.header && (
           <span className={`row-role-dot source-${leg}`} role="img" aria-label={scopeName} />
         )}
@@ -242,11 +248,16 @@ const RowBubble = memo(function RowBubble({ item, upTo, replaySlot, canReplay, r
             {lang === 'und' && !isTranslation ? t('viewer.original', 'Original') : lang.toUpperCase()}
           </span>
         )}
-        <span className={`row-text ${isTranslation ? 'tr' : 'src'}`}>
+        <span ref={textElRef} className={`row-text ${isTranslation ? 'tr' : 'src'}`} dir="auto">
           {/* One inline flow, so a surface can lay the row out as a box and pin its tail (the subtitle list, #652). */}
           <span className="row-text__flow">
             {pieces ? (
               <RubyText pieces={pieces} played={played} />
+            ) : played <= 0 && settled?.changed ? (
+              <>
+                {settled.prefix > 0 && <span>{text.slice(0, settled.prefix)}</span>}
+                <span className="row-text__morph">{text.slice(settled.prefix)}</span>
+              </>
             ) : played <= 0 ? (
               <span>{text}</span>
             ) : played >= text.length ? (
@@ -296,35 +307,3 @@ const RowBubble = memo(function RowBubble({ item, upTo, replaySlot, canReplay, r
     </div>
   );
 });
-
-/**
- * The row's text as ruby pieces (spec 2026-10-15 §4). Karaoke: plain text splits
- * at the played offset; a piece with a reading counts as played once wholly
- * spoken, so a reading is never cut. Offsets are UTF-16, as `played` is.
- */
-function RubyText({ pieces, played }: { pieces: RubyPiece[]; played: number }) {
-  let offset = 0;
-  return (
-    <>
-      {pieces.map((piece, i) => {
-        const start = offset;
-        const end = (offset += piece.text.length);
-        if (piece.reading === undefined) {
-          if (played <= start) return <Fragment key={i}>{piece.text}</Fragment>;
-          if (played >= end) return <span key={i} className="karaoke-played">{piece.text}</span>;
-          let cut = played - start;
-          // Never between the halves of a surrogate pair.
-          if (cut > 0 && cut < piece.text.length && /[\udc00-\udfff]/.test(piece.text[cut])) cut -= 1;
-          return (
-            <Fragment key={i}>
-              {cut > 0 && <span className="karaoke-played">{piece.text.slice(0, cut)}</span>}
-              {piece.text.slice(cut)}
-            </Fragment>
-          );
-        }
-        const ruby = <ruby>{piece.text}<rt aria-hidden="true">{piece.reading}</rt></ruby>;
-        return played >= end ? <span key={i} className="karaoke-played">{ruby}</span> : <Fragment key={i}>{ruby}</Fragment>;
-      })}
-    </>
-  );
-}

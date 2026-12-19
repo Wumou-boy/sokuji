@@ -147,7 +147,7 @@
     "temperatureTooltip": "Dostosuj losowość odpowiedzi AI",
     "maxTokensTooltip": "Ustaw maksymalną liczbę tokenów wyjściowych",
     "unlimited": "Bez limitu",
-    "transcriptModelTooltip": "Model rozpoznawania mowy dla twoich własnych wypowiedzi. Wpływa tylko na tekst oryginału wyświetlany obok każdego tłumaczenia — samo tłumaczenie powstaje bezpośrednio z dźwięku.\ngpt-live-transcribe: najdokładniejszy, pojawia się w trakcie mówienia, najdroższy.\ngpt-transcribe: bieżąca generacja, transkrybuje każdą zakończoną wypowiedź.\ngpt-4o-mini-transcribe: najtańszy, domyślny.\ngpt-4o-transcribe / whisper-1: starsze modele.",
+    "transcriptModelTooltip": "Model rozpoznawania mowy dla twoich własnych wypowiedzi. Wpływa tylko na tekst oryginału wyświetlany obok każdego tłumaczenia — samo tłumaczenie powstaje bezpośrednio z dźwięku.\ngpt-live-transcribe: najdokładniejszy, pojawia się w trakcie mówienia, najdroższy.\ngpt-transcribe: bieżąca generacja, transkrybuje każdą zakończoną wypowiedź.",
     "transcriptKeywordsTooltip": "Nazwy, żargon i nazwy produktów, na które transkrypcja ma być przygotowana, oddzielone przecinkami. To tylko podpowiedzi — termin pojawi się w transkrypcji tylko wtedy, gdy faktycznie padnie. Obsługiwane przez gpt-live-transcribe i gpt-transcribe.",
     "noiseReductionTooltip": "Ustaw poziom redukcji szumów tła",
     "systemInstructionsTooltip": "Wprowadź instrukcje, aby dostosować zachowanie AI",
@@ -455,6 +455,10 @@
     "captionTheirs": "Co mówi druga strona, jako mowa",
     "defaultPlaybackAid": "Dźwięki po mojej stronie grają tutaj, chyba że wiersz wskazuje własne urządzenie; dźwięk, którego urządzenie odłączono, też gra tutaj.",
     "captionReplay": "Ponowne odtwarzanie",
+    "catchUp": "Szybkość automatyczna",
+    "catchUpTip": "Szybkość automatyczna: zawsze skraca długie pauzy; gdy tłumaczenie jest opóźnione o ponad 2 sekundy, dodatkowo przyspiesza do ustawionego maksimum, z tą samą wysokością głosu i bez pomijania czegokolwiek. Szybkość stała: cała sesja jest odtwarzana w jednym tempie, z tą samą wysokością głosu i z zachowaniem pauz.",
+    "catchUpMaxRate": "Maksymalna szybkość",
+    "catchUpMaxTip": "Zawsze skraca długie pauzy; przyspiesza, gdy tłumaczenie jest opóźnione, do tej szybkości.",
     "translationPlaybackSpeed": "Szybkość odtwarzania tłumaczenia",
     "translationPlaybackSpeedTip": "Dostosuj szybkość odtwarzania tłumaczeń głosowych podczas sesji."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Wyczyść rozmowę",
     "decreaseFontSize": "Zmniejsz czcionkę",
     "increaseFontSize": "Powiększ czcionkę",
-    "compactView": "Widok kompaktowy",
     "displaySettings": "Ustawienia wyświetlania",
-    "expandedView": "Widok rozszerzony",
     "displayMode": {
       "speaker": "Ja",
       "participant": "Rozmówca",
@@ -800,6 +802,48 @@
     "clickToCancel": "Kliknij, aby anulować",
     "whatIHear": "Co słyszę",
     "audioSettings": "Ustawienia dźwięku"
+  },
+  "displayView": {
+    "cycle": "Widok: {{view}} (kliknij, aby przełączyć na {{next}})",
+    "menu": "Widok",
+    "expanded": "Szczegółowy",
+    "compact": "Kompaktowy",
+    "focus": "Skupienie"
+  },
+  "focusView": {
+    "bigColor": "Duży tekst",
+    "smallColor": "Mały tekst",
+    "smallScale": "Rozmiar małego tekstu",
+    "autoColour": "Auto (kolor dużego tekstu, przygaszony)",
+    "header": "Imię i godzina",
+    "headers": {
+      "label": "Jedna linia",
+      "avatar": "Z awatarem",
+      "time": "Tylko godzina",
+      "none": "Ukryte"
+    },
+    "emphasisRow": "Duży tekst pokazuje",
+    "emphasis": {
+      "translation": "Tłumaczenie",
+      "source": "Oryginał"
+    },
+    "size": "Rozmiar dużego tekstu",
+    "smaller": "Zmniejsz duży tekst",
+    "larger": "Powiększ duży tekst",
+    "weight": "Grubość dużego tekstu",
+    "weights": {
+      "regular": "Normalna",
+      "medium": "Średnia",
+      "bold": "Pogrubiona"
+    },
+    "dimMine": "Przyciemnij moje wypowiedzi",
+    "lines": "Wyświetlane zdania",
+    "alignRow": "Wyrównanie",
+    "align": {
+      "center": "Do środka",
+      "start": "Do lewej"
+    },
+    "fadeOlder": "Wygaszaj starsze zdania"
   },
   "modePicker": {
     "modeYou": "Ja",
@@ -1206,8 +1250,6 @@
       "stop": "Zatrzymaj sesję",
       "fontDecrease": "Zmniejsz czcionkę",
       "fontIncrease": "Powiększ czcionkę",
-      "expand": "Widok rozszerzony",
-      "compact": "Widok kompaktowy",
       "clear": "Wyczyść rozmowę",
       "settings": "Ustawienia napisów",
       "alwaysOnTop": "Zawsze na wierzchu",
@@ -1985,7 +2027,7 @@
       "accounts": "konto, zaloguj, klucz API, klucze, dane logowania, saldo",
       "models": "modele, pobierz, miejsce, usuń, dysk",
       "audio": "mikrofon, tłumienie szumów, echo, głośnik, słuchawki, odsłuch, przekazywanie, wirtualny mikrofon, dźwięk systemowy",
-      "display": "czcionka, rozmiar, kolor, kompaktowy, napisy, podpisy, podgląd",
+      "display": "czcionka, rozmiar, kolor, widok, szczegółowy, kompaktowy, widok skupienia, skupienie, fokus, napisy, podpisy, podgląd",
       "history": "historia, notatki, folder",
       "general": "język interfejsu, wygląd, motyw, aktualizacje, logi, konfiguracja, pomoc, wersja",
       "usage": "użycie, tokeny, limit, saldo"
@@ -2119,7 +2161,7 @@
       "surface": "Który widok",
       "main": "Okno główne",
       "captions": "Tryb napisów",
-      "compact": "Widok kompaktowy",
+      "shared": "Widoki Szczegółowy i Kompaktowy mają wspólne ustawienia.",
       "fontSize": "Rozmiar tekstu",
       "smaller": "Mniejszy tekst",
       "larger": "Większy tekst",
@@ -2185,7 +2227,7 @@
       "thisDevice": "To urządzenie",
       "others": "OpenAI Translate, OpenAI Live i Palabra nie mają miejsca na listę słów; nie dostają jej.",
       "byModel": "Zależy od modelu",
-      "byModelNote": "Zależy od modelu: OpenAI przyjmuje tło tylko w starszych modelach transkrypcji; Gemini Live przyjmuje terminy tylko w gemini-3.8-live; to urządzenie czyta listę tylko w tłumaczach opartych na dużych modelach językowych.",
+      "byModelNote": "Zależy od modelu: Gemini Live przyjmuje terminy tylko w gemini-3.8-live; to urządzenie czyta listę tylko w tłumaczach opartych na dużych modelach językowych.",
       "targetLanguage": "Translation language",
       "csvImport": "Importuj CSV",
       "csvHint": "Użyj wyeksportowanego pliku CSV jako szablonu. Dodaj osobny wiersz dla każdego języka tłumaczenia (np. zh, ja, en).",

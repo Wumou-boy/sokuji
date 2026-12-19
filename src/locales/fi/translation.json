@@ -147,7 +147,7 @@
     "temperatureTooltip": "Ohjaa tekoälyn luovuutta käännöksissä. Korkeammat arvot tekevät käännöksistä monipuolisempia mutta vähemmän ennustettavia. Matalammat arvot tekevät käännöksistä johdonmukaisempia.",
     "maxTokensTooltip": "Asettaa tekoälyn vastauksen enimmäispituuden. Korkeammat arvot sallivat pidemmät käännökset, mutta käyttävät enemmän API-kiintiötäsi.",
     "unlimited": "Rajoittamaton",
-    "transcriptModelTooltip": "Puheentunnistusmalli omalle puheellesi. Vaikuttaa vain jokaisen käännöksen vieressä näkyvään alkuperäiseen tekstiin — käännös itse syntyy suoraan äänestäsi.\ngpt-live-transcribe: tarkin, ilmestyy puhuessasi, kallein.\ngpt-transcribe: nykyinen sukupolvi, litteroi jokaisen päättyneen puheenvuoron.\ngpt-4o-mini-transcribe: halvin, oletus.\ngpt-4o-transcribe / whisper-1: vanhempia malleja.",
+    "transcriptModelTooltip": "Puheentunnistusmalli omalle puheellesi. Vaikuttaa vain jokaisen käännöksen vieressä näkyvään alkuperäiseen tekstiin — käännös itse syntyy suoraan äänestäsi.\ngpt-live-transcribe: tarkin, ilmestyy puhuessasi, kallein.\ngpt-transcribe: nykyinen sukupolvi, litteroi jokaisen päättyneen puheenvuoron.",
     "transcriptKeywordsTooltip": "Nimet, ammattitermit ja tuotenimet, joihin litteroinnin tulee varautua, pilkuin eroteltuna. Vain vihjeitä — termi näkyy litteroinnissa vain, jos se todella sanotaan. Tuettu malleissa gpt-live-transcribe ja gpt-transcribe.",
     "noiseReductionTooltip": "Vähentää taustamelua mikrofonistasi selkeämpää puheen tunnistusta varten.\nPois: Ei käsittelyä (paras hiljaisille huoneille).\nAuto: Mukautuu automaattisesti ympäristöösi.\nMatala: Kevyt melunvaimennus.\nKeski: Kohtalainen melunvaimennus.\nKorkea: Aggressiivinen melunvaimennus (voi vaikuttaa äänen laatuun).",
     "systemInstructionsTooltip": "Mukautetut ohjeet, jotka kertovat tekoälylle kuinka kääntää. Voit käyttää tätä käännöstyylin, muodollisuuden tason tai erityisvaatimusten määrittämiseen.",
@@ -455,6 +455,10 @@
     "captionTheirs": "Mitä toinen osapuoli sanoo, puheena",
     "defaultPlaybackAid": "Oman puoleni äänet soivat täällä, ellei rivi nimeä omaa laitettaan; ääni, jonka oma laite on irrotettu, soi myös täällä.",
     "captionReplay": "Uudelleentoisto",
+    "catchUp": "Automaattinen nopeus",
+    "catchUpTip": "Automaattinen nopeus: lyhentää pitkät tauot aina; kun käännös on yli 2 sekuntia jäljessä, toisto myös nopeutuu enintään asettamaasi huippunopeuteen, äänenkorkeus ennallaan eikä mitään jää väliin. Kiinteä nopeus: koko istunto toistetaan yhdellä nopeudella, äänenkorkeus ennallaan ja tauot säilyvät.",
+    "catchUpMaxRate": "Huippunopeus",
+    "catchUpMaxTip": "Lyhentää pitkät tauot aina; nopeuttaa, kun käännös on jäljessä, enintään tähän nopeuteen.",
     "translationPlaybackSpeed": "Käännöksen toistonopeus",
     "translationPlaybackSpeedTip": "Säädä puhuttujen käännösten toistonopeutta istunnon aikana."
   },
@@ -719,9 +723,7 @@
     "clearConversation": "Tyhjennä keskustelu",
     "decreaseFontSize": "Pienennä fonttikokoa",
     "increaseFontSize": "Suurenna fonttikokoa",
-    "compactView": "Kompakti näkymä",
     "displaySettings": "Näyttöasetukset",
-    "expandedView": "Laaja näkymä",
     "displayMode": {
       "speaker": "Minä",
       "participant": "Toinen",
@@ -800,6 +802,48 @@
     "clickToCancel": "Napsauta peruuttaaksesi",
     "whatIHear": "Mitä kuulen",
     "audioSettings": "Ääniasetukset"
+  },
+  "displayView": {
+    "cycle": "Näkymä: {{view}} (vaihda näkymään {{next}} napsauttamalla)",
+    "menu": "Näkymä",
+    "expanded": "Tarkka",
+    "compact": "Kompakti",
+    "focus": "Fokus"
+  },
+  "focusView": {
+    "bigColor": "Iso teksti",
+    "smallColor": "Pieni teksti",
+    "smallScale": "Pienen tekstin koko",
+    "autoColour": "Auto (ison tekstin väri, himmeämpi)",
+    "header": "Nimi ja aika",
+    "headers": {
+      "label": "Yksi rivi",
+      "avatar": "Profiilikuvalla",
+      "time": "Vain aika",
+      "none": "Piilotettu"
+    },
+    "emphasisRow": "Iso teksti näyttää",
+    "emphasis": {
+      "translation": "Käännös",
+      "source": "Alkuperäinen"
+    },
+    "size": "Ison tekstin koko",
+    "smaller": "Pienennä isoa tekstiä",
+    "larger": "Suurenna isoa tekstiä",
+    "weight": "Ison tekstin paksuus",
+    "weights": {
+      "regular": "Normaali",
+      "medium": "Keskivahva",
+      "bold": "Lihavoitu"
+    },
+    "dimMine": "Himmennä omat puheenvuorot",
+    "lines": "Näytettävät lauseet",
+    "alignRow": "Tasaus",
+    "align": {
+      "center": "Keskitetty",
+      "start": "Vasen"
+    },
+    "fadeOlder": "Himmennä vanhemmat lauseet"
   },
   "modePicker": {
     "modeYou": "Minä",
@@ -1206,8 +1250,6 @@
       "stop": "Lopeta istunto",
       "fontDecrease": "Pienennä fonttia",
       "fontIncrease": "Suurenna fonttia",
-      "expand": "Laaja näkymä",
-      "compact": "Kompakti näkymä",
       "clear": "Tyhjennä keskustelu",
       "settings": "Tekstitysasetukset",
       "alwaysOnTop": "Aina päällimmäisenä",
@@ -1985,7 +2027,7 @@
       "accounts": "tili, kirjaudu, API-avain, avaimet, tunnistetiedot, saldo",
       "models": "mallit, lataus, tallennustila, poista, levy",
       "audio": "mikrofoni, kohinanvaimennus, kaiku, kaiutin, kuulokkeet, kuuntelu, läpivienti, virtuaalimikrofoni, järjestelmän ääni",
-      "display": "fontti, koko, väri, tiivis, tekstitys, kuvatekstit, esikatselu",
+      "display": "fontti, koko, väri, näkymä, tarkka, yksityiskohtainen, kompakti, tiivis, fokusnäkymä, fokus, tekstitys, kuvatekstit, esikatselu",
       "history": "historia, muistiinpanot, kansio",
       "general": "käyttöliittymän kieli, ulkoasu, teema, päivitykset, lokit, käyttöönotto, ohje, versio",
       "usage": "käyttö, tokenit, kiintiö, saldo"
@@ -2119,7 +2161,7 @@
       "surface": "Mikä näkymä",
       "main": "Pääikkuna",
       "captions": "Tekstitystila",
-      "compact": "Kompakti näkymä",
+      "shared": "Tarkka ja Kompakti käyttävät samoja asetuksia.",
       "fontSize": "Tekstin koko",
       "smaller": "Pienempi teksti",
       "larger": "Suurempi teksti",
@@ -2185,7 +2227,7 @@
       "thisDevice": "Tämä laite",
       "others": "OpenAI Translatessa, OpenAI Livessa ja Palabrassa ei ole kenttää sanalistalle; ne eivät saa mitään.",
       "byModel": "Mallin mukaan",
-      "byModelNote": "Mallin mukaan: OpenAI ottaa taustan vain vanhemmilla litterointimalleillaan; Gemini Live ottaa termit vain mallilla gemini-3.8-live; tämä laite lukee luettelon vain suurten kielimallien kääntäjillään.",
+      "byModelNote": "Mallin mukaan: Gemini Live ottaa termit vain mallilla gemini-3.8-live; tämä laite lukee luettelon vain suurten kielimallien kääntäjillään.",
       "targetLanguage": "Translation language",
       "csvImport": "Tuo CSV",
       "csvHint": "Käytä vietyä CSV-tiedostoa mallina. Lisää rivi jokaiselle käännöskielelle (esim. zh, ja, en).",

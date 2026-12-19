@@ -1,17 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { render, order, hydrate, reportErrorSpy } = vi.hoisted(() => {
+const { render, order, hydrate, hydrateFocus, hydrateHighlight, reportErrorSpy } = vi.hoisted(() => {
   const order: string[] = [];
   return {
     render: vi.fn(),
     order,
     hydrate: vi.fn(async () => { order.push('hydrate'); }),
+    hydrateFocus: vi.fn(async () => { order.push('hydrate:focus'); }),
+    hydrateHighlight: vi.fn(async () => { order.push('hydrate:highlight'); }),
     reportErrorSpy: vi.fn(),
   };
 });
 
 vi.mock('react-dom/client', () => ({ createRoot: () => ({ render }) }));
 vi.mock('./stores/subtitleStore', () => ({ useSubtitleStore: { getState: () => ({ hydrate }) } }));
+vi.mock('./stores/focusViewStore', () => ({ useFocusViewStore: { getState: () => ({ hydrate: hydrateFocus }) } }));
+vi.mock('./stores/newItemHighlightStore', () => ({ useNewItemHighlightStore: { getState: () => ({ hydrate: hydrateHighlight }) } }));
 vi.mock('./components/AppProviders', () => ({ AppProviders: ({ children }: { children: unknown }) => children }));
 vi.mock('./components/Subtitle/ConnectedOverlay', () => ({ ConnectedOverlay: () => null }));
 vi.mock('./lib/diagnostics/report', async (importOriginal) => ({
@@ -36,6 +40,8 @@ describe('subtitle-overlay-entry', () => {
     order.length = 0;
     render.mockClear();
     hydrate.mockClear();
+    hydrateFocus.mockClear();
+    hydrateHighlight.mockClear();
     reportErrorSpy.mockClear();
     document.body.innerHTML = '<div id="root"></div>';
     connect = vi.fn((info: { name: string }) => {
@@ -53,7 +59,9 @@ describe('subtitle-overlay-entry', () => {
     await import('./subtitle-overlay-entry');
 
     await vi.waitFor(() => expect(render).toHaveBeenCalledTimes(1));
-    expect(order).toEqual(['hydrate', 'connect:sokuji-subtitle']);
+    // All of its display stores (the caption settings, the Focus view's and the shared highlight switch), before the port opens.
+    expect(order.slice(0, 3).sort()).toEqual(['hydrate', 'hydrate:focus', 'hydrate:highlight']);
+    expect(order.slice(3)).toEqual(['connect:sokuji-subtitle']);
 
     const { ConnectedOverlay } = await import('./components/Subtitle/ConnectedOverlay');
     const element = render.mock.calls[0][0];

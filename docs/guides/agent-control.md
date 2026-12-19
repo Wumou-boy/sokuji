@@ -38,6 +38,10 @@ sokuji-agent glossary export .\terms-export.csv
 
 `meeting background` reports whether the active online meeting service supports an agenda and whether a draft exists. Pipe UTF-8 text to `meeting background --stdin` to set it, or an empty string to clear it. A successful Start consumes the draft. It is kept in memory only.
 
+`status` also reports `translationPlayback` (manual rate and the optional live
+catch-up limit) and `captionViews` (main window and subtitle overlay). These
+fields describe preferences, not the instantaneous output speed.
+
 `settings open <category>` opens the selected Settings category and restores,
 shows, and focuses the existing app window. Categories are `lineup`, `words`,
 `accounts`, `written-models`, `models`, `audio`, `display`, `history`, `usage`, and `general`.

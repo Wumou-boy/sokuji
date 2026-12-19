@@ -33,6 +33,8 @@ export interface BandPiece {
   person?: number;
   /** The first piece of a run whose person differs from the band's previous run: a numbered dot goes before it. */
   mark?: true;
+  /** Set while the segment is still open (e.g. an interim draft waiting for the final translation). */
+  draft?: true;
 }
 
 export interface Band {
@@ -60,6 +62,7 @@ interface Item {
   start?: number;
   notice?: NoticeEntry;
   person?: number;
+  draft?: true;
 }
 
 export function buildBands(
@@ -80,7 +83,14 @@ export function buildBands(
       if (!showsSide(filters[entry.leg], side)) continue;
       const band = items.get(`${entry.leg}-${side}`)!;
       for (const row of side === 'source' ? entry.source : entry.translation) {
-        band.push({ key: row.key, text: row.text, segmentId: row.segmentId, start: row.start, ...(person !== undefined ? { person } : {}) });
+        band.push({
+          key: row.key,
+          text: row.text,
+          segmentId: row.segmentId,
+          start: row.start,
+          ...(person !== undefined ? { person } : {}),
+          ...(!row.final ? { draft: true as const } : {}),
+        });
       }
     }
   }
@@ -131,6 +141,7 @@ function piecesOf(items: readonly Item[], maxChars: number): BandPiece[] {
           ...(item.notice ? { notice: item.notice } : {}),
           ...(item.person !== undefined ? { person: item.person } : {}),
           ...(first && marked ? { mark: true as const } : {}),
+          ...(item.draft ? { draft: true as const } : {}),
         });
         first = false;
       }

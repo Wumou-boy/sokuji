@@ -47,13 +47,20 @@ vi.mock('./SubtitleBar', () => ({
     }),
 }));
 // Compact unless a case says otherwise; reset before each.
-const view = vi.hoisted(() => ({ compactMode: true }));
+const view = vi.hoisted(() => ({ compactMode: true, mode: 'both', focus: false }));
+vi.mock('../../stores/newItemHighlightStore', () => ({ useNewItemHighlightEnabled: () => false }));
 vi.mock('../../stores/subtitleStore', () => ({
-  useSubtitleSettings: () => ({ fontSize: 24, compactMode: view.compactMode, sourceTextColor: '#fff', translationTextColor: '#9ad0ff' }),
-  useSubtitleSpeakerDisplayMode: () => 'both',
-  useSubtitleParticipantDisplayMode: () => 'both',
-  useSubtitleNewItemHighlightEnabled: () => false,
+  useSubtitleSettings: () => ({
+    fontSize: 24, compactMode: view.compactMode, sourceTextColor: '#fff', translationTextColor: '#9ad0ff',
+    view: view.focus ? 'focus' : view.compactMode ? 'compact' : 'expanded',
+  }),
+  useSubtitleSpeakerDisplayMode: () => view.mode,
+  useSubtitleParticipantDisplayMode: () => view.mode,
   useSubtitleShowReadings: () => false,
+}));
+// The side modes of the view on screen: the Focus view's own come through the same hook (useSideModes.test.ts).
+vi.mock('../Display/useSideModes', () => ({
+  useSideModes: () => ({ mine: view.mode, theirs: view.mode, setMine: () => {}, setTheirs: () => {} }),
 }));
 
 const { SubtitleView } = await import('./SubtitleView');
@@ -73,6 +80,8 @@ beforeEach(() => {
   cleanup();
   useSubtitleChromeMock.mockClear();
   view.compactMode = true;
+  view.mode = 'both';
+  view.focus = false;
 });
 
 describe('SubtitleView', () => {
@@ -96,6 +105,23 @@ describe('SubtitleView', () => {
     const { queryByTestId, container } = render(<SubtitleView surface="electron" model={{ entries: [entry], lit: new Map(), session: session() }} controls={controls()} statusLine={line} />);
     expect(container.querySelector('.subtitle-stream.compact')).not.toBeNull();
     expect(queryByTestId('status-line-slot')).toBeNull();
+  });
+
+  it('draws the Focus captions and no status line in the Focus view', () => {
+    view.focus = true;
+    view.compactMode = false;
+    const line = <div data-testid="status-line-slot" />;
+    const { queryByTestId, container } = render(<SubtitleView surface="electron" model={{ entries: [entry], lit: new Map(), session: session() }} controls={controls()} statusLine={line} />);
+    expect(container.querySelector('.focus-cap .focus-ex')).not.toBeNull();
+    expect(queryByTestId('status-line-slot')).toBeNull();
+  });
+
+  it('draws the original big when the Focus user selects original only', () => {
+    view.focus = true;
+    view.mode = 'source';
+    view.compactMode = false;
+    const { container } = render(<SubtitleView surface="electron" model={{ entries: [entry], lit: new Map(), session: session() }} controls={controls()} />);
+    expect(container.querySelector('.focus-cap .focus-line--big')?.textContent).toBe('Hello.');
   });
 
   it('never shows a negative elapsed time when the session arrives after mount', () => {

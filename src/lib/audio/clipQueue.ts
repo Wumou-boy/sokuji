@@ -12,6 +12,8 @@ import { SAMPLE_RATE } from '../contract/adapter';
 import { realClock, type Clock } from '../contract/clock';
 import { describeCause, reportError } from '../diagnostics/report';
 import { processSpeechPcm, SPEECH_TEMPO_MAX, SPEECH_TEMPO_MIN } from './speechTempo';
+import { autoFactor, slew } from './speed/control';
+import { MIN_CATCH_UP_LIMIT } from './speed/constants';
 
 /** The clock a queue schedules on: the graph's `AudioContext` in the app, a fake in tests. Seconds. */
 export interface AudioTimeline {
@@ -110,9 +112,12 @@ function renderInputs<K>(inputs: Input<K>[], rate: number): Int16Array[] {
 
 export class ClipQueue<K extends string = string> implements QueueView<K> {
   private clips: Scheduled<K>[] = [];
+  /** Effective rate of the last rendered batch. Only automatic playback varies it. */
   private rate = 1;
+  private catchUpMax?: number;
   /** Original clips waiting for a bounded scheduling window. */
   private waiting: Input<K>[] = [];
+  private waitingSamples = 0;
   /** Logical clips stay pending while any source pieces remain scheduled or queued. */
   private readonly pendingIds = new Set<number>();
   private readonly partsRemaining = new Map<number, number>();
@@ -142,6 +147,7 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
 
   enqueue(key: K, pcm: Int16Array, group: string = key): void {
     if (pcm.length === 0) return;
+    if (this.catchUpMax !== undefined && this.pending === 0) this.rate = 1;
     const input: Input<K> = { id: this.nextInputId++, key, original: pcm, group };
     this.pendingIds.add(input.id);
     this.partsRemaining.set(input.id, 1);
@@ -178,6 +184,7 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
       return;
     }
     this.waiting.push(input);
+    this.waitingSamples += input.original.length;
     this.notify();
     if (!this.clips.length && !this.cancelPump) this.pump();
     else this.requestPump();
@@ -186,6 +193,7 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
   private flushShort(): void {
     if (!this.short.length) return;
     const inputs = this.short;
+    this.waitingSamples += this.shortSamples;
     this.discardShort();
     this.waiting.push(...inputs);
     if (!this.clips.length && !this.cancelPump) this.pump();
@@ -238,10 +246,13 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
 
   /** Keep the audible clip intact. Replace waiting clips at their next boundary
    * as a batch, so karaoke and the voice-idle gate never see a false stop. */
-  setPlaybackRate(rate: number): void {
-    if (rate === this.rate) return;
+  setPlaybackRate(rate: number, catchUpMax?: number): void {
+    if (catchUpMax === this.catchUpMax && (catchUpMax !== undefined || rate === this.rate)) return;
     if (!Number.isFinite(rate) || rate < SPEECH_TEMPO_MIN || rate > SPEECH_TEMPO_MAX) {
       throw new RangeError(`Speech playback speed must be between ${SPEECH_TEMPO_MIN} and ${SPEECH_TEMPO_MAX}`);
+    }
+    if (catchUpMax !== undefined && (!Number.isFinite(catchUpMax) || catchUpMax < MIN_CATCH_UP_LIMIT || catchUpMax > SPEECH_TEMPO_MAX)) {
+      throw new RangeError('Invalid automatic playback speed limit');
     }
     this.cancelPump?.();
     this.cancelPump = undefined;
@@ -253,6 +264,7 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
     if (firstWaiting >= 0) {
       const oldWaiting = this.clips.splice(firstWaiting);
       for (const clip of oldWaiting) {
+        this.waitingSamples += clip.original.length;
         const remaining = (this.logicalOutputSamples.get(clip.id) ?? 0) - clip.outputSamples;
         if (remaining > 0) this.logicalOutputSamples.set(clip.id, remaining);
         else this.logicalOutputSamples.delete(clip.id);
@@ -261,10 +273,11 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
       this.stopClips(oldWaiting);
     }
     this.tail = this.clips[this.clips.length - 1]?.end ?? 0;
-    this.rate = rate;
-    if (rate === 1) this.flushShort();
+    this.rate = catchUpMax === undefined ? rate : this.catchUpMax === undefined ? 1 : Math.min(this.rate, catchUpMax);
+    this.catchUpMax = catchUpMax;
+    if (this.rate === 1) this.flushShort();
     this.notify();
-    this.requestPump();
+    if (this.waiting.length) this.requestPump();
   }
 
   private requestPump(delay = 0): void {
@@ -313,13 +326,26 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
       samples += next.original.length;
       count += 1;
     }
+    // Like Sokuji's speed stage, count rendered audio on the audio clock and
+    // unrendered audio at 1x. The 1.5 s scheduling horizon alone can never
+    // see the 2 s threshold. Each voice owns its own backlog and slew.
+    const previousRate = this.rate;
+    if (this.catchUpMax !== undefined) {
+      const ahead = Math.max(0, this.tail - now);
+      const backlog = ahead + (this.waitingSamples + this.shortSamples) / SAMPLE_RATE;
+      const target = autoFactor(backlog, this.catchUpMax);
+      this.rate = slew(previousRate, target, samples / SAMPLE_RATE / previousRate);
+    }
     const inputs = this.waiting.splice(0, count);
+    this.waitingSamples -= samples;
     try {
       this.append(inputs, renderInputs(inputs, this.rate));
     } catch (error) {
       // Put the source clips back so a transient sink failure does not corrupt
       // queue order or discard audio. The next enqueue/rate change can retry.
       this.waiting.unshift(...inputs);
+      this.waitingSamples += samples;
+      this.rate = previousRate;
       reportError('ClipQueue', `Could not play buffered speech: ${describeCause(error)}`, { cause: error, dedupeKey: 'clipQueue:bufferedSpeech' });
       return;
     }
@@ -350,6 +376,8 @@ export class ClipQueue<K extends string = string> implements QueueView<K> {
     this.cancelPump = undefined;
     this.pumpGeneration += 1;
     this.waiting = [];
+    this.waitingSamples = 0;
+    if (this.catchUpMax !== undefined) this.rate = 1;
     this.pendingIds.clear();
     this.partsRemaining.clear();
     this.logicalOutputSamples.clear();

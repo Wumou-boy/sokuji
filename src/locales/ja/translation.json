@@ -147,7 +147,7 @@
     "temperatureTooltip": "翻訳の創造性（0.0-1.0）。低い = より文字通りの逐語訳。高い = より自然で会話的なスタイル。翻訳には0.7-0.9が最適です。",
     "maxTokensTooltip": "各翻訳の最大長。トークンは単語の断片のようなものです - 100トークン ≈ 75単語。会話には2048-4096が適しています。'inf' = 無制限。",
     "unlimited": "無制限",
-    "transcriptModelTooltip": "あなた自身の発話に使う音声認識モデル。各翻訳の横に表示される原文にのみ影響し、翻訳そのものは音声から直接生成されます。\ngpt-live-transcribe：最も高精度。話しながら文字が出ますが、最も高価です。\ngpt-transcribe：現行世代。発話の区切りごとに文字起こしします。\ngpt-4o-mini-transcribe：最も安価で、既定値です。\ngpt-4o-transcribe / whisper-1：旧世代のモデル。",
+    "transcriptModelTooltip": "翻訳の横に表示される原文の文字起こしにのみ適用されます。翻訳は音声から直接生成されます。\ngpt-transcribe（既定）は発話の区切りごとに文字を表示します。\ngpt-live-transcribe は発話中に文字を表示します。料金は高めです。",
     "transcriptKeywordsTooltip": "固有名詞・専門用語・製品名など、文字起こしに備えさせたい語をカンマ区切りで入力します。あくまでヒントで、実際に発話された場合にのみ文字起こしに現れます。gpt-live-transcribe と gpt-transcribe で利用できます。",
     "noiseReductionTooltip": "背景ノイズの除去。\nなし：処理なし、静かな部屋で使用。\n近距離：ヘッドセット/近いマイク用。\n遠距離：エコーのあるスピーカー/会議室用。",
     "systemInstructionsTooltip": "AI翻訳者のカスタム指示。フォーマル/カジュアルなトーン、専門用語の扱い、特定の翻訳スタイルなどの好みを伝えてください。",
@@ -393,6 +393,10 @@
     "speechTooltip": "どの翻訳を、誰に、どのデバイスで読み上げるか。",
     "defaultPlayback": "既定の再生デバイス",
     "defaultPlaybackTip": "デバイスを個別に指定していない音は、ここで再生されます。",
+    "catchUp": "訳音声の自動追い上げ",
+    "catchUpTip": "長い無音を短くし、再生待ちが2秒を超えると徐々に加速します。オフにすると手動の速度に戻ります。",
+    "catchUpMaxRate": "追い上げ速度の上限",
+    "catchUpMaxTip": "双方の訳音声はそれぞれ等速から始まります。リプレイには手動の速度が適用されます。",
     "translationPlaybackSpeed": "翻訳音声の再生速度",
     "translationPlaybackSpeedTip": "セッション中に読み上げる翻訳音声の再生速度を調整します。",
     "otherHears": "相手に聞こえる翻訳",
@@ -719,9 +723,7 @@
     "clearConversation": "会話をクリア",
     "decreaseFontSize": "文字を小さく",
     "increaseFontSize": "文字を大きく",
-    "compactView": "コンパクト表示",
     "displaySettings": "表示設定",
-    "expandedView": "展開表示",
     "displayMode": {
       "speaker": "自分",
       "participant": "相手",
@@ -800,6 +802,48 @@
     "clickToCancel": "キャンセルするにはクリック",
     "whatIHear": "自分に聞こえる音",
     "audioSettings": "音声の設定"
+  },
+  "displayView": {
+    "cycle": "表示: {{view}}（クリックで{{next}}に切替）",
+    "menu": "表示",
+    "expanded": "詳細",
+    "compact": "コンパクト",
+    "focus": "フォーカス"
+  },
+  "focusView": {
+    "bigColor": "大きい文字",
+    "smallColor": "小さい文字",
+    "smallScale": "小さい文字のサイズ",
+    "autoColour": "自動（大きい文字の色を淡く）",
+    "header": "名前と時刻",
+    "headers": {
+      "label": "1行",
+      "avatar": "アバター付き",
+      "time": "時刻のみ",
+      "none": "非表示"
+    },
+    "emphasisRow": "大きい文字で表示",
+    "emphasis": {
+      "translation": "訳文",
+      "source": "原文"
+    },
+    "size": "大きい文字のサイズ",
+    "smaller": "大きい文字を小さく",
+    "larger": "大きい文字を大きく",
+    "weight": "大きい文字の太さ",
+    "weights": {
+      "regular": "標準",
+      "medium": "ミディアム",
+      "bold": "太字"
+    },
+    "dimMine": "自分の発言を薄くする",
+    "lines": "表示する文数",
+    "alignRow": "配置",
+    "align": {
+      "center": "中央",
+      "start": "左寄せ"
+    },
+    "fadeOlder": "古い文を薄くする"
   },
   "modePicker": {
     "modeYou": "自分",
@@ -1206,8 +1250,6 @@
       "stop": "セッションを終了",
       "fontDecrease": "文字を小さく",
       "fontIncrease": "文字を大きく",
-      "expand": "展開表示",
-      "compact": "コンパクト表示",
       "clear": "会話をクリア",
       "settings": "字幕設定",
       "alwaysOnTop": "最前面に固定",
@@ -1985,7 +2027,7 @@
       "accounts": "アカウント, サインイン, APIキー, キー, 認証情報, 残高",
       "models": "モデル, ダウンロード, ストレージ, 削除, ディスク, 辞書",
       "audio": "マイク, ノイズ抑制, エコー, スピーカー, ヘッドホン, モニター, パススルー, 仮想マイク, システム音声",
-      "display": "フォント, 文字サイズ, 色, コンパクト, 字幕, キャプション, プレビュー, ふりがな",
+      "display": "フォント, 文字サイズ, 色, 表示, 詳細, コンパクト, フォーカス, フォーカス表示, 字幕, キャプション, プレビュー, ふりがな",
       "history": "履歴, メモ, フォルダー",
       "general": "表示言語, 外観, テーマ, アップデート, ログ, セットアップ, ヘルプ, バージョン",
       "usage": "利用状況、トークン、クォータ、残高"
@@ -2119,7 +2161,7 @@
       "surface": "どの表示",
       "main": "メインウィンドウ",
       "captions": "字幕モード",
-      "compact": "コンパクト表示",
+      "shared": "詳細とコンパクトはこの設定を共有します。",
       "fontSize": "文字サイズ",
       "smaller": "文字を小さく",
       "larger": "文字を大きく",
@@ -2186,7 +2228,7 @@
       "thisDevice": "このデバイス",
       "others": "OpenAI Translate、OpenAI Live、Palabra には単語リストを受け取る欄がないため、送られません。",
       "byModel": "モデルによる",
-      "byModelNote": "モデルによる：OpenAI が背景を受け取るのは以前の文字起こしモデルだけです。Gemini Live は gemini-3.8-live でのみ書き方を受け取ります。このデバイスは大規模言語モデルの翻訳でのみリストを読みます。",
+      "byModelNote": "モデルによる：Gemini Live は gemini-3.8-live でのみ書き方を受け取ります。このデバイスは大規模言語モデルの翻訳でのみリストを読みます。",
       "csvImport": "CSVをインポート",
       "csvHint": "エクスポートしたCSVをテンプレートとして使えます。翻訳言語ごとに1行追加し、対象言語にはzh、ja、enなどの言語コードを入力してください。",
       "csvExport": "CSVをエクスポート",

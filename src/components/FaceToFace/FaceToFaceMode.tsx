@@ -1,12 +1,16 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { User } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { DraftLine } from '../Conversation/DraftLine';
+import { focusStyle } from '../Focus/FocusList';
+import { useFocusColours } from '../Focus/focusColours';
+import { useFocusView } from '../../stores/focusViewStore';
 import { FollowDock } from '../Conversation/FollowDock';
 import { useFollowLatest } from '../Conversation/useFollowLatest';
 import { languageLabel } from '../../lib/language/label';
 import { faceToFaceLanguageOptions, faceToFaceProviderFor, faceToFaceSourceTarget, faceToFaceTargets, normalizeFaceToFaceLanguage, resolveFaceToFaceLanguages } from '../../lib/faceToFace/route';
 import { personShade } from '../../lib/view/people';
-import { useConversationDisplayFontSize } from '../../stores/conversationDisplayStore';
+import { useConversationDisplayFontSize, useConversationDisplayView } from '../../stores/conversationDisplayStore';
 import { ensureFaceToFaceSettings, useFaceToFaceStore, type FaceToFaceLanguage } from '../../stores/faceToFaceStore';
 import { useSessionTokenStore } from '../../lib/usage/sessionTokens';
 import { useLineUpStore } from '../../stores/lineUpStore';
@@ -92,6 +96,20 @@ export default function FaceToFaceMode() {
   ));
   const navigateToSettings = useNavigateToSettings();
   const fontSize = useConversationDisplayFontSize();
+  // Face-to-face shares the main window's text emphasis but keeps every selected language and its speaker labels.
+  const inFocus = useConversationDisplayView() === 'focus';
+  const focus = useFocusView('conversation');
+  const colours = useFocusColours('conversation');
+  const captionStyle = {
+    '--conversation-font-size': `${fontSize}px`,
+    ...(inFocus ? { ...focusStyle(focus, colours.big), backgroundColor: colours.background } : {}),
+  } as CSSProperties;
+  const lineClass = (original: boolean) => {
+    const side = original ? 'source' : 'translation';
+    return inFocus
+      ? `row-text focus-line focus-line--${side} focus-line--${focus.emphasis === side ? 'big' : 'small'}`
+      : `row-text ${original ? 'src' : 'tr'}`;
+  };
   // A run keeps the exact targets it started with, even if line-up settings change later.
   const captionLanguages = runLanguages ?? effectiveLanguages;
   const editableLanguages = effectiveLanguages;
@@ -181,7 +199,7 @@ export default function FaceToFaceMode() {
         {t('faceToFace.recordingFailed', 'The microphone recording could not be saved in full.')}
       </p>}
 
-      <section ref={captionList} className="face-to-face-mode__captions conversation-list" aria-label={t('faceToFace.captions', 'Conversation subtitles')} tabIndex={0} style={{ '--conversation-font-size': `${fontSize}px` } as CSSProperties}>
+      <section ref={captionList} className="face-to-face-mode__captions conversation-list" aria-label={t('faceToFace.captions', 'Conversation subtitles')} tabIndex={0} style={captionStyle}>
         {captions.length === 0 ? (
           <p className="face-to-face-mode__empty">{phase === 'live' ? t('faceToFace.waitingLive', 'Listening for speech…')
             : isElectron() ? t('faceToFace.recordingNotice', 'When you start listening, the microphone recording and subtitles are saved in History on this computer.')
@@ -209,7 +227,7 @@ export default function FaceToFaceMode() {
               {showOriginal && (
                 <div className="row-body face-to-face-mode__line">
                   <span className="lang-badge src" title={sourceCode ? languageLabel(sourceCode, i18n.language) : undefined}>{sourceCode?.toUpperCase() ?? t('viewer.original', 'Original')}</span>
-                  <p className="row-text src" lang={sourceCode ?? undefined}>{row.source}</p>
+                  <p className={lineClass(true)} lang={sourceCode ?? undefined}>{row.source}</p>
                 </div>
               )}
               {order.map((language) => {
@@ -220,7 +238,9 @@ export default function FaceToFaceMode() {
                   <div className="row-body face-to-face-mode__line" key={language}>
                     <span className={`lang-badge ${tone} source-${leg}`} title={languageLabel(language, i18n.language)}>{language.toUpperCase()}</span>
                     {text
-                      ? <p className={`row-text ${tone}`} lang={language}>{text}</p>
+                      ? isOriginal
+                        ? <p className={lineClass(true)} lang={language}>{text}</p>
+                        : <DraftLine className={lineClass(false)} lang={language} open={!row.final} text={text} />
                       : <p className="row-text face-to-face-mode__pending">{row.translationErrors?.[language] && row.final ? t('faceToFace.translationUnavailable', 'Translation unavailable') : t('faceToFace.translationPending', 'Translating…')}</p>}
                   </div>
                 );

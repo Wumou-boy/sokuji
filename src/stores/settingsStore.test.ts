@@ -235,6 +235,7 @@ describe('settingsStore', () => {
         key === 'settings.common.translationPlaybackRate' ? 1.6 : fallback);
       await useSettingsStore.getState().loadSettings();
       expect(useSettingsStore.getState().translationPlaybackRate).toBe(1.6);
+      expect(useSettingsStore.getState().translationCatchUp).toEqual({ enabled: false, maxRate: 1.5 });
       expect(mockGetSetting).toHaveBeenCalledWith('settings.common.translationPlaybackRate', 1.0);
     });
 
@@ -263,6 +264,33 @@ describe('settingsStore', () => {
       releaseFirst();
       await Promise.all([first, last]);
       expect(writes).toEqual([1.2, 1.8]);
+    });
+  });
+
+  describe('automatic catch-up', () => {
+    it('only accepts an explicit opt-in and stores the limit independently across reloads', async () => {
+      const storage = new Map<string, unknown>([
+        ['settings.common.translationPlaybackRate', 0.7],
+        ['settings.common.translationCatchUp', { enabled: 'false', maxRate: 12 }],
+      ]);
+      mockGetSetting.mockImplementation(async (key: string, fallback: unknown) => storage.get(key) ?? fallback);
+      mockSetSetting.mockImplementation(async (key: string, value: unknown) => { storage.set(key, value); });
+      try {
+        const store = useSettingsStore.getState;
+        await store().loadSettings();
+        expect(store().translationCatchUp).toEqual({ enabled: false, maxRate: 2 });
+        await store().setTranslationCatchUp({ maxRate: 0.3 });
+        expect(store().translationCatchUp.maxRate).toBe(1.1);
+        await Promise.all([store().setTranslationCatchUp({ enabled: true }), store().setTranslationCatchUp({ maxRate: 1.7 })]);
+        useSettingsStore.setState({ translationCatchUp: { enabled: false, maxRate: 1.5 } });
+        await store().loadSettings();
+        expect(store().translationCatchUp).toEqual({ enabled: true, maxRate: 1.7 });
+        expect(store().translationPlaybackRate).toBe(0.7);
+      } finally {
+        mockSetSetting.mockResolvedValue(undefined);
+        mockGetSetting.mockImplementation(async (_key: string, fallback: unknown) => fallback);
+        useSettingsStore.setState({ translationCatchUp: { enabled: false, maxRate: 1.5 } });
+      }
     });
   });
 

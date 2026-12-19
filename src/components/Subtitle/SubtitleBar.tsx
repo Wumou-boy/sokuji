@@ -2,7 +2,7 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  AArrowDown, AArrowUp, ChevronsDownUp, ChevronsUpDown,
+  AArrowDown, AArrowUp,
   Pin, Lock, X, Settings, Trash2, Maximize, Minimize,
   Play, Square, Loader, AppWindow,
 } from 'lucide-react';
@@ -18,17 +18,12 @@ import {
 } from '../../stores/settingsStore';
 import {
   useSubtitleSettings,
-  useSetSubtitleFontSize,
-  useSetSubtitleCompactMode,
   useToggleSubtitleAlwaysOnTop,
   useToggleSubtitlePositionLocked,
-  useSubtitleSpeakerDisplayMode as useSpeakerDisplayMode,
-  useSubtitleParticipantDisplayMode as useParticipantDisplayMode,
-  useSetSubtitleSpeakerDisplayMode as useSetSpeakerDisplayMode,
-  useSetSubtitleParticipantDisplayMode as useSetParticipantDisplayMode,
-  FONT_SIZE_MIN,
-  FONT_SIZE_MAX,
 } from '../../stores/subtitleStore';
+import { useSideModes } from '../Display/useSideModes';
+import { useViewSize } from '../Display/useViewSize';
+import { ViewCycleButton } from '../Display/ViewCycleButton';
 import type { ReadingLanguage } from '../../lib/reading/types';
 import DisplaySettingsPopover from '../Display/DisplaySettingsPopover';
 import type { SubtitleSurfaceKind } from './useSubtitleChrome';
@@ -95,14 +90,12 @@ const SubtitleBar: React.FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const subtitle = useSubtitleSettings();
-  const setFontSize = useSetSubtitleFontSize();
-  const setCompactMode = useSetSubtitleCompactMode();
+  // A− / A+ and the side buttons act on the current view's settings (spec 2026-12-09, toolbar and caption bar).
+  const viewSize = useViewSize('subtitle');
+  const sides = useSideModes('subtitle');
   const toggleAlwaysOnTop = useToggleSubtitleAlwaysOnTop();
   const togglePositionLocked = useToggleSubtitlePositionLocked();
-  const speakerMode = useSpeakerDisplayMode();
-  const participantMode = useParticipantDisplayMode();
-  const setSpeakerMode = useSetSpeakerDisplayMode();
-  const setParticipantMode = useSetParticipantDisplayMode();
+  const { mine: speakerMode, theirs: participantMode, setMine: setSpeakerMode, setTheirs: setParticipantMode } = sides;
   const fullscreen = useSubtitleFullscreen();
   const setFullscreen = useSetSubtitleFullscreen();
   // Single source for both title + aria-label so they can't drift apart.
@@ -211,8 +204,8 @@ const SubtitleBar: React.FC<Props> = ({
         <button
           type="button"
           className="subtitle-bar__btn"
-          onClick={() => setFontSize(subtitle.fontSize - 2)}
-          disabled={subtitle.fontSize <= FONT_SIZE_MIN}
+          onClick={() => viewSize.setSize(viewSize.size - 2)}
+          disabled={viewSize.size <= viewSize.min}
           title={t('subtitle.bar.fontDecrease', 'Decrease font size')}
           aria-label={t('subtitle.bar.fontDecrease', 'Decrease font size')}
         >
@@ -221,22 +214,15 @@ const SubtitleBar: React.FC<Props> = ({
         <button
           type="button"
           className="subtitle-bar__btn"
-          onClick={() => setFontSize(subtitle.fontSize + 2)}
-          disabled={subtitle.fontSize >= FONT_SIZE_MAX}
+          onClick={() => viewSize.setSize(viewSize.size + 2)}
+          disabled={viewSize.size >= viewSize.max}
           title={t('subtitle.bar.fontIncrease', 'Increase font size')}
           aria-label={t('subtitle.bar.fontIncrease', 'Increase font size')}
         >
           <AArrowUp size={14} />
         </button>
-        <button
-          type="button"
-          className="subtitle-bar__btn"
-          onClick={() => setCompactMode(!subtitle.compactMode)}
-          title={subtitle.compactMode ? t('subtitle.bar.expand', 'Expanded view') : t('subtitle.bar.compact', 'Compact view')}
-          aria-label={subtitle.compactMode ? t('subtitle.bar.expand', 'Expanded view') : t('subtitle.bar.compact', 'Compact view')}
-        >
-          {subtitle.compactMode ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
-        </button>
+        {/* The bar window is too short for the menu: on the desktop it opens in a child window, as the gear's popover does. */}
+        <ViewCycleButton surface="subtitle" className="subtitle-bar__btn" />
         {/* No export here: on the desktop it lives in History, and the extension overlay's entries are only the
             newest few (lib/subtitle/wire.ts); its side panel keeps the menu. */}
         <button
@@ -352,7 +338,7 @@ const SubtitleBar: React.FC<Props> = ({
               the child-window host has to supply the same semantics itself,
               matching the trigger's aria-haspopup="dialog". */}
           <div role="dialog" aria-label={t('subtitle.bar.settings', 'Subtitle settings')}>
-            <DisplaySettingsPopover source="subtitle" readingTargets={surface === 'electron' && !subtitle.compactMode ? readingTargets : undefined} />
+            <DisplaySettingsPopover source="subtitle" readingTargets={surface === 'electron' && subtitle.view !== 'compact' ? readingTargets : undefined} />
           </div>
         </ChildWindowPopover>
       ) : (

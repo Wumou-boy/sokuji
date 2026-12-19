@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AArrowDown, AArrowUp, ChevronsDownUp, ChevronsUpDown, Columns2, MessageSquareText, NotebookText, Rows2, Settings, Trash2 } from 'lucide-react';
+import { AArrowDown, AArrowUp, Columns2, MessageSquareText, NotebookText, Rows2, Settings, Trash2 } from 'lucide-react';
 import {
   useFloating,
   autoUpdate,
@@ -17,6 +17,9 @@ import {
 import DisplayModeButton from '../DisplayModeButton';
 import { ExportMenuButton } from '../ExportButton';
 import DisplaySettingsPopover from '../../Display/DisplaySettingsPopover';
+import { useSideModes } from '../../Display/useSideModes';
+import { useViewSize } from '../../Display/useViewSize';
+import { ViewCycleButton } from '../../Display/ViewCycleButton';
 import CaptionShareButton from '../../CaptionShare/CaptionShareButton';
 import { HearingButton } from '../HearingButton';
 import { useReadingTargets } from '../../../lib/reading/useReadingTargets';
@@ -24,20 +27,6 @@ import { isElectron } from '../../../utils/environment';
 import { useLiveNotes } from '../../../lib/notes/live/liveStore';
 import { NEXT_LAYOUT, useLiveNotesLayout, useLiveNotesPresent } from '../../../lib/notes/live/livePanel';
 import { useNarrowWindow } from '../../../lib/notes/live/useNarrowWindow';
-import {
-  useSpeakerDisplayMode,
-  useParticipantDisplayMode,
-  useSetSpeakerDisplayMode,
-  useSetParticipantDisplayMode,
-} from '../../../stores/settingsStore';
-import {
-  useConversationDisplayFontSize,
-  useSetConversationDisplayFontSize,
-  useConversationDisplayCompactMode,
-  useSetConversationDisplayCompactMode,
-  CONVERSATION_FONT_SIZE_MIN,
-  CONVERSATION_FONT_SIZE_MAX,
-} from '../../../stores/conversationDisplayStore';
 import type { LegName } from '../../../lib/conversation/types';
 import type { Exporter } from '../../../lib/export/exporter';
 
@@ -60,15 +49,13 @@ const PanelToolbar: React.FC<PanelToolbarProps> = ({ legs, exporter, hasConversa
   const { t } = useTranslation();
   const readingTargets = useReadingTargets();
 
-  const speakerDisplayMode = useSpeakerDisplayMode();
-  const participantDisplayMode = useParticipantDisplayMode();
-  const setSpeakerDisplayMode = useSetSpeakerDisplayMode();
-  const setParticipantDisplayMode = useSetParticipantDisplayMode();
+  const {
+    mine: speakerDisplayMode, theirs: participantDisplayMode,
+    setMine: setSpeakerDisplayMode, setTheirs: setParticipantDisplayMode,
+  } = useSideModes('conversation');
 
-  const conversationFontSize = useConversationDisplayFontSize();
-  const setConversationFontSize = useSetConversationDisplayFontSize();
-  const conversationCompactMode = useConversationDisplayCompactMode();
-  const setConversationCompactMode = useSetConversationDisplayCompactMode();
+  // A− / A+ change the view on screen's size: the one Detailed and Compact share, or Focus's big line.
+  const viewSize = useViewSize('conversation');
 
   // Display settings popover (conversation-toolbar ⚙)
   const [displayPopoverOpen, setDisplayPopoverOpen] = useState(false);
@@ -151,8 +138,8 @@ const PanelToolbar: React.FC<PanelToolbarProps> = ({ legs, exporter, hasConversa
         )}
         <button
           className="font-size-btn"
-          onClick={() => setConversationFontSize(Math.max(CONVERSATION_FONT_SIZE_MIN, conversationFontSize - 2))}
-          disabled={conversationFontSize <= CONVERSATION_FONT_SIZE_MIN}
+          onClick={() => viewSize.setSize(Math.max(viewSize.min, viewSize.size - 2))}
+          disabled={viewSize.size <= viewSize.min}
           title={t('mainPanel.decreaseFontSize', 'Decrease font size')}
           aria-label={t('mainPanel.decreaseFontSize', 'Decrease font size')}
           type="button"
@@ -161,32 +148,15 @@ const PanelToolbar: React.FC<PanelToolbarProps> = ({ legs, exporter, hasConversa
         </button>
         <button
           className="font-size-btn"
-          onClick={() => setConversationFontSize(Math.min(CONVERSATION_FONT_SIZE_MAX, conversationFontSize + 2))}
-          disabled={conversationFontSize >= CONVERSATION_FONT_SIZE_MAX}
+          onClick={() => viewSize.setSize(Math.min(viewSize.max, viewSize.size + 2))}
+          disabled={viewSize.size >= viewSize.max}
           title={t('mainPanel.increaseFontSize', 'Increase font size')}
           aria-label={t('mainPanel.increaseFontSize', 'Increase font size')}
           type="button"
         >
           <AArrowUp size={14} />
         </button>
-        <button
-          className="font-size-btn"
-          onClick={() => setConversationCompactMode(!conversationCompactMode)}
-          aria-pressed={conversationCompactMode}
-          title={
-            conversationCompactMode
-              ? t('mainPanel.expandedView', 'Expanded view')
-              : t('mainPanel.compactView', 'Compact view')
-          }
-          aria-label={
-            conversationCompactMode
-              ? t('mainPanel.expandedView', 'Expanded view')
-              : t('mainPanel.compactView', 'Compact view')
-          }
-          type="button"
-        >
-          {conversationCompactMode ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
-        </button>
+        <ViewCycleButton surface="conversation" className="font-size-btn" />
         {/* Export */}
         {/* The export menu holds its own scope over the `Exporter`, seeded
             from `speakerMode`/`participantMode` — not a pre-filtered item

@@ -147,7 +147,7 @@
     "temperatureTooltip": "Translation creativity (0.0-1.0). Lower = more literal, word-for-word translation. Higher = more natural, conversational style. For translation, 0.7-0.9 works best.",
     "maxTokensTooltip": "Maximum length of each translation. Tokens are like word pieces - 100 tokens ≈ 75 words. 2048-4096 good for conversations. 'inf' = unlimited.",
     "unlimited": "Unlimited",
-    "transcriptModelTooltip": "Speech recognition model for your own words. This only affects the original text shown next to each translation — the translation itself is produced from your audio directly. \ngpt-live-transcribe: Most accurate, streams as you speak, and the priciest. \ngpt-transcribe: Current generation, transcribes each finished turn. \ngpt-4o-mini-transcribe: Cheapest, the default. \ngpt-4o-transcribe / whisper-1: Older models.",
+    "transcriptModelTooltip": "This setting affects the original captions beside the translation. Translation comes directly from the audio.\ngpt-transcribe (default) shows text after each turn.\ngpt-live-transcribe streams text as you speak and costs more.",
     "transcriptKeywordsTooltip": "Names, jargon, and product terms the transcriber should be ready for, separated by commas. Hints only — a term appears in the transcript only when it is actually spoken. Supported by gpt-live-transcribe and gpt-transcribe.",
     "noiseReductionTooltip": "Background noise removal. \nNone: No processing, use in quiet rooms. \nNear field: For headsets/close microphones. \nFar field: For speakers/conference rooms with echo.",
     "systemInstructionsTooltip": "Custom instructions for the AI translator. Tell it your preferences like formal/casual tone, technical terms handling, or specific translation style.",
@@ -397,6 +397,10 @@
     "speechTooltip": "Which translations are spoken, to whom, and on which device.",
     "defaultPlayback": "Default playback device",
     "defaultPlaybackTip": "Sounds with no device of their own play here.",
+    "catchUp": "Automatic catch-up",
+    "catchUpTip": "Shorten long pauses and gradually speed up live translations when more than 2 seconds are queued. Turn off to restore your manual speed.",
+    "catchUpMaxRate": "Maximum catch-up speed",
+    "catchUpMaxTip": "Each voice starts at 1x. Replay uses your manual speed.",
     "translationPlaybackSpeed": "Translation playback speed",
     "translationPlaybackSpeedTip": "Adjust how quickly spoken translations play during a session.",
     "otherHears": "Translation the other side hears",
@@ -719,9 +723,7 @@
     "clearConversation": "Clear conversation",
     "decreaseFontSize": "Decrease font size",
     "increaseFontSize": "Increase font size",
-    "compactView": "Compact view",
     "displaySettings": "Display settings",
-    "expandedView": "Expanded view",
     "displayMode": {
       "speaker": "Me",
       "participant": "Other",
@@ -800,6 +802,48 @@
     "clickToCancel": "Click to cancel",
     "whatIHear": "What I hear",
     "audioSettings": "Audio settings"
+  },
+  "displayView": {
+    "cycle": "View: {{view}} (click for {{next}})",
+    "menu": "View",
+    "expanded": "Detailed",
+    "compact": "Compact",
+    "focus": "Focus"
+  },
+  "focusView": {
+    "bigColor": "Big text",
+    "smallColor": "Small text",
+    "smallScale": "Small text size",
+    "autoColour": "Auto (big color, muted)",
+    "header": "Name and time",
+    "headers": {
+      "label": "One line",
+      "avatar": "With avatar",
+      "time": "Time only",
+      "none": "Hidden"
+    },
+    "emphasisRow": "Big text shows",
+    "emphasis": {
+      "translation": "Translation",
+      "source": "Original"
+    },
+    "size": "Big text size",
+    "smaller": "Smaller big text",
+    "larger": "Larger big text",
+    "weight": "Big text weight",
+    "weights": {
+      "regular": "Regular",
+      "medium": "Medium",
+      "bold": "Bold"
+    },
+    "dimMine": "Dim what I said",
+    "lines": "Sentences shown",
+    "alignRow": "Alignment",
+    "align": {
+      "center": "Center",
+      "start": "Left"
+    },
+    "fadeOlder": "Fade older sentences"
   },
   "modePicker": {
     "modeYou": "Me",
@@ -1491,8 +1535,6 @@
       "stop": "Stop session",
       "fontDecrease": "Decrease font size",
       "fontIncrease": "Increase font size",
-      "expand": "Expanded view",
-      "compact": "Compact view",
       "clear": "Clear conversation",
       "settings": "Subtitle settings",
       "alwaysOnTop": "Always on top",
@@ -1985,7 +2027,7 @@
       "accounts": "account, api key, keys, credential, Alibaba Cloud, Bailian",
       "models": "models, download, storage, delete, disk",
       "audio": "microphone, noise suppression, echo, speaker, headphones, monitor, passthrough, virtual microphone, system audio",
-      "display": "font, size, colour, color, compact, subtitles, captions, preview",
+      "display": "font, size, colour, color, view, detailed, compact, focus view, subtitles, captions, preview",
       "history": "history, notes, folder",
       "general": "interface language, appearance, theme, updates, logs, setup, help, version",
       "usage": "usage, tokens, quota, balance"
@@ -2119,7 +2161,7 @@
       "surface": "Which display",
       "main": "Main window",
       "captions": "Caption mode",
-      "compact": "Compact view",
+      "shared": "Detailed and Compact share these settings.",
       "fontSize": "Text size",
       "smaller": "Smaller text",
       "larger": "Larger text",
@@ -2186,7 +2228,7 @@
       "thisDevice": "This device",
       "others": "OpenAI Translate, OpenAI Live and Palabra have no place for a word list; they get none.",
       "byModel": "Depends on model",
-      "byModelNote": "Depends on model: OpenAI takes the background with its older transcription models only; Gemini Live takes the terms with gemini-3.8-live only; this device reads the list with its large language model translators only.",
+      "byModelNote": "Depends on model: Gemini Live takes the terms with gemini-3.8-live only; this device reads the list with its large language model translators only.",
       "csvImport": "Import CSV",
       "csvHint": "Use the exported CSV as a template. Add a row for each translation language (e.g. zh, ja, en).",
       "csvExport": "Export CSV",

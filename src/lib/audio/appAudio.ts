@@ -96,9 +96,11 @@ export function readRouting(
 export function createAppRouting(platform: Platform): RoutingSource {
   const read = () => {
     const beside = faceToFaceFromStores();
+    const { translationPlaybackRate, translationCatchUp } = useSettingsStore.getState();
     return {
       ...readRouting(useAudioStore.getState(), speechFromStores(), useRoutingStore.getState().meeting, platform, useTurnModeStore.getState().turnMode, beside),
-      translationPlaybackRate: useSettingsStore.getState().translationPlaybackRate,
+      translationPlaybackRate,
+      catchUpMaxRate: translationCatchUp.enabled ? translationCatchUp.maxRate : undefined,
     };
   };
   return {

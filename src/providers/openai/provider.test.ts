@@ -152,6 +152,25 @@ describe('the OpenAI Realtime definition', () => {
     expect(setSetting).not.toHaveBeenCalled();
   });
 
+  it('uses a supported transcript model on old profiles and only saves a new selection when the user changes it', async () => {
+    const key = 'settings.openai.transcriptModel';
+    stored.set(key, 'whisper-1');
+    const store = useProviderStore.getState();
+    const config = () => whole.build(AUTO_CTX, useProviderStore.getState().entries.openai.settings as RealtimeSettings, {
+      ...SHARED, words: { entries: [{ written: 'NeonRiver' }], background: 'Private agenda.' },
+    }) as RealtimeConfig;
+    await store.load(openaiProvider);
+    expect(config().transcription).toEqual({ model: 'gpt-transcribe', languages: ['ja'], keywords: ['NeonRiver'] });
+    expect(JSON.stringify(config())).not.toContain('Private agenda.');
+    expect(setSetting).not.toHaveBeenCalled();
+
+    store.updateSettings(openaiProvider, { transcriptModel: 'gpt-live-transcribe' });
+    expect(setSetting).toHaveBeenCalledWith(key, 'gpt-live-transcribe');
+    useProviderStore.setState({ entries: {} });
+    await store.load(openaiProvider);
+    expect(config().transcription).toEqual({ model: 'gpt-live-transcribe', languages: ['ja'], keywords: ['NeonRiver'] });
+  });
+
   it("keeps its readiness through an edit to a slider or the prompt: Start stays on and nothing is listed again; a new key forgets it (ruling 9)", async () => {
     const fetch = vi.fn(async () => new Response(JSON.stringify({ data: [{ id: 'gpt-realtime-2.1-mini', created: 1 }] }), { status: 200 }));
     vi.stubGlobal('fetch', fetch);
